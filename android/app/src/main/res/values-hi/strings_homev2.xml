@@ -1,4 +1,7 @@
 <resources>
     <!-- Home billboard -->
     <string name="home_hero_channel_no">चैनल %1$d</string>
+    <string name="home_row_popular">अभी लाइव: लोकप्रिय</string>
+    <string name="home_row_language">%1$s चैनल</string>
+    <string name="home_row_because">%1$s देखने के कारण</string>
 </resources>

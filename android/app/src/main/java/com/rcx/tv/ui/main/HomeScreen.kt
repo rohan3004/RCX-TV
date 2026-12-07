@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -130,8 +132,30 @@ fun HomeScreen(
     val favourites = remember(allChannels, display, favOrder) {
         FavoriteOrder.sortedFavorites(if (allChannels.isNotEmpty()) allChannels else display, favOrder) { it.id }
     }
-    val shelves = remember(display, favourites, recentIds, groups, catPrefs) {
-        buildShelves(display, favourites, recentIds, catPrefs.arrange(groups, MainViewModel.GROUP_ALL))
+    val pool = remember(display, favourites, recentIds, groups, catPrefs, lastId) {
+        buildHomePool(display, favourites, recentIds, catPrefs.arrange(groups, MainViewModel.GROUP_ALL), lastId)
+    }
+    // Endless feed: grows by a page when focus nears the last rows (see LaunchedEffect below), capped at HomeMaxRows.
+    var feedCount by remember { mutableIntStateOf(HomeInitialRows) }
+    val shelves = remember(pool, feedCount) { homeFeed(pool, feedCount) }
+    var focusedRow by remember { mutableIntStateOf(0) }
+    LaunchedEffect(focusedRow, shelves.size, pool) {
+        if (focusedRow >= shelves.size - 1 /* 1-based: the last two rows */ && homeCanGrow(pool, shelves.size)) feedCount = shelves.size + HomePageRows
+    }
+    // Warm the card art of the next two rows so they are ready when focus gets there.
+    val ctx = LocalContext.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    LaunchedEffect(focusedRow, shelves) {
+        val loader = coil.Coil.imageLoader(ctx)
+        val w = with(density) { RcxDimens.shelfCardW.roundToPx() }
+        val h = with(density) { RcxDimens.shelfCardH.roundToPx() }
+        for (r in focusedRow + 1..focusedRow + 2) {
+            val shelf = shelves.getOrNull(r - 1) ?: continue
+            for (ch in shelf.channels.take(6)) {
+                val url = epgData[ch.id]?.firstOrNull { it.startMs <= now && now < it.stopMs }?.posterUrl ?: continue
+                loader.enqueue(com.rcx.tv.ui.components.rcxImageRequest(ctx, url, w, h, opaque = true))
+            }
+        }
     }
     val restChannel = remember(lastId, favourites, display) { heroChannel(lastId, favourites, display) }
 
@@ -145,7 +169,7 @@ fun HomeScreen(
     LaunchedEffect(Unit) { snapshotFlow { hero?.id }.collect { id -> if (id != null) viewModel.fetchNativeEpgIfMissing(id) } }
 
     fun play(ch: Channel, shelf: Shelf?, index: Int) {
-        if (shelf != null) onPlay(index, shelf.group)
+        if (shelf != null) onPlay(index, shelf.playGroup)
         else {
             val i = display.indexOfFirst { it.id == ch.id }
             if (i >= 0) onPlay(i, null)
@@ -238,7 +262,7 @@ fun HomeScreen(
                         onLanguages = { showLanguages = true },
                         watchFocus = watchFocus,
                         // Focus on the billboard buttons brings the whole billboard back into view.
-                        onFocused = { f -> billboardFocused = f; if (f) { rowTracker.row = 0; rowTracker.key = null } },
+                        onFocused = { f -> billboardFocused = f; if (f) { rowTracker.row = 0; rowTracker.key = null; focusedRow = 0 } },
                     )
                 }
                 itemsIndexed(shelves, key = { _, s -> s.key }, contentType = { _, _ -> "shelf" }) { i, shelf ->
@@ -254,6 +278,7 @@ fun HomeScreen(
                             if (rowTracker.key != shelf.key) {
                                 rowTracker.key = shelf.key
                                 rowTracker.row = row
+                                focusedRow = row
                                 // Focused row rests ~40% from the top.
                                 scope.launch { columnState.animateScrollToItem(row, -rowTopPx) }
                             }
@@ -440,6 +465,12 @@ private fun ShelfRow(
     modifier: Modifier = Modifier,
 ) {
     val state = rememberLazyListState()
+    val size = shelf.channels.size
+    val cardStep = RcxDimens.shelfCardW + RcxDimens.shelfGap
+    val fits = ((LocalConfiguration.current.screenWidthDp.dp - RcxDimens.safeH * 2) / cardStep).toInt()
+    val loops = rowLoops(size, fits + 1) // +1: a partly visible card still counts as on screen
+    // Infinite carousel by append-on-demand: real items first (Left at index 0 still leaves to the rail), then repeat copies.
+    var copies by remember(shelf.key) { mutableIntStateOf(1) }
     Column(modifier) {
         Text(
             shelfTitle(shelf), style = Rcx.type.title2.copy(fontWeight = FontWeight.SemiBold), color = Rcx.colors.tx, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -452,12 +483,19 @@ private fun ShelfRow(
             contentPadding = PaddingValues(horizontal = RcxDimens.safeH, vertical = RcxDimens.shelfBleed),
             horizontalArrangement = Arrangement.spacedBy(RcxDimens.shelfGap),
         ) {
-            itemsIndexed(shelf.channels, key = { _, ch -> ch.id }, contentType = { _, _ -> "channelCard" }) { col, ch ->
+            items(if (loops) size * copies else size, key = { "${shelf.key}-$it" }, contentType = { "channelCard" }) { i ->
+                val col = i % size
+                val ch = shelf.channels[col]
                 if (fetchEpg) LaunchedEffect(ch.id) { if (epgData()[ch.id].isNullOrEmpty()) onFetch(ch.id) }
                 val prog = epgData()[ch.id]?.firstOrNull { it.startMs <= now && now < it.stopMs }
                 ChannelShelfCard(
                     channel = ch, program = prog, now = now,
-                    modifier = Modifier.onFocusChanged { if (it.hasFocus) onFocused(col, ch) },
+                    modifier = Modifier.onFocusChanged {
+                        if (it.hasFocus) {
+                            onFocused(col, ch)
+                            if (loops) copies = nextCopies(copies, size, i)
+                        }
+                    },
                     onClick = { onClick(col, ch) },
                 )
             }
@@ -470,6 +508,9 @@ private fun shelfTitle(shelf: Shelf): String = when (shelf.kind) {
     ShelfKind.Recent -> stringResource(R.string.home_continue_watching)
     ShelfKind.Favourites -> stringResource(R.string.home_cat_favourites)
     ShelfKind.Category -> groupLabel(shelf.group)
+    ShelfKind.Popular -> stringResource(R.string.home_row_popular)
+    ShelfKind.Language -> stringResource(R.string.home_row_language, languageLabel(shelf.label))
+    ShelfKind.Because -> stringResource(R.string.home_row_because, groupLabel(shelf.label))
 }
 
 /** A 16:9 channel card: the show's picture (or the logo on a plate), name and what is on over a bottom scrim. */

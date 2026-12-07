@@ -1,4 +1,7 @@
 <resources>
     <!-- Home billboard -->
     <string name="home_hero_channel_no">CH %1$d</string>
+    <string name="home_row_popular">Live now: popular</string>
+    <string name="home_row_language">%1$s channels</string>
+    <string name="home_row_because">Because you watched %1$s</string>
 </resources>

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.rcx.tv.data.Channel
 
 /** What a Home shelf is, so the title and the player's channel list can be chosen without strings here. */
-enum class ShelfKind { Recent, Favourites, Category }
+enum class ShelfKind { Recent, Favourites, Category, Popular, Language, Because }
 
 /**
  * One row of Home. [group] is what the player gets as its list (a category, [MainViewModel.GROUP_FAVORITES]
@@ -18,7 +18,12 @@ data class Shelf(
     val group: String,
     val channels: List<Channel>,
     val indices: List<Int>,
-)
+    /** Language name (Language) or category (Because) the title is built from; "" otherwise. */
+    val label: String = "",
+) {
+    /** Generated rows have no player list of their own: they play from the display list (group null). */
+    val playGroup: String? get() = if (kind == ShelfKind.Recent || kind == ShelfKind.Favourites || kind == ShelfKind.Category) group else null
+}
 
 /**
  * Builds the shelves from already-ordered inputs (pure, so it is unit-tested).
@@ -32,7 +37,7 @@ fun buildShelves(
     groups: List<String>,
     maxRecent: Int = 10,
     maxPerShelf: Int = 30,
-    maxCategoryShelves: Int = 8,
+    maxCategoryShelves: Int = Int.MAX_VALUE,
 ): List<Shelf> {
     val indexById = HashMap<String, Int>(display.size * 2)
     display.forEachIndexed { i, ch -> indexById[ch.id] = i }
