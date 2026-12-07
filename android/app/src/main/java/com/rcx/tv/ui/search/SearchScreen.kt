@@ -7,6 +7,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import com.rcx.tv.theme.LocalReduceMotion
+import com.rcx.tv.theme.rcxEnter
+import com.rcx.tv.theme.rcxGlass
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -65,6 +73,7 @@ fun SearchScreen(
     modifier: Modifier = Modifier
 ) {
     val c = Rcx.colors
+    val reduceMotion = LocalReduceMotion.current
     val isTv = Rcx.isTv
     val isPhone = Rcx.form == FormFactor.Phone
     val displayChannels by viewModel.displayChannels.collectAsState()
@@ -161,6 +170,7 @@ fun SearchScreen(
     }
     fun speak() { runCatching { voiceLauncher.launch(voiceIntent) } }
 
+    var fieldFocused by remember { mutableStateOf(false) }
     val fieldFocus = remember { FocusRequester() }
     val firstResultFocus = remember { FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
@@ -175,7 +185,6 @@ fun SearchScreen(
         kotlinx.coroutines.delay(50)
         keyboard?.show() // TV: focus alone doesn't open the on-screen keyboard
     }
-    var fieldFocused by remember { mutableStateOf(false) }
 
     // Hold OK / long-press on a result: Watch, and "Replay earlier shows" for catch-up channels.
     var menuChannel by remember { mutableStateOf<Channel?>(null) }
@@ -190,6 +199,7 @@ fun SearchScreen(
         com.rcx.tv.ui.main.ChannelActionsDialog(ch, actions) { menuChannel = null }
     }
 
+    val tileW = if (isPhone) 132.dp else 176.dp
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -208,185 +218,146 @@ fun SearchScreen(
                 vertical = if (isTv) 27.dp else 8.dp
             )
     ) {
-        // ─── Title ───
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            JText(stringResource(R.string.search_title), if (isTv) 28.sp else 24.sp, modifier = Modifier.weight(1f), weight = FontWeight.Bold)
-        }
-        Spacer(Modifier.height(if (isTv) 12.dp else 8.dp))
+        Text(stringResource(R.string.search_title), style = Rcx.type.title2, color = c.tx, maxLines = 1)
+        Spacer(Modifier.height(if (isTv) 16.dp else 10.dp))
 
-        // ─── Search field (visible label above it) ───
-        if (!isPhone) {
-            Text(stringResource(R.string.search_field_label), style = textStyle(16.sp, FontWeight.SemiBold), color = c.t2)
-            Spacer(Modifier.height(6.dp))
-        }
+        // ─── Search field: one large glass pill, amber ring while it has focus ───
+        val fieldShape = RoundedCornerShape(percent = 50)
+        val ring by animateColorAsState(if (fieldFocused) c.acc else Color.Transparent, tween(if (reduceMotion) 0 else 160), label = "searchRing")
         Row(verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .then(if (isTv) Modifier.widthIn(max = 720.dp) else Modifier)
-                .fillMaxWidth()
-                .heightIn(min = if (isTv) 60.dp else 52.dp)
-                .background(c.s1, RoundedCornerShape(8.dp))
-                .border(if (fieldFocused) 2.dp else 1.dp, if (fieldFocused) c.acc else c.line, RoundedCornerShape(8.dp))
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Default.Search, contentDescription = null, tint = c.t2, modifier = Modifier.size(26.dp))
-            Spacer(modifier = Modifier.width(12.dp))
-            Box(modifier = Modifier.weight(1f)) {
-                if (query.isEmpty()) {
-                    Text(stringResource(R.string.search_placeholder), style = textStyle(if (isPhone) 17.sp else 20.sp), color = c.t2, maxLines = 1)
+            Row(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .then(if (isTv) Modifier.widthIn(max = 880.dp) else Modifier)
+                    .fillMaxWidth()
+                    .heightIn(min = if (isTv) 72.dp else 56.dp)
+                    .rcxGlass(fieldShape, c.tx)
+                    .border(2.dp, ring, fieldShape)
+                    .padding(horizontal = if (isTv) 28.dp else 20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Search, contentDescription = null, tint = if (fieldFocused) c.acc else c.t2, modifier = Modifier.size(if (isTv) 32.dp else 24.dp))
+                Spacer(modifier = Modifier.width(16.dp))
+                Box(modifier = Modifier.weight(1f)) {
+                    if (query.isEmpty()) {
+                        Text(stringResource(R.string.search_placeholder), style = if (isTv) Rcx.type.title3 else Rcx.type.body, color = c.t3, maxLines = 1)
+                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { fieldFocused = it.hasFocus }
+                            .focusRequester(fieldFocus)
+                            .focusable(),
+                        textStyle = (if (isTv) Rcx.type.title3 else Rcx.type.body).copy(color = c.tx),
+                        cursorBrush = SolidColor(c.acc),
+                        singleLine = true,
+                        // "Search" on the keyboard closes it and moves to the first result.
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = {
+                            keyboard?.hide()
+                            if (results.isNotEmpty() || shows.isNotEmpty()) runCatching { firstResultFocus.requestFocus() }
+                        })
+                    )
                 }
-                BasicTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onFocusChanged { fieldFocused = it.hasFocus }
-                        .focusRequester(fieldFocus)
-                        .focusable(),
-                    textStyle = textStyle(if (isPhone) 18.sp else 22.sp).copy(color = c.tx),
-                    cursorBrush = SolidColor(c.acc),
-                    singleLine = true,
-                    // "Search" on the keyboard closes it and moves to the first result.
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = {
-                        keyboard?.hide()
-                        if (results.isNotEmpty() || shows.isNotEmpty()) runCatching { firstResultFocus.requestFocus() }
-                    })
+            }
+            if (canSpeak) {
+                Spacer(Modifier.width(12.dp))
+                RcxButton(
+                    text = stringResource(R.string.search_speak),
+                    onClick = { speak() },
+                    icon = ImageVector.vectorResource(R.drawable.ic_mic),
+                    fontSize = Rcx.type.callout.fontSize,
+                    minHeight = if (isTv) 72.dp else 56.dp,
                 )
             }
         }
-        if (canSpeak) {
-            Spacer(Modifier.width(10.dp))
-            RcxButton(
-                text = stringResource(R.string.search_speak),
-                onClick = { speak() },
-                icon = ImageVector.vectorResource(R.drawable.ic_mic),
-                fontSize = if (isPhone) 16.sp else 18.sp,
-                minHeight = if (isTv) 60.dp else 56.dp,
-            )
-        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // ─── Scope: all channels, or only the active languages ───
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            ScopeChip(stringResource(R.string.search_scope_global), globalSearch) { globalSearch = true }
+            ScopeChip(stringResource(R.string.search_scope_filtered), !globalSearch) { globalSearch = false }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        // ─── Scope toggle: Global (all 1000+ channels) vs Filtered (active languages) ───
-        Row(
-            modifier = Modifier.padding(bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            RcxClickable(
-                onClick = { globalSearch = true },
-                shape = RoundedCornerShape(16.dp),
-                container = Color.Transparent,
-                focusedContainer = Color.Transparent
-            ) { focused ->
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (globalSearch) c.acc else if (focused) c.s2 else c.s1)
-                        .border(1.dp, if (focused) c.invTx else Color.Transparent, RoundedCornerShape(16.dp))
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.search_scope_global),
-                        style = textStyle(14.sp, if (globalSearch) FontWeight.Bold else FontWeight.Normal),
-                        color = if (globalSearch) c.invTx else if (focused) c.tx else c.t2
-                    )
-                }
-            }
-
-            RcxClickable(
-                onClick = { globalSearch = false },
-                shape = RoundedCornerShape(16.dp),
-                container = Color.Transparent,
-                focusedContainer = Color.Transparent
-            ) { focused ->
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (!globalSearch) c.acc else if (focused) c.s2 else c.s1)
-                        .border(1.dp, if (focused) c.invTx else Color.Transparent, RoundedCornerShape(16.dp))
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.search_scope_filtered),
-                        style = textStyle(14.sp, if (!globalSearch) FontWeight.Bold else FontWeight.Normal),
-                        color = if (!globalSearch) c.invTx else if (focused) c.tx else c.t2
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // One list, in the owner's order: search results, then Recently watched, then Favourites.
+        // Shelves, in the owner's order: results, shows, Recently watched, Favourites.
         val q = query.trim()
         if (q.isNotEmpty() && results.isEmpty() && shows.isEmpty() && recents.isEmpty() && favourites.isEmpty()) {
             CenterNote(stringResource(R.string.search_no_match, q), Modifier.weight(1f))
         } else if (q.isEmpty() && recents.isEmpty() && favourites.isEmpty()) {
             CenterNote(stringResource(R.string.search_type_hint), Modifier.weight(1f))
         } else {
-            // The row the keyboard's "Search" key jumps to: the first row of the first section shown.
+            // The tile the keyboard's "Search" key jumps to: the first tile of the first shelf shown.
             val firstKey = when {
                 q.isNotEmpty() && results.isNotEmpty() -> "r:${results[0].id}"
                 q.isNotEmpty() && shows.isNotEmpty() -> showKey(shows[0])
                 recents.isNotEmpty() -> "w:${recents[0].id}"
                 else -> favourites.firstOrNull()?.let { "f:${it.id}" }
             }
-            // Start every new query (and the empty state) at the top so section titles are visible.
+            // Start every new query (and the empty state) at the top so shelf titles are visible.
             val listState = androidx.compose.foundation.lazy.rememberLazyListState()
             LaunchedEffect(q, recents.size, favourites.size) { listState.scrollToItem(0) }
             LazyColumn(
                 state = listState,
-                modifier = Modifier.weight(1f).fillMaxWidth().focusRestorer(),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth().rcxEnter(q.isEmpty()).focusRestorer(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 8.dp)
             ) {
-                fun section(tag: String, title: String, list: List<Channel>, firstSection: Boolean) {
+                fun shelf(tag: String, title: String, list: List<Channel>) {
                     if (list.isEmpty()) return
-                    item(key = "h:$tag", contentType = "header") {
-                        Text(title, style = textStyle(14.sp, FontWeight.SemiBold), color = c.t2,
-                            modifier = Modifier.padding(start = 12.dp, top = if (firstSection) 4.dp else 14.dp, bottom = 4.dp))
-                    }
-                    items(items = list, key = { "$tag:${it.id}" }, contentType = { "search-row" }) { channel ->
-                        SearchRow(
-                            channel = channel,
-                            compact = isPhone,
-                            modifier = if ("$tag:${channel.id}" == firstKey) Modifier.focusRequester(firstResultFocus) else Modifier,
-                            onClick = { playChannel(channel) },
-                            onLongClick = { menuChannel = channel },
-                        )
+                    item(key = "shelf:$tag", contentType = "shelf") {
+                        Column {
+                            ShelfTitle(title)
+                            LazyRow(
+                                modifier = Modifier.focusRestorer(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                            ) {
+                                items(items = list, key = { "$tag:${it.id}" }, contentType = { "tile" }) { channel ->
+                                    ChannelTile(
+                                        channel = channel,
+                                        width = tileW,
+                                        modifier = if ("$tag:${channel.id}" == firstKey) Modifier.focusRequester(firstResultFocus) else Modifier,
+                                        onClick = { playChannel(channel) },
+                                        onLongClick = { menuChannel = channel },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
-                var first = true
                 if (q.isNotEmpty()) {
                     if (results.isEmpty() && shows.isEmpty()) item(key = "none", contentType = "note") {
-                        Text(rcxRes.getString(R.string.search_no_match, q), style = textStyle(16.sp), color = c.t2, modifier = Modifier.padding(12.dp))
+                        Text(stringResource(R.string.search_no_match, q), style = Rcx.type.body, color = c.t2, modifier = Modifier.padding(12.dp))
                     }
-                    section("r", context.resources.getQuantityString(R.plurals.search_results, results.size, results.size), results, first)
-                    if (shows.isNotEmpty()) {
-                        item(key = "h:s", contentType = "header") {
-                            Text(stringResource(R.string.search_shows), style = textStyle(14.sp, FontWeight.SemiBold), color = c.t2,
-                                modifier = Modifier.padding(start = 12.dp, top = if (results.isEmpty()) 4.dp else 14.dp, bottom = 4.dp))
-                        }
-                        items(items = shows, key = { showKey(it) }, contentType = { "show-row" }) { hit ->
-                            ShowRow(
-                                hit = hit,
-                                compact = isPhone,
-                                modifier = if (showKey(hit) == firstKey) Modifier.focusRequester(firstResultFocus) else Modifier,
-                                onClick = { playChannel(hit.channel) },
-                                onLongClick = { menuChannel = hit.channel },
-                            )
+                    shelf("r", context.resources.getQuantityString(R.plurals.search_results, results.size, results.size), results)
+                    if (shows.isNotEmpty()) item(key = "shelf:s", contentType = "shelf") {
+                        Column {
+                            ShelfTitle(stringResource(R.string.search_shows))
+                            LazyRow(
+                                modifier = Modifier.focusRestorer(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                            ) {
+                                items(items = shows, key = { showKey(it) }, contentType = { "show" }) { hit ->
+                                    ShowTile(
+                                        hit = hit,
+                                        width = if (isPhone) 260.dp else 340.dp,
+                                        modifier = if (showKey(hit) == firstKey) Modifier.focusRequester(firstResultFocus) else Modifier,
+                                        onClick = { playChannel(hit.channel) },
+                                        onLongClick = { menuChannel = hit.channel },
+                                    )
+                                }
+                            }
                         }
                     }
-                    first = results.isEmpty() && shows.isEmpty()
                 }
-                section("w", rcxRes.getString(R.string.search_recently_watched), recents, first && recents.isNotEmpty())
-                if (recents.isNotEmpty()) first = false
-                section("f", rcxRes.getString(R.string.search_favourites), favourites, first)
+                shelf("w", rcxRes.getString(R.string.search_recently_watched), recents)
+                shelf("f", rcxRes.getString(R.string.search_favourites), favourites)
             }
         }
 
@@ -404,69 +375,101 @@ fun SearchScreen(
 }
 
 @Composable
+private fun ShelfTitle(title: String) {
+    Text(title, style = Rcx.type.callout.copy(fontWeight = FontWeight.SemiBold), color = Rcx.colors.t2,
+        modifier = Modifier.padding(start = 6.dp, top = 4.dp), maxLines = 1)
+}
+
+@Composable
 private fun CenterNote(text: String, modifier: Modifier) {
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Text(text, style = textStyle(20.sp), color = Rcx.colors.t2, textAlign = TextAlign.Center)
+        Text(text, style = Rcx.type.body, color = Rcx.colors.t2, textAlign = TextAlign.Center)
     }
 }
 
-/** Same row shape as the home channel list: number, logo plate, name, category underneath. */
+/** Pill chip: filled amber when selected, quiet fill otherwise; focus turns it solid like every other control. */
 @Composable
-private fun SearchRow(channel: Channel, compact: Boolean, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun ScopeChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val c = Rcx.colors
     RcxClickable(
         onClick = onClick,
-        onLongClick = onLongClick,
-        modifier = modifier.fillMaxWidth().height(64.dp),
-        focusedScale = 1.02f,
+        shape = RoundedCornerShape(percent = 50),
+        container = if (selected) c.acc else c.s1,
+        focusedContainer = c.inv,
+        focusedScale = 1.05f,
     ) { focused ->
-        Row(
-            Modifier.fillMaxSize().padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                if (channel.channelNumber > 0) channel.channelNumber.toString() else "",
-                modifier = Modifier.width(if (compact) 44.dp else 56.dp),
-                style = numberStyle(if (compact) 18.sp else 22.sp),
-                color = if (focused) c.invTx else c.tx,
-                textAlign = TextAlign.End,
-                maxLines = 1
-            )
-            ChannelPlate(channel.logoUrl, if (compact) 56.dp else 64.dp, if (compact) 32.dp else 36.dp)
-            Column(Modifier.weight(1f)) {
-                JText(channel.name, 18.sp, color = if (focused) c.invTx else c.tx, weight = FontWeight.SemiBold)
-                JText(com.rcx.tv.ui.main.groupLabel(channel.group), 14.sp, color = if (focused) c.invTx.copy(alpha = 0.75f) else c.t2)
+        Text(
+            label,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 7.dp),
+            style = Rcx.type.caption.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+            color = if (focused) c.invTx else if (selected) c.accTx else c.t2,
+            maxLines = 1,
+        )
+    }
+}
+
+/** A shelf tile: the logo plate, then number and name, then the category. Focus lifts and turns it solid. */
+@Composable
+private fun ChannelTile(channel: Channel, width: Dp, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit) {
+    val c = Rcx.colors
+    val inner = width - 16.dp
+    RcxClickable(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        modifier = modifier.width(width),
+        shape = RoundedCornerShape(14.dp),
+        focusedScale = 1.06f,
+    ) { focused ->
+        Column(Modifier.padding(8.dp)) {
+            ChannelPlate(channel.logoUrl, inner, inner * 9 / 16)
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (channel.channelNumber > 0) {
+                    Text(
+                        channel.channelNumber.toString(),
+                        style = Rcx.type.caption.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.Bold),
+                        color = if (focused) c.invTx else c.acc, maxLines = 1,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(
+                    channel.name, style = Rcx.type.caption.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (focused) c.invTx else c.tx, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
             }
+            Text(
+                com.rcx.tv.ui.main.groupLabel(channel.group), style = Rcx.type.caption.copy(fontWeight = FontWeight.Normal),
+                color = if (focused) c.invTx.copy(alpha = 0.75f) else c.t2, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
 
 private fun showKey(h: ShowHit) = "s:${h.channel.id}:${h.program.startMs}"
 
-/** A "Shows" result: logo plate, show title, then "Channel, on till 9:00 PM" / "Channel, starts 9:00 PM". */
+/** A "Shows" tile: logo plate, show title, then "Channel, on till 9:00 PM" / "Channel, starts 9:00 PM". */
 @Composable
-private fun ShowRow(hit: ShowHit, compact: Boolean, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun ShowTile(hit: ShowHit, width: Dp, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit) {
     val c = Rcx.colors
     RcxClickable(
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = 64.dp),
-        focusedScale = 1.02f,
+        modifier = modifier.width(width),
+        shape = RoundedCornerShape(14.dp),
+        focusedScale = 1.04f,
     ) { focused ->
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Spacer(Modifier.width(if (compact) 44.dp else 56.dp))
-            ChannelPlate(hit.channel.logoUrl, if (compact) 56.dp else 64.dp, if (compact) 32.dp else 36.dp)
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ChannelPlate(hit.channel.logoUrl, 80.dp, 45.dp)
             Column(Modifier.weight(1f)) {
-                JText(hit.program.title, 18.sp, color = if (focused) c.invTx else c.tx, weight = FontWeight.SemiBold)
-                JText(
+                Text(
+                    hit.program.title, style = Rcx.type.caption.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (focused) c.invTx else c.tx, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(
                     if (hit.live) stringResource(R.string.search_show_now, hit.channel.name, formatTime(hit.program.stopMs))
                     else stringResource(R.string.search_show_next, hit.channel.name, formatTime(hit.program.startMs)),
-                    14.sp, color = if (focused) c.invTx.copy(alpha = 0.75f) else c.t2
+                    style = Rcx.type.caption.copy(fontWeight = FontWeight.Normal),
+                    color = if (focused) c.invTx.copy(alpha = 0.75f) else c.t2, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
