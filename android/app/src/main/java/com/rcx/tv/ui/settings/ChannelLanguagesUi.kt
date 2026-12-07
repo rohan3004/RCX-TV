@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.rcx.tv.R
-import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.JText
 import com.rcx.tv.ui.components.RcxButton
@@ -63,7 +62,7 @@ internal fun ChannelLanguagesScreen(
     val focus = remember { FocusRequester() }
     BackHandler { onClose() }
 
-    val gutter = when (Rcx.form) { FormFactor.Tv -> 48.dp; FormFactor.Tablet -> 32.dp; else -> 16.dp }
+    val gutter = 48.dp
     Column(modifier.fillMaxSize().background(c.bg).padding(horizontal = gutter, vertical = if (isTv) 27.dp else 8.dp)) {
         JText(stringResource(R.string.settings_channel_languages), if (isTv) 28.sp else 24.sp, weight = FontWeight.Bold)
         Text(stringResource(R.string.channel_languages_intro), style = textStyle(if (isTv) 16.sp else 15.sp), color = c.t2)

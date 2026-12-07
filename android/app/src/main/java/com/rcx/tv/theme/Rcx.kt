@@ -93,25 +93,15 @@ object RcxFonts {
     val wide = FontFamily(Font(R.font.rcx_num_bold, FontWeight.Bold))
 }
 
-enum class FormFactor { Tv, Phone, Tablet }
-
 val LocalRcxColors = staticCompositionLocalOf { RcxDark }
-val LocalFormFactor = staticCompositionLocalOf { FormFactor.Tv }
 val LocalRcxType = staticCompositionLocalOf { RcxTypography.Tv }
 val LocalAccentKey = staticCompositionLocalOf<String?> { null }
 
 object Rcx {
     val colors: RcxColors @Composable @ReadOnlyComposable get() = LocalRcxColors.current
     val type: RcxTypography @Composable @ReadOnlyComposable get() = LocalRcxType.current
-    val form: FormFactor @Composable @ReadOnlyComposable get() = LocalFormFactor.current
-    val isTv: Boolean @Composable @ReadOnlyComposable get() = LocalFormFactor.current == FormFactor.Tv
-    /** Phone held sideways: uses the tablet-style rail/card layouts (the screen is short, not narrow). */
-    val isPhoneLandscape: Boolean @Composable @ReadOnlyComposable get() =
-        LocalFormFactor.current == FormFactor.Phone &&
-            androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    /** Narrow phone layout (portrait): bottom tabs, full-width lists and dialogs. */
-    val isPhonePortrait: Boolean @Composable @ReadOnlyComposable get() =
-        LocalFormFactor.current == FormFactor.Phone && !isPhoneLandscape
+    /** The app is TV-only (Fire TV, Android TV, Google TV). Kept so call sites read the same; always true. */
+    val isTv: Boolean @Composable @ReadOnlyComposable get() = true
 }
 
 /** The player is always dark, whatever the app theme. */

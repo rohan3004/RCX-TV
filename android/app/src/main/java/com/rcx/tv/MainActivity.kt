@@ -40,36 +40,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // ── Picture-in-picture (phone/tablet; see ui/player/Pip.kt) ──
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        com.rcx.tv.ui.player.Pip.onUserLeaveHint(this)
-    }
-
-    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
-        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
-        com.rcx.tv.ui.player.Pip.onModeChanged(
-            isInPictureInPictureMode,
-            stopped = !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED),
-        )
-    }
-
-    override fun onResume() {
-        super.onResume()
-        com.rcx.tv.ui.player.Pip.onResume()
-    }
-
-    override fun onStop() {
-        // Stopped while in PiP = the PiP window was closed: the player session ends (Pip.closed).
-        com.rcx.tv.ui.player.Pip.onStop()
-        super.onStop()
-    }
-
-    override fun onDestroy() {
-        com.rcx.tv.ui.player.Pip.unregister(this)
-        super.onDestroy()
-    }
-
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         handleBackupIntent(intent)
@@ -82,53 +52,32 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             AutoStart.sync(applicationContext, com.rcx.tv.data.SettingsManager(applicationContext).openOnStartFlow.first())
         }
-        com.rcx.tv.ui.player.Pip.register(this)
 
         // Edge-to-edge + hidden system bars so the app's navy background fills the ENTIRE screen (incl.
         // any area the keyboard leaves) instead of the OS painting black at the edges. Removing this
         // made the black area at the bottom larger, so it's kept on.
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
-        // TV: no system bars at all. Phone/tablet: normal status + navigation bars (the app draws
-        // edge-to-edge behind them and pads with safeDrawingPadding); the player hides them itself.
-        if (com.rcx.tv.theme.DeviceKind.isTv(this)) {
-            androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
-                hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-                systemBarsBehavior =
-                    androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
+        // TV: no system bars at all.
+        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
 
         // No runtime storage-permission request: the app uses only app-scoped storage, so the prompt
         // was unnecessary and awkward to dismiss with a TV remote.
-        // First start on a device that isn't certainly Android TV: ask TV / phone / tablet once (#6).
-        val askDevice = com.rcx.tv.theme.DeviceKind.chosen(this) == null && !com.rcx.tv.theme.DeviceKind.certainTv(this)
         val settings = com.rcx.tv.data.SettingsManager(applicationContext)
         setContent {
-            // In picture-in-picture the window is tiny: keep the layouts of the full window (the player
-            // draws only the video then), so nothing behind it switches to a phone layout and back.
-            val liveConfig = androidx.compose.ui.platform.LocalConfiguration.current
-            val fullConfig = androidx.compose.runtime.remember { arrayOfNulls<android.content.res.Configuration>(1) }
-            val pipFrozen = com.rcx.tv.ui.player.Pip.inPip.value || com.rcx.tv.ui.player.Pip.entering.value
-            val config = if (pipFrozen) fullConfig[0] ?: liveConfig
-                         else liveConfig.also { fullConfig[0] = android.content.res.Configuration(it) }
-            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalConfiguration provides config) {
-            val sw = config.smallestScreenWidthDp
-            val form = com.rcx.tv.theme.DeviceKind.form(this, sw)
             val themeMode by settings.themeModeFlow.collectAsState(initial = null)
             val accent by settings.accentFlow.collectAsState(initial = null)
-            RcxTheme(form = form, themeMode = themeMode, accent = accent) {
+            RcxTheme(themeMode = themeMode, accent = accent) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.background)
                 ) {
-                    if (askDevice) com.rcx.tv.ui.settings.DeviceChooser(onPick = { type ->
-                        com.rcx.tv.theme.DeviceKind.set(this@MainActivity, type)
-                        recreate()
-                    }) else MainNavigation()
+                    MainNavigation()
                     // LAN sync: "Pair with <device>? Code 1234" when another device asks, on any screen.
                     com.rcx.tv.ui.settings.PairRequestHost()
                 }
-            }
             }
         }
     }

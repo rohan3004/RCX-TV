@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import com.rcx.tv.data.Channel
-import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.ChannelPlate
 import com.rcx.tv.ui.components.JText
@@ -69,13 +68,13 @@ import com.rcx.tv.ui.main.MainViewModel
 fun SearchScreen(
     viewModel: MainViewModel,
     onChannelClick: (Int, String?) -> Unit,
-    onTab: ((com.rcx.tv.ui.main.PhoneTab) -> Unit)? = null,
+    onOpenGuide: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val c = Rcx.colors
     val reduceMotion = LocalReduceMotion.current
     val isTv = Rcx.isTv
-    val isPhone = Rcx.form == FormFactor.Phone
+    val isPhone = false
     val displayChannels by viewModel.displayChannels.collectAsState()
     val rawAllChannels by viewModel.allChannels.collectAsState()
 
@@ -191,9 +190,9 @@ fun SearchScreen(
     menuChannel?.let { ch ->
         val actions = buildList {
             add(com.rcx.tv.ui.main.ChannelAction(rcxRes.getString(R.string.home_watch)) { playChannel(ch) })
-            if (ch.isCatchup && onTab != null) add(com.rcx.tv.ui.main.ChannelAction(rcxRes.getString(R.string.home_action_replay_earlier), rcxRes.getString(R.string.home_action_replay_earlier_note)) {
+            if (ch.isCatchup && onOpenGuide != null) add(com.rcx.tv.ui.main.ChannelAction(rcxRes.getString(R.string.home_action_replay_earlier), rcxRes.getString(R.string.home_action_replay_earlier_note)) {
                 viewModel.requestGuideFocus(ch.id)
-                onTab(com.rcx.tv.ui.main.PhoneTab.Guide)
+                onOpenGuide()
             })
         }
         com.rcx.tv.ui.main.ChannelActionsDialog(ch, actions) { menuChannel = null }

@@ -24,7 +24,6 @@ import com.rcx.tv.theme.rcxGlass
 import androidx.tv.material3.Text
 import com.rcx.tv.data.JioApiClient
 import com.rcx.tv.data.SettingsManager
-import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.RcxButton
 import com.rcx.tv.ui.components.RcxClickable
@@ -48,7 +47,7 @@ fun TvNumpad(
     firstKeyModifier: Modifier = Modifier
 ) {
     val c = Rcx.colors
-    val keySize = if (Rcx.form == FormFactor.Phone) 76.dp else 72.dp
+    val keySize = 72.dp
     val keys = listOf(
         listOf("1", "2", "3"),
         listOf("4", "5", "6"),
@@ -118,7 +117,7 @@ fun LoginScreen(
     val settingsManager = remember { SettingsManager(context) }
     val c = Rcx.colors
     val isTv = Rcx.isTv
-    val isPhone = Rcx.form == FormFactor.Phone
+    val isPhone = false
 
     var mobileNumber by remember { mutableStateOf("") }
     var otp by remember { mutableStateOf("") }

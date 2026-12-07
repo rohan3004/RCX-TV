@@ -41,7 +41,6 @@ import androidx.tv.material3.Text
 import com.rcx.tv.data.AppUpdateManager
 import com.rcx.tv.data.EpgSyncStatus
 import com.rcx.tv.data.SettingsManager
-import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.JText
 import com.rcx.tv.ui.components.RcxButton
@@ -58,7 +57,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Which second-level picker / dialog is open. */
-private enum class Sheet { None, Theme, DeviceType, AppLanguage, Accent, ChannelView, BrowserStyle, StartWith, OpenOnStart, AutoStartPermission, AutoStartNoScreen, Quality, Language, PictureSize, Buffer, EpgUrl, PlaylistAdd, PlaylistWeb, Update, ConfirmSignOut, ConfirmChangeMethod }
+private enum class Sheet { None, Theme, AppLanguage, Accent, ChannelView, BrowserStyle, StartWith, OpenOnStart, AutoStartPermission, AutoStartNoScreen, Quality, Language, PictureSize, Buffer, EpgUrl, PlaylistAdd, PlaylistWeb, Update, ConfirmSignOut, ConfirmChangeMethod }
 
 /**
  * Settings, v2 "Everyday": a plain two-level list. Section labels, then rows of *label + current
@@ -66,13 +65,12 @@ private enum class Sheet { None, Theme, DeviceType, AppLanguage, Accent, Channel
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, onBack: (() -> Unit)? = null, onTab: ((com.rcx.tv.ui.main.PhoneTab) -> Unit)? = null) {
+fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
     val settingsManager = remember { SettingsManager(context) }
     val scope = rememberCoroutineScope()
     val c = Rcx.colors
     val isTv = Rcx.isTv
-    val form = Rcx.form
 
     val language by settingsManager.defaultLanguageFlow.collectAsState(initial = "hi")
     val quality by settingsManager.defaultQualityFlow.collectAsState(initial = "auto")
@@ -138,8 +136,6 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     val categoryGroups by mainViewModel.groups.collectAsState()
     val remoteRowFocus = remember { FocusRequester() }
     val listState = rememberLazyListState()
-    val showPip = !isTv && com.rcx.tv.ui.player.Pip.supported(context)
-    val pipOnLeave by settingsManager.pipOnLeaveFlow.collectAsState(initial = true)
 
     // LAN sync ("Devices")
     val syncDevices by com.rcx.tv.sync.LanSync.devices.collectAsState()
@@ -221,14 +217,6 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     val reportNoApp = androidx.compose.ui.res.stringResource(com.rcx.tv.R.string.problem_report_no_app)
     var reportMsg by remember { mutableStateOf<String?>(null) }
 
-    val deviceTypeValue = remember { com.rcx.tv.theme.DeviceKind.chosen(context) ?: com.rcx.tv.theme.DeviceKind.AUTO }
-    val deviceTypes = listOf(
-        com.rcx.tv.theme.DeviceKind.AUTO to stringResource(R.string.settings_device_type_auto),
-        com.rcx.tv.theme.DeviceKind.TV to stringResource(R.string.device_tv),
-        com.rcx.tv.theme.DeviceKind.PHONE to stringResource(R.string.device_phone),
-        com.rcx.tv.theme.DeviceKind.TABLET to stringResource(R.string.device_tablet),
-    )
-
     // ─── Rows (built as data so the list stays a flat, keyed LazyColumn) ───
     val backup = rememberFavoritesBackup { id -> mainViewModel.getAllChannels().firstOrNull { it.id == id }?.name }
     val rows: List<SRow> = buildList {
@@ -257,9 +245,6 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
             scope.launch { settingsManager.setUiMode(if (simple) SettingsManager.UI_ADVANCED else SettingsManager.UI_SIMPLE) }
         })
         add(SRow.Item("theme", stringResource(R.string.settings_appearance), value = (themes.firstOrNull { it.first == themeValue } ?: themes.first()).second) { sheet = Sheet.Theme })
-        add(SRow.Item("deviceType", stringResource(R.string.settings_device_type),
-            value = (deviceTypes.firstOrNull { it.first == deviceTypeValue } ?: deviceTypes.first()).second,
-            description = stringResource(R.string.settings_device_type_desc)) { sheet = Sheet.DeviceType })
         add(SRow.Item("appLanguage", stringResource(R.string.settings_app_language),
             value = appLanguages.firstOrNull { it.first == appLanguageValue }?.second ?: appLanguages[0].second,
             description = stringResource(R.string.settings_app_language_desc)) { sheet = Sheet.AppLanguage })
@@ -292,8 +277,6 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
         if (Rcx.isTv) add(SRow.Item("browser", stringResource(R.string.settings_browser_style),
             value = stringResource(if (browserPanel) R.string.settings_browser_panel else R.string.settings_browser_strip),
             description = stringResource(R.string.settings_browser_style_desc)) { sheet = Sheet.BrowserStyle })
-        if (showPip) add(SRow.Item("pip", stringResource(R.string.settings_pip), value = onOff(pipOnLeave),
-            description = stringResource(R.string.settings_pip_desc)) { scope.launch { settingsManager.setPipOnLeave(!pipOnLeave) } })
         if (showRemote) add(SRow.Item("remote", stringResource(R.string.settings_remote), value = remoteProfileLabel(remoteMap),
             description = stringResource(R.string.settings_remote_desc)) { remoteScreen = true })
 
@@ -415,7 +398,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     }
 
     val now = rememberMinuteClock()
-    val gutter = when (form) { FormFactor.Tv -> 48.dp; FormFactor.Tablet -> 32.dp; else -> 16.dp }
+    val gutter = 48.dp
 
     // Back from Remote buttons: focus returns to its row.
     var focusRemoteRow by remember { mutableStateOf(false) }
@@ -439,9 +422,9 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
         return
     }
 
-    val twoPane = !Rcx.isPhonePortrait
+    val twoPane = !false
     val toggles = mapOf(
-        "jiotv" to jioEnabled, "pip" to pipOnLeave, "epg" to epgMode, "variants" to groupLanguageVariants,
+        "jiotv" to jioEnabled, "epg" to epgMode, "variants" to groupLanguageVariants,
         "notInPlan" to hideNotInPlan, "devAuto" to autoSync, "hw" to hwDecoder, "tunnel" to tunneling,
     )
     val segments = mapOf(
@@ -477,7 +460,6 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     // No Back button: phone has the bottom tab bar, tablet the navigation rail, TV the tabs.
                     JText(stringResource(R.string.common_settings), if (isTv) 28.sp else 24.sp, Modifier.weight(1f), weight = FontWeight.Bold)
-                    if (form == FormFactor.Tablet) RcxClock(now, size = if (isTv) 22.sp else 20.sp)
                 }
                 Spacer(Modifier.height(8.dp))
                 LazyColumn(
@@ -527,15 +509,6 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
             )
         }
         when (sheet) {
-            Sheet.DeviceType -> PickerDialog(stringResource(R.string.settings_device_type), deviceTypes, deviceTypeValue,
-                onSelect = { v ->
-                    sheet = Sheet.None
-                    if (v != deviceTypeValue) {
-                        com.rcx.tv.theme.DeviceKind.set(context, v)
-                        context.findActivity()?.recreate() // the whole layout changes
-                    }
-                },
-                onDismiss = { sheet = Sheet.None })
             Sheet.AppLanguage -> PickerDialog(stringResource(R.string.settings_app_language), appLanguages, appLanguageValue,
                 onSelect = { v ->
                     sheet = Sheet.None
@@ -799,7 +772,7 @@ fun SettingsItem(
 @Composable
 internal fun DialogPanel(onDismiss: () -> Unit, width: androidx.compose.ui.unit.Dp = 480.dp, content: @Composable ColumnScope.() -> Unit) {
     val c = Rcx.colors
-    val isPhone = Rcx.isPhonePortrait
+    val isPhone = false
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             Modifier.fillMaxSize().background(c.bg.copy(alpha = 0.8f))
@@ -815,7 +788,7 @@ internal fun DialogPanel(onDismiss: () -> Unit, width: androidx.compose.ui.unit.
                     .clip(RoundedCornerShape(10.dp))
                     .background(c.s1)
                     .verticalScroll(rememberScrollState())
-                    .padding(if (Rcx.isPhoneLandscape) 18.dp else 24.dp),
+                    .padding(if (false) 18.dp else 24.dp),
                 content = content
             )
         }
@@ -1015,7 +988,7 @@ private fun UpdateDialog(
     onIgnore: (() -> Unit)? = null,
 ) {
     val c = Rcx.colors
-    val isPhone = Rcx.isPhonePortrait
+    val isPhone = false
     val initialFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { initialFocus.requestFocus() } }
 

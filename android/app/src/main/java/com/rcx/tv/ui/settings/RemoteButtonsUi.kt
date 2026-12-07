@@ -46,7 +46,6 @@ import com.rcx.tv.data.RemoteKeyMap
 import com.rcx.tv.data.RemoteKeys
 import com.rcx.tv.data.RemoteProfile
 import com.rcx.tv.data.SettingsManager
-import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.JText
 import com.rcx.tv.ui.components.RcxButton
@@ -127,7 +126,7 @@ internal fun RemoteButtonsScreen(modifier: Modifier, onClose: () -> Unit) {
         }
     }
 
-    val gutter = when (Rcx.form) { FormFactor.Tv -> 48.dp; FormFactor.Tablet -> 32.dp; else -> 16.dp }
+    val gutter = 48.dp
     Column(
         modifier.fillMaxSize().background(c.bg).padding(horizontal = gutter, vertical = if (isTv) 27.dp else 8.dp),
     ) {

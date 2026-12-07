@@ -12,7 +12,7 @@ import androidx.compose.ui.input.pointer.pointerInput
  * Mouse / air-mouse: move shows the banner + top bar, wheel zaps, right-click opens the quick menu.
  * Touch: any touch while controls show restarts their hide timer.
  */
-internal fun Modifier.playerPointerInput(ui: PlayerUi, isTv: Boolean, actionsState: State<PlayerActions>): Modifier =
+internal fun Modifier.playerPointerInput(ui: PlayerUi, actionsState: State<PlayerActions>): Modifier =
     pointerInput(ui) {
 
     // Mouse / air-mouse: move shows the banner + top bar, wheel zaps, right-click opens the
@@ -27,8 +27,7 @@ internal fun Modifier.playerPointerInput(ui: PlayerUi, isTv: Boolean, actionsSta
                 PointerEventType.Move -> if (mouse) {
                     if (!ui.pointerChrome) ui.pointerChrome = true
                     val ov = ui.overlay
-                    if (isTv && (ov == PlayerOverlay.None || ov == PlayerOverlay.Banner)) ui.openControls()
-                    else if (ov == PlayerOverlay.None) ui.showBanner() else ui.bumpThrottled()
+                    if (ov == PlayerOverlay.None || ov == PlayerOverlay.Banner) ui.openControls() else ui.bumpThrottled()
                 } else if (ui.overlay == PlayerOverlay.Banner) ui.bumpThrottled()
                 PointerEventType.Scroll -> {
                     val ov = ui.overlay

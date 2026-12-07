@@ -31,7 +31,6 @@ import com.rcx.tv.R
 import com.rcx.tv.i18n.UiText
 import com.rcx.tv.i18n.text
 import com.rcx.tv.data.userText
-import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.theme.rcxGlass
 import com.rcx.tv.theme.rcxEnter
@@ -142,7 +141,7 @@ fun ServerSetupScreen(
 
     val c = Rcx.colors
     val isTv = Rcx.isTv
-    val isPhone = Rcx.form == FormFactor.Phone
+    val isPhone = false
 
     // Full-bleed background across the WHOLE window (behind any keyboard/inset area) so the IME
     // opening doesn't reveal a black bar where safeDrawingPadding pushes the content up.
@@ -245,7 +244,7 @@ fun ServerSetupScreen(
 
 /** Section width: full width on phones, the form column (560dp) elsewhere. */
 @Composable
-private fun sectionWidth() = if (Rcx.form == FormFactor.Phone) Modifier.fillMaxWidth() else Modifier.width(560.dp)
+private fun sectionWidth() = Modifier.width(560.dp)
 
 @Composable
 private fun SectionTitle(text: String) {
@@ -342,7 +341,7 @@ private fun TvField(
     val view = LocalView.current
     var focused by remember { mutableStateOf(false) }
     val c = Rcx.colors
-    Column(modifier = if (Rcx.form == FormFactor.Phone) Modifier.fillMaxWidth() else Modifier.width(560.dp)) {
+    Column(modifier = Modifier.width(560.dp)) {
         Text(label, style = textStyle(Rcx.type.caption.fontSize, FontWeight.SemiBold), color = c.t2, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         Spacer(Modifier.height(6.dp))
         Box(

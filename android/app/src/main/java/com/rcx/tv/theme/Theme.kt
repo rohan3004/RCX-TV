@@ -21,12 +21,10 @@ private fun tvScheme(c: RcxColors) = if (c.isDark) darkColorScheme(
 )
 
 /**
- * App theme. [themeMode] is the stored setting ("system" | "dark" | "light" | null). TV defaults to dark
- * (living rooms, OLED/LCD bloom); phone and tablet follow the system unless the user picks one.
+ * App theme. [themeMode] is the stored setting ("system" | "dark" | "light" | null). TV defaults to dark.
  */
 @Composable
 fun RcxTheme(
-    form: FormFactor = FormFactor.Tv,
     themeMode: String? = null,
     accent: String? = null,
     content: @Composable () -> Unit,
@@ -36,7 +34,7 @@ fun RcxTheme(
         "dark" -> true
         "light" -> false
         "system" -> systemDark
-        else -> form == FormFactor.Tv || systemDark
+        else -> true // dark by default on a TV (living rooms, OLED/LCD bloom)
     }
     val colors = remember(dark, accent) { (if (dark) RcxDark else RcxLight).withAccent(accent) }
     val scheme = remember(colors) { tvScheme(colors) }
@@ -57,11 +55,9 @@ fun RcxTheme(
         runCatching { android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
     }
     val devanagari = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "hi"
-    val type = remember(form, devanagari) {
-        RcxTypography.Tv.scaled(if (form == FormFactor.Tv) 1f else 0.8f).forScript(devanagari)
-    }
+    val type = remember(devanagari) { RcxTypography.Tv.forScript(devanagari) }
     CompositionLocalProvider(
-        LocalRcxColors provides colors, LocalFormFactor provides form, LocalAccentKey provides accent,
+        LocalRcxColors provides colors, LocalAccentKey provides accent,
         LocalRcxType provides type, LocalReduceMotion provides reduceMotion,
     ) {
         MaterialTheme(colorScheme = scheme, typography = Typography) { RcxDesignDensity(content) }

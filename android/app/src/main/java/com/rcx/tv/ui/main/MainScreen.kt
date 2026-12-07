@@ -76,7 +76,6 @@ import com.rcx.tv.data.Channel
 import com.rcx.tv.data.EpgProgram
 import com.rcx.tv.data.FavoriteOrder
 import com.rcx.tv.data.SettingsManager
-import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.ChannelPlate
 import com.rcx.tv.ui.components.RcxButton
@@ -434,7 +433,7 @@ fun MainScreen(
             }
             shown.isEmpty() -> CenterMessage { Text(stringResource(R.string.home_no_channels_in_category), style = textStyle(16.sp), color = c.t2) }
             grid -> BoxWithConstraints(Modifier.fillMaxSize()) {
-                val cm = when (Rcx.form) { FormFactor.Tv -> TvCard; FormFactor.Tablet -> TabletCard; FormFactor.Phone -> PhoneCard }
+                val cm = TvCard
                 val cols = gridColumns(maxWidth.value - 8f, cm.minCardDp, cm.gap.value, cm.minCols, cm.maxCols)
                 LaunchedEffect(cols) { gridCols = cols }
                 LazyVerticalGrid(
@@ -502,8 +501,7 @@ fun MainScreen(
     CompositionLocalProvider(LocalNow provides now) {
       if (showLanguages) com.rcx.tv.ui.settings.ChannelLanguagesScreen(modifier, viewModel, onClose = { showLanguages = false })
       else BoxWithConstraints(modifier.fillMaxSize().background(c.bg).then(keys)) {
-            val wide = Rcx.isTv || maxWidth >= 840.dp
-            if (wide) {
+            run {
                 WideHome(
                     categories = categories, selected = group, count = displayChannels.size, simple = simple,
                     sources = sources, source = source, sourceCounts = sourceCounts, onSource = ::selectSource,
@@ -550,15 +548,6 @@ fun MainScreen(
                             ) }
                         }
                     },
-                )
-            } else {
-                PhoneHome(
-                    categories = categories, selected = group, count = displayChannels.size, simple = simple,
-                    sources = sources, source = source, sourceCounts = sourceCounts, onSource = ::selectSource,
-                    onSelect = { viewModel.setSelectedGroup(it) },
-                    onSearch = onSearchClick, onGuide = onGuideClick, onSettings = onSettingsClick,
-                    grid = grid, onViewSelect = onViewSelect,
-                    list = { listContent(TouchRow, true) },
                 )
             }
             if (digits.isNotEmpty()) {
@@ -713,65 +702,6 @@ private fun WideHome(
     }
 }
 
-@Composable
-private fun PhoneHome(
-    categories: List<Category>,
-    selected: String,
-    count: Int,
-    simple: Boolean,
-    sources: List<Pair<String, String>>,
-    source: String,
-    sourceCounts: Map<String, Int>,
-    onSource: (String) -> Unit,
-    onSelect: (String) -> Unit,
-    onSearch: () -> Unit,
-    onGuide: () -> Unit,
-    onSettings: () -> Unit,
-    grid: Boolean,
-    onViewSelect: (Boolean) -> Unit,
-    list: @Composable () -> Unit,
-) {
-    val c = Rcx.colors
-    val now = LocalNow.current
-    val chipState = rememberLazyListState()
-    // Chips that appear later (Favourites, Recent) must not leave the row scrolled mid-chip.
-    val selChip = categories.indexOfFirst { it.key == selected }
-    LaunchedEffect(categories.size, selChip) { if (selChip >= 0) chipState.scrollToItem(if (selChip <= 3) 0 else selChip - 1) }
-    Column(Modifier.fillMaxSize()) {
-        // Compact header: the status bar already shows the time on phones.
-        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.home_title), style = textStyle(24.sp, FontWeight.Bold), color = c.tx)
-            Spacer(Modifier.width(10.dp))
-            Text(pluralStringResource(R.plurals.common_channel_count, count, count), style = textStyle(14.sp), color = c.t3, maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (!simple) ViewToggle(grid, onViewSelect) else SimpleToggle(categories, selected, onSelect)
-        }
-        if (!simple && sources.size > 1) LazyRow(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(sources, key = { "src:" + it.first }) { (id, label) ->
-                CategoryChip(label, sourceCounts[id] ?: 0, id == source) { onSource(id) }
-            }
-        }
-        if (!simple) LazyRow(
-            state = chipState,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(categories, key = { it.key }) { cat ->
-                CategoryChip(if (cat.key == MainViewModel.GROUP_ALL) stringResource(R.string.home_cat_all) else cat.label, cat.count, cat.key == selected) { onSelect(cat.key) }
-            }
-        }
-        Box(Modifier.weight(1f).padding(horizontal = 6.dp)) { list() }
-    }
-}
-
-/**
- * Jio serves show pictures only at 1920×1080 (~175 KB): decode them at 480×270 in RGB_565 so each costs
- * ~250 KB of memory and decodes fast on cheap TV boxes. One builder, so prefetch and display share the
- * same cache keys.
- */
 private fun posterRequest(ctx: android.content.Context, url: String) =
     coil.request.ImageRequest.Builder(ctx).data(url).size(480, 270).allowRgb565(true).crossfade(120).build()
 
@@ -856,21 +786,6 @@ private fun PreviewPane(
             Text(languageLabel(ch.language), style = textStyle(15.sp), color = c.t2)
         }
         Spacer(Modifier.weight(1f))
-        // TV: OK on the row already plays and hold-OK opens options (shown in the key hint), so no
-        // duplicate buttons. Touch: one compact row — Watch + a favourite toggle, lifted above the
-        // tablet's floating mini player while it's showing (card ≈ 16:9 video + 66dp row + margin).
-        if (!tv) {
-            val miniShowing = com.rcx.tv.LocalMiniBarInset.current.value > 0.dp
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                RcxButton(stringResource(R.string.home_watch), onWatch, Modifier.weight(1f), icon = Icons.Filled.PlayArrow, primary = true, fontSize = 15.sp, minHeight = 44.dp)
-                RcxButton(
-                    if (isFavorite) stringResource(R.string.home_saved) else stringResource(R.string.home_favourite), onFavorite, Modifier.weight(1f),
-                    icon = if (isFavorite) Icons.Filled.Star else Icons.Outlined.Star, fontSize = 15.sp, minHeight = 44.dp,
-                )
-            }
-            if (miniShowing) Spacer(Modifier.height(com.rcx.tv.ui.player.MiniCardWidth * 9f / 16f + com.rcx.tv.ui.player.MiniBarHeight + 16.dp))
-        }
     }
 }
 

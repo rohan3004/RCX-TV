@@ -41,12 +41,10 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.compose.ui.platform.LocalContext
 import com.rcx.tv.data.SettingsManager
-import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.login.LoginScreen
 import com.rcx.tv.ui.main.MainScreen
 import com.rcx.tv.ui.main.MainViewModel
-import com.rcx.tv.ui.main.PhoneTab
 import com.rcx.tv.ui.main.TvShell
 import com.rcx.tv.ui.main.TvTab
 import com.rcx.tv.ui.main.shellTabs
@@ -71,84 +69,20 @@ private fun LoadingScreen() {
     }
 }
 
-/**
- * Phone/tablet player session. The player lives OUTSIDE NavDisplay (in [PlayerHost], drawn above it)
- * so it can shrink into the in-app mini player and keep playing while the user browses. TV keeps the
- * [Player] nav entry instead (Back leaves the player there, as before).
- */
-@Immutable
-private data class PlayerSession(
-    val channelIndex: Int,
-    val group: String?,
-    val mini: Boolean = false,
-    /** Bumped on every open, so an already-running player retunes instead of being rebuilt. */
-    val token: Int = 0,
-    /** Catch-up: replay this programme (null = live). */
-    val catchup: com.rcx.tv.data.CatchupRequest? = null,
-)
-
-private val PlayerSessionSaver = Saver<MutableState<PlayerSession?>, Any>(
-    save = { st ->
-        val s = st.value
-        if (s == null) arrayListOf<Any?>()
-        else arrayListOf<Any?>(s.channelIndex, s.group, s.mini, s.token, ArrayList(com.rcx.tv.ui.player.catchupToList(s.catchup)))
-    },
-    restore = { v ->
-        val l = v as List<*>
-        mutableStateOf(
-            if (l.size < 4) null
-            else PlayerSession(
-                l[0] as Int, l[1] as String?, l[2] as Boolean, l[3] as Int,
-                catchup = (l.getOrNull(4) as? List<*>)?.let { com.rcx.tv.ui.player.catchupFromList(it) },
-            )
-        )
-    },
-)
-
-/**
- * Bottom space the phone mini bar takes (0 when there is none). A State read only by [TopLevel], so a
- * minimise / expand re-lays out the tab screen and nothing else.
- */
-/** Non-zero while the player is minimised (phone bar height). Screens read it to keep content clear. */
-val LocalMiniBarInset = staticCompositionLocalOf<State<Dp>> { mutableStateOf(0.dp) }
-
-/** Phone: a top-level screen above the bottom tab bar. Tablet: beside the nav rail. TV: as-is. */
+/** A top-level screen inside the TV shell (tab bar on top). */
 @Composable
 private fun TopLevel(
-    tab: PhoneTab,
-    onTab: (PhoneTab) -> Unit,
     tvTab: TvTab,
     onTvTab: (TvTab) -> Unit,
     hasFavorites: State<Boolean>,
     content: @Composable (Modifier) -> Unit,
 ) {
-    when (if (Rcx.isPhoneLandscape) FormFactor.Tablet else Rcx.form) {
-        FormFactor.Phone -> {
-            val inset = LocalMiniBarInset.current
-            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                // Room for the docked mini bar, read in layout only (no recomposition on toggle).
-                Box(Modifier.weight(1f).miniInsetPadding(inset)) { content(Modifier) }
-                com.rcx.tv.ui.main.PhoneBottomBar(tab, onTab)
-            }
-        }
-        FormFactor.Tablet -> Row(Modifier.fillMaxSize().safeDrawingPadding()) {
-            com.rcx.tv.ui.main.TabletNavRail(tab, onTab)
-            Box(Modifier.weight(1f)) { content(Modifier) }
-        }
-        FormFactor.Tv -> TvShell(
-            selected = tvTab,
-            tabs = shellTabs(simple = com.rcx.tv.ui.main.LocalSimpleMode.current, hasFavorites = hasFavorites.value),
-            onSelect = onTvTab,
-            overlay = tvTab == TvTab.Home,
-        ) { m -> content(m.safeDrawingPadding()) }
-    }
-}
-
-/** Bottom padding from a State, applied in the layout phase. */
-private fun Modifier.miniInsetPadding(inset: State<Dp>): Modifier = this.layout { measurable, constraints ->
-    val pad = inset.value.roundToPx()
-    val p = measurable.measure(constraints.offset(vertical = -pad))
-    layout(p.width, constraints.constrainHeight(p.height + pad)) { p.place(0, 0) }
+    TvShell(
+        selected = tvTab,
+        tabs = shellTabs(simple = com.rcx.tv.ui.main.LocalSimpleMode.current, hasFavorites = hasFavorites.value),
+        onSelect = onTvTab,
+        overlay = tvTab == TvTab.Home,
+    ) { m -> content(m.safeDrawingPadding()) }
 }
 
 @Composable
@@ -160,23 +94,12 @@ fun MainNavigation() {
     val jioEnabled by settingsManager.jioEnabledFlow.collectAsState(initial = null)
 
     // TV starts on Home (hero + shelves); phone and tablet start on Live TV as before.
-    val backStack = rememberNavBackStack(if (Rcx.isTv) Home else Main)
+    val backStack = rememberNavBackStack(Home)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val mainViewModel: MainViewModel = viewModel()
     // Never pop the root: a double Back on a slow box (the fading-out screen still gets the key) used to
     // empty the stack and crash with "NavDisplay backstack cannot be empty".
     val pop: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
-    // Phone tabs replace each other on top of Live TV (Back from a tab returns to Live TV).
-    val onTab: (PhoneTab) -> Unit = { tab ->
-        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
-        when (tab) {
-            PhoneTab.Live -> {}
-            PhoneTab.Guide -> backStack.add(Guide)
-            PhoneTab.Search -> backStack.add(Search)
-            PhoneTab.Settings -> backStack.add(Settings)
-        }
-    }
-
     // TV tab bar: Favourites tab only exists once there is a favourite. A State, read only inside TopLevel.
     val favState = mainViewModel.favoriteChannels.collectAsState()
     val hasFavorites = remember { derivedStateOf { favState.value.isNotEmpty() } }
@@ -198,14 +121,6 @@ fun MainNavigation() {
         if (backStack.firstOrNull() != key) backStack.add(key)
     }
 
-    // Phone/tablet player session (null = no player). Held as a State and never read here, so opening,
-    // minimising or expanding recomposes only the host (and TopLevel's inset), not the nav screens.
-    val isTv = Rcx.isTv
-    val session = rememberSaveable(saver = PlayerSessionSaver) { mutableStateOf<PlayerSession?>(null) }
-    val miniBarInset = remember {
-        derivedStateOf { if (session.value?.mini == true) com.rcx.tv.ui.player.MiniBarHeight else 0.dp }
-    }
-
     /**
      * THE way to start playback of a channel: [group] the list it was picked from (null = all) and
      * [index] relative to it: favourites / all-global index inside their own list, null or any other
@@ -213,17 +128,12 @@ fun MainNavigation() {
      * host in its expanded state — the same running player is reused if one is already up (mini).
      */
     fun openPlayer(index: Int, group: String?, catchup: com.rcx.tv.data.CatchupRequest? = null) {
-        if (isTv) {
-            // Guarantee only one Player ever lives on TV backStack
-            while (backStack.any { it is Player }) {
-                val idx = backStack.indexOfFirst { it is Player }
-                if (idx >= 0) backStack.removeAt(idx) else break
-            }
-            backStack.add(Player(channelIndex = index, group = group, catchup = catchup))
-        } else {
-            val prev = session.value
-            session.value = PlayerSession(index, group, mini = false, token = (prev?.token ?: 0) + 1, catchup = catchup)
+        // Only one Player ever lives on the back stack.
+        while (backStack.any { it is Player }) {
+            val idx = backStack.indexOfFirst { it is Player }
+            if (idx >= 0) backStack.removeAt(idx) else break
         }
+        backStack.add(Player(channelIndex = index, group = group, catchup = catchup))
         // TV home screen "Watch Next": the live channel just opened (zaps follow via lastChannelId below).
         if (catchup == null) {
             val list = if (group == MainViewModel.GROUP_FAVORITES || group == MainViewModel.GROUP_ALL_GLOBAL)
@@ -272,7 +182,7 @@ fun MainNavigation() {
                         // A favourite/global channel may be absent from displayChannels (e.g. language filter): still open it.
                         val idx = inGroup ?: channelIndex.takeIf { it >= 0 }
                         android.util.Log.i("Autoplay", "last=$lastChannelId group=$lastChannelGroup found=${idx != null} list=${allChannels.size}")
-                        if (idx != null && session.value == null) {
+                        if (idx != null && backStack.none { it is Player }) {
                             // Group no longer holds the channel (e.g. unfavourited): play it from all.
                             openPlayer(idx, if (inGroup != null) lastChannelGroup else null)
                         }
@@ -330,7 +240,7 @@ fun MainNavigation() {
         if ((authData == null && jioEnabled != false) || !hasAutoPlayed.value || allChannels.isEmpty()) return@LaunchedEffect
         deepLinkId.value = null
         // Autoplay already opened this very channel: keep it, don't retune.
-        if (id == lastChannelId && (session.value != null || backStack.any { it is Player })) return@LaunchedEffect
+        if (id == lastChannelId && backStack.any { it is Player }) return@LaunchedEffect
         val idx = allChannels.indexOfFirst { it.id == id }
         if (idx >= 0) openPlayer(idx, null)
         else {
@@ -346,7 +256,7 @@ fun MainNavigation() {
     androidx.compose.runtime.LaunchedEffect(authData) {
         if (authData != null) hadAuth.value = true
         else if (hadAuth.value) {
-            session.value = null; hadAuth.value = false
+            hadAuth.value = false
             backStack.removeAll { it is Player } // TV: the old player must not come back on Back after signing in again
             com.rcx.tv.data.WatchNext.clear(context)
         }
@@ -394,7 +304,7 @@ fun MainNavigation() {
         LoadingScreen()
     } else Box(Modifier.fillMaxSize()) {
       val reduceMotion = com.rcx.tv.theme.LocalReduceMotion.current
-      androidx.compose.runtime.CompositionLocalProvider(LocalMiniBarInset provides miniBarInset, com.rcx.tv.ui.main.LocalSimpleMode provides (uiMode == SettingsManager.UI_SIMPLE || jioEnabled == false)) {
+      androidx.compose.runtime.CompositionLocalProvider(com.rcx.tv.ui.main.LocalSimpleMode provides (uiMode == SettingsManager.UI_SIMPLE || jioEnabled == false)) {
         NavDisplay(
             backStack = backStack,
             onBack = pop,
@@ -406,33 +316,23 @@ fun MainNavigation() {
             predictivePopTransitionSpec = { _ -> screenChange(reduceMotion, forward = false) },
             // While the player is expanded it covers everything: skip drawing the screens under it
             // (read in the draw phase only, so this never recomposes them).
-            modifier = Modifier.fillMaxSize().drawWithContent { if (session.value?.mini != false) drawContent() },
+            modifier = Modifier.fillMaxSize(),
             entryProvider =
                 entryProvider {
                 entry<Home> {
-                  if (isTv) TopLevel(PhoneTab.Live, onTab, TvTab.Home, onTvTab, hasFavorites) { m ->
+                  TopLevel(TvTab.Home, onTvTab, hasFavorites) { m ->
                     com.rcx.tv.ui.main.HomeScreen(
                         onPlay = { index, group -> openPlayer(index, group) },
                         onBrowse = { onTvTab(TvTab.Live) },
                         viewModel = mainViewModel,
                         modifier = m,
                     )
-                  } else TopLevel(PhoneTab.Live, onTab, TvTab.Live, onTvTab, hasFavorites) { m ->
-                    // Home only exists on TV; an old saved stack on a phone shows Live TV.
-                    MainScreen(
-                        onChannelClick = { index, group -> openPlayer(index, group) },
-                        onSettingsClick = { backStack.add(Settings) },
-                        onSearchClick = { backStack.add(Search) },
-                        onGuideClick = { backStack.add(Guide) },
-                        viewModel = mainViewModel,
-                        modifier = m
-                    )
                   }
                 }
                 entry<Main> {
                   val selGroup by mainViewModel.selectedGroup.collectAsState()
                   val tvTab = if (selGroup == MainViewModel.GROUP_FAVORITES) TvTab.Favorites else TvTab.Live
-                  TopLevel(PhoneTab.Live, onTab, tvTab, onTvTab, hasFavorites) { m ->
+                  TopLevel(tvTab, onTvTab, hasFavorites) { m ->
                     MainScreen(
                         onChannelClick = { index, group -> openPlayer(index, group) },
                         onSettingsClick = {
@@ -448,38 +348,36 @@ fun MainNavigation() {
                   }
                 }
                 entry<Guide> {
-                  TopLevel(PhoneTab.Guide, onTab, TvTab.Guide, onTvTab, hasFavorites) { m ->
+                  TopLevel(TvTab.Guide, onTvTab, hasFavorites) { m ->
                     com.rcx.tv.ui.guide.GuideScreen(
                         viewModel = mainViewModel,
                         onPlay = { index, group -> openPlayer(index, group) },
-                        onOpenSettings = { onTab(PhoneTab.Settings) },
+                        onOpenSettings = { onTvTab(TvTab.Settings) },
                         modifier = m,
-                        onTab = onTab,
                         onReplay = { index, group, cu -> openPlayer(index, group, cu) }, // catch-up
                     )
                   }
                 }
                 entry<Search> {
-                  TopLevel(PhoneTab.Search, onTab, TvTab.Search, onTvTab, hasFavorites) { m ->
+                  TopLevel(TvTab.Search, onTvTab, hasFavorites) { m ->
                     com.rcx.tv.ui.search.SearchScreen(
                         viewModel = mainViewModel,
-                        onTab = onTab,
+                        onOpenGuide = { onTvTab(TvTab.Guide) },
                         onChannelClick = { index, group -> openPlayer(index, group) },
                         modifier = m
                     )
                   }
                 }
                 entry<Settings> {
-                  TopLevel(PhoneTab.Settings, onTab, TvTab.Settings, onTvTab, hasFavorites) { m ->
+                  TopLevel(TvTab.Settings, onTvTab, hasFavorites) { m ->
                     SettingsScreen(
                         modifier = m,
                         mainViewModel = mainViewModel,
                         onBack = pop,
-                        onTab = onTab
                     )
                   }
                 }
-                // TV only (phone/tablet use the PlayerHost below). Unchanged from before the mini player.
+                
                 entry<Player> { playerArgs ->
                     val view = androidx.compose.ui.platform.LocalView.current
                     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -487,11 +385,7 @@ fun MainNavigation() {
                         val ctl = window?.let { androidx.core.view.WindowInsetsControllerCompat(it, view) }
                         ctl?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                         ctl?.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-                        onDispose {
-                            if (!com.rcx.tv.theme.DeviceKind.isTv(context)) {
-                                ctl?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-                            }
-                        }
+                        onDispose { }
                     }
                     val isTop = backStack.lastOrNull() == playerArgs
                     PlayerForChannel(
@@ -513,67 +407,7 @@ fun MainNavigation() {
             },
         )
       }
-        if (!isTv) PlayerHost(
-            session = session,
-            mainViewModel = mainViewModel,
-            onSettings = { onTab(PhoneTab.Settings) },
-            onRemoteScreen = { a ->
-                if (a == com.rcx.tv.data.RemoteAction.Search) mainViewModel.requestVoiceSearch()
-                onTab(if (a == com.rcx.tv.data.RemoteAction.Search) PhoneTab.Search else PhoneTab.Guide)
-            },
-        )
-    }
-}
-
-/**
- * Phone/tablet player layer, drawn above NavDisplay. Composes [TvPlayerScreen] ONCE per session and
- * keeps it composed while minimised, so the ExoPlayer and its effects keep running (no rebuffer).
- * Expanded = the player page or full screen (the player handles the system bars); mini = phone bar docked above the tab bar,
- * or a 360dp card at the bottom-right on tablet (system bars shown).
- */
-@Composable
-private fun BoxScope.PlayerHost(
-    session: MutableState<PlayerSession?>,
-    mainViewModel: MainViewModel,
-    onSettings: () -> Unit,
-    onRemoteScreen: (com.rcx.tv.data.RemoteAction) -> Unit = {},
-) {
-    val s = session.value ?: return
-    val mini = s.mini
-    val phone = Rcx.isPhonePortrait
-
-    // System bars: the player itself hides them, and only in true full screen (phone landscape, tablet
-    // full screen). The portrait phone page and the tablet page keep them (see TvPlayerScreen).
-
-    val frame = when {
-        !mini -> Modifier
-        phone -> Modifier.align(Alignment.BottomCenter)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-            .padding(bottom = com.rcx.tv.ui.main.PhoneBottomBarHeight)
-        else -> Modifier.align(Alignment.BottomEnd)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(16.dp)
-    }
-    PlayerForChannel(
-        channelIndex = s.channelIndex,
-        group = s.group,
-        mainViewModel = mainViewModel,
-        onBack = { session.value = null },
-        onSettings = {
-            session.value = session.value?.copy(mini = true)
-            onSettings()
-        },
-        mini = mini,
-        onMinimize = { session.value = session.value?.copy(mini = true) },
-        onExpand = { session.value = session.value?.copy(mini = false) },
-        openToken = s.token,
-        catchup = s.catchup, // catch-up
-        modifier = frame,
-        onRemoteScreen = { a ->
-            session.value = session.value?.copy(mini = true)
-            onRemoteScreen(a)
-        },
-    )
+            }
 }
 
 /** Builds the player's channel lists for one channel/group and shows [TvPlayerScreen]. */
@@ -584,10 +418,6 @@ private fun PlayerForChannel(
     mainViewModel: MainViewModel,
     onBack: () -> Unit,
     onSettings: () -> Unit,
-    mini: Boolean = false,
-    onMinimize: (() -> Unit)? = null,
-    onExpand: () -> Unit = {},
-    openToken: Int = 0,
     catchup: com.rcx.tv.data.CatchupRequest? = null, // catch-up
     modifier: Modifier = Modifier,
     onRemoteScreen: (com.rcx.tv.data.RemoteAction) -> Unit = {},
@@ -643,10 +473,6 @@ private fun PlayerForChannel(
         variantsFor = variantsFor,
         initialGroup = group,
         modifier = modifier,
-        mini = mini,
-        onMinimize = onMinimize,
-        onExpand = onExpand,
-        openToken = openToken,
         catchup = catchup, // catch-up
         onRemoteScreen = onRemoteScreen,
         isActive = isActive,

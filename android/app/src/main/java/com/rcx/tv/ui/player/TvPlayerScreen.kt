@@ -64,7 +64,6 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.rcx.tv.data.Channel
 import com.rcx.tv.data.SettingsManager
-import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.theme.RcxDarkOnly
 import com.rcx.tv.theme.LocalRcxColors
@@ -99,18 +98,6 @@ fun TvPlayerScreen(
     variantsFor: (String) -> List<com.rcx.tv.data.ChannelLanguage.Variant> = { emptyList() },
     initialGroup: String? = null,
     modifier: Modifier = Modifier,
-    /** Phone/tablet: drawn as the in-app mini player (bar / card). Overlays, keys and focus are off. */
-    mini: Boolean = false,
-    /** Phone/tablet: shrink into the mini player (Back / chevron / swipe down). null (TV): Back leaves. */
-    onMinimize: (() -> Unit)? = null,
-    /** Mini player tapped. */
-    onExpand: () -> Unit = {},
-    /**
-     * Bumped by the host each time a channel is opened while this player is already composed (e.g. from
-     * the screen behind the mini player): the SAME player retunes to [initialIndex]/[initialGroup]
-     * instead of a second ExoPlayer being built.
-     */
-    openToken: Int = 0,
     /** Catch-up: replay this programme of the launch channel instead of playing it live (null = live). */
     catchup: com.rcx.tv.data.CatchupRequest? = null,
     /** Remote buttons: open the programme guide or search (the host navigates). */
@@ -120,8 +107,6 @@ fun TvPlayerScreen(
 ) {
     val context = LocalContext.current
     val rcxRes = androidx.compose.ui.platform.LocalResources.current
-    // The app theme (the player itself is dark-only); the mini player matches the app.
-    val appColors = Rcx.colors
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
 
@@ -179,21 +164,6 @@ fun TvPlayerScreen(
 
     // True when the user paused (quick menu "Pause" or the Play/Pause key).
     var userPaused by remember { mutableStateOf(false) }
-
-    // A channel opened again from outside (mini player host): retune this same player.
-    var seenOpenToken by rememberSaveable { mutableIntStateOf(openToken) }
-    LaunchedEffect(openToken) {
-        if (openToken != seenOpenToken) {
-            seenOpenToken = openToken
-            currentGroup = initialGroup
-            currentIndex = initialIndex.coerceIn(0, (channels.size - 1).coerceAtLeast(0))
-            // Set now, not in SideEffect, so the remap on the group's list change keeps this target.
-            playingId = resolveGroup(initialGroup).getOrNull(currentIndex)?.id
-            userPaused = false
-            replay = catchup // catch-up
-            replayEnded = false
-        }
-    }
 
     // Overlay state (banner / browse / options / menu / number entry) lives apart from playback state.
     val ui = remember { PlayerUi(PlayerOverlay.Banner) }
@@ -1006,7 +976,7 @@ fun TvPlayerScreen(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP ->
-                    if (userPausedState.value || Pip.inPip.value || Pip.entering.value) exoPlayer.pause()
+                    if (userPausedState.value) exoPlayer.pause()
                     else {
                         exoPlayer.stop()
                         background.stopped = true
@@ -1015,7 +985,7 @@ fun TvPlayerScreen(
                     // The load effect re-runs on the trigger (fresh URL) and keeps Settings-on-top silent.
                     if (background.stopped) { background.stopped = false; streamRefreshTrigger++ }
                     else if (!userPausedState.value) exoPlayer.play()
-                    if (!userPausedState.value && !mini) ui.showBanner()
+                    if (!userPausedState.value) ui.showBanner()
                 }
                 else -> {}
             }
@@ -1026,19 +996,6 @@ fun TvPlayerScreen(
 
     // ─────────────────────────── v2 overlay + key model ───────────────────────────
 
-    val isTv = Rcx.isTv
-    val portrait = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
-    // Phone portrait has no banner state (its info is always on screen), so Back skips that step.
-    val isPhone = Rcx.form == FormFactor.Phone
-    val phonePortrait = isPhone && portrait
-    // Tablet: the expanded player is a page (two columns when wide, else the phone page) until the
-    // user asks for full screen. Saved, so turning the tablet while full screen stays full screen.
-    val isTablet = Rcx.form == FormFactor.Tablet
-    var tabletFull by rememberSaveable { mutableStateOf(false) }
-    val tabletPage = isTablet && !tabletFull
-    val tabletTwoColumn = tabletPage && LocalConfiguration.current.screenWidthDp >= TabletTwoColumnMinWidthDp
-    // A page with the info always on screen (no banner step for Back).
-    val pagePlayer = phonePortrait || tabletPage
     val errorFocus = remember { FocusRequester() }
     // Plain (non-state) bookkeeping for the hold-OK gesture and Back de-duplication.
     val press = remember {
@@ -1053,82 +1010,7 @@ fun TvPlayerScreen(
     }
     var numberJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
-    // Phone "Full screen": lock landscape until the phone is actually turned, then hand rotation back
-    // to the sensor (so turning it upright again returns to the portrait page). "Exit full screen" does
-    // the same towards portrait. With auto-rotate off the lock simply stays until the other button.
     val activity = remember(context) { context.findActivity() }
-    var orientationLock by remember { mutableStateOf<Int?>(null) } // null = not locked by us
-    fun setFullScreen(on: Boolean) {
-        // Tablet: no rotation games, just the full-screen video and back to the page.
-        if (isTablet) {
-            tabletFull = on
-            ui.showBanner()
-            return
-        }
-        val a = activity ?: return
-        val lock = if (on) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                   else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        a.requestedOrientation = lock
-        orientationLock = lock
-    }
-    DisposableEffect(activity, orientationLock) {
-        val a = activity
-        val lock = orientationLock
-        val autoRotate = a != null && runCatching {
-            android.provider.Settings.System.getInt(a.contentResolver, android.provider.Settings.System.ACCELEROMETER_ROTATION) == 1
-        }.getOrDefault(false)
-        val listener = if (a != null && lock != null && autoRotate) {
-            object : android.view.OrientationEventListener(a) {
-                override fun onOrientationChanged(deg: Int) {
-                    if (deg == ORIENTATION_UNKNOWN) return
-                    val landscape = deg in 60..120 || deg in 240..300
-                    val upright = deg <= 25 || deg >= 335
-                    val wantLand = lock == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                    if ((wantLand && landscape) || (!wantLand && upright)) {
-                        a.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                        disable()
-                    }
-                }
-            }.also { if (it.canDetectOrientation()) it.enable() }
-        } else null
-        onDispose { listener?.disable() }
-    }
-    // Leaving the player always gives rotation back.
-    DisposableEffect(activity) {
-        onDispose {
-            if (orientationLock != null) activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        }
-    }
-
-    // System bars (phone/tablet): hidden only in true full screen (phone landscape, tablet full
-    // screen). The portrait phone page and the tablet page keep the status bar, laid out below it.
-    // TV has no system bars at all (MainActivity). Mini: the app's own state, so nothing to do.
-    val trueFullScreen = !isTv && !mini && !pagePlayer
-    val appLight = appColors.bg.luminance() > 0.5f
-    val hostView = androidx.compose.ui.platform.LocalView.current
-    DisposableEffect(activity, trueFullScreen, mini, phonePortrait, appLight) {
-        val window = activity?.window
-        val ctl = if (!isTv && window != null) androidx.core.view.WindowInsetsControllerCompat(window, hostView) else null
-        val bars = androidx.core.view.WindowInsetsCompat.Type.systemBars()
-        if (ctl != null && !mini) {
-            if (trueFullScreen) {
-                ctl.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                ctl.hide(bars)
-            } else {
-                ctl.show(bars)
-                // The phone page is always dark: light icons on it, whatever the app theme.
-                if (phonePortrait) {
-                    ctl.isAppearanceLightStatusBars = false
-                    ctl.isAppearanceLightNavigationBars = false
-                }
-            }
-        }
-        onDispose {
-            ctl?.show(bars)
-            ctl?.isAppearanceLightStatusBars = appLight
-            ctl?.isAppearanceLightNavigationBars = appLight
-        }
-    }
 
     val browseGroups = remember(groups, currentGroup) {
         buildList {
@@ -1142,9 +1024,9 @@ fun TvPlayerScreen(
     // Banner on every tune.
     LaunchedEffect(currentChannel?.id) { if (currentChannel != null) ui.showBanner() }
     // Catch-up: the strap ("Replay · …") on every replay start too; the end panel only while expanded.
-    LaunchedEffect(activeReplay) { if (activeReplay != null && !mini) ui.showBanner() }
+    LaunchedEffect(activeReplay) { if (activeReplay != null) ui.showBanner() }
     // A start-over (the show on now, from its start) has no end panel: it goes back to live instead.
-    val replayEndShown = replayEnded && activeReplay != null && !activeReplay.isStartOver && !mini && playbackError == null
+    val replayEndShown = replayEnded && activeReplay != null && !activeReplay.isStartOver && playbackError == null
 
     fun setPaused(p: Boolean) {
         if (p) { exoPlayer.pause(); userPaused = true } else { exoPlayer.play(); userPaused = false }
@@ -1154,8 +1036,7 @@ fun TvPlayerScreen(
 
     // Timeshift polling: at most every 500 ms, and only while the controls / strap are up or the user
     // has paused (nothing reads the values otherwise; while playing behind live the offset is constant).
-    LaunchedEffect(exoPlayer, mini) {
-        if (mini) return@LaunchedEffect
+    LaunchedEffect(exoPlayer) {
         snapshotFlow {
             val ov = ui.overlay
             ov == PlayerOverlay.Banner || ov == PlayerOverlay.Controls || userPaused
@@ -1362,32 +1243,6 @@ fun TvPlayerScreen(
         numberJob = scope.launch { delay(1_500); commitLatest() }
     }
 
-    /** Into the mini player where the host offers one (rotation is handed back); else leave. */
-    fun doMinimize() {
-        val m = onMinimize ?: return onBack()
-        tabletFull = false // expanding again opens the page
-        if (orientationLock != null) {
-            activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            orientationLock = null
-        }
-        m()
-    }
-
-    // Entering the mini player drops every overlay and any half-typed number, so nothing is left
-    // waiting for keys the player no longer receives.
-    LaunchedEffect(mini) {
-        if (mini) {
-            numberJob?.cancel()
-            press.job?.cancel()
-            ui.number = ""
-            ui.numberMiss = null
-            ui.pointerChrome = false
-            ui.overlay = PlayerOverlay.None
-        } else {
-            ui.showBanner() // expanded: controls show briefly, as after a tune
-        }
-    }
-
     /** Back ladder: entry/menu/panel/browse → close; banner → hide; clean video → leave the player. */
     fun backLadder() {
         when {
@@ -1397,14 +1252,8 @@ fun TvPlayerScreen(
                 if (ui.optionsPage != OptionsPage.Main && ui.optionsEntry == OptionsPage.Main) ui.optionsPage = OptionsPage.Main
                 else ui.overlay = PlayerOverlay.None
             ui.overlay == PlayerOverlay.Controls -> { ui.overlay = PlayerOverlay.None; ui.pointerChrome = false }
-            ui.overlay == PlayerOverlay.Banner && !pagePlayer -> { ui.overlay = PlayerOverlay.None; ui.pointerChrome = false }
-            // Tablet full screen: Back returns to the page first.
-            isTablet && tabletFull -> setFullScreen(false)
-            // Phone full screen: Back returns to the portrait page first.
-            isPhone && !portrait && orientationLock == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE ->
-                setFullScreen(false)
-            // Phone/tablet: Back shrinks into the mini player (YouTube); TV: Back leaves.
-            else -> doMinimize()
+            ui.overlay == PlayerOverlay.Banner -> { ui.overlay = PlayerOverlay.None; ui.pointerChrome = false }
+            else -> onBack()
         }
     }
 
@@ -1460,7 +1309,7 @@ fun TvPlayerScreen(
         override fun pickSleep(minutes: Int) { sleepTimerMin = minutes }
         override fun togglePause() { setPaused(!userPaused) }
         override fun openChannelList() {
-            if (isTv) openBrowse() else { ui.overlay = PlayerOverlay.None; ui.showBanner() }
+            openBrowse()
         }
         override fun openSettings() {
             ui.overlay = PlayerOverlay.None
@@ -1481,10 +1330,7 @@ fun TvPlayerScreen(
         override fun tune(group: String?, index: Int) = doTune(group, index)
         override fun back() = backLadder()
         override fun leave() = onBack()
-        override val canMinimize: Boolean get() = onMinimize != null
-        override fun minimize() = doMinimize()
         override fun retry() = doRetry()
-        override fun fullScreen(on: Boolean) = setFullScreen(on)
         override fun seekTo(ms: Long) = commitSeek(ms)
         override fun goLive() = doGoLive()
         override fun watchFromStart(p: com.rcx.tv.data.EpgProgram) = doWatchFromStart(p)
@@ -1540,7 +1386,7 @@ fun TvPlayerScreen(
             }
             com.rcx.tv.data.RemoteAction.PlayPause -> {
                 setPaused(!userPaused)
-                if (isTv) ui.openControls() else if (userPaused) ui.showBanner()
+                ui.openControls()
             }
             com.rcx.tv.data.RemoteAction.Language -> ui.openOptions(OptionsPage.Language)
             com.rcx.tv.data.RemoteAction.Quality -> ui.openOptions(OptionsPage.Quality)
@@ -1567,7 +1413,7 @@ fun TvPlayerScreen(
                 if (ts.seekable && ov != PlayerOverlay.Browse && ov != PlayerOverlay.Options && ov != PlayerOverlay.Menu) {
                     val base = if (ts.atLive && !ts.vod) ts.spanMs else ts.positionMs
                     commitSeek(base + if (a == com.rcx.tv.data.RemoteAction.SeekForward) 10_000 else -10_000)
-                    if (isTv) ui.openControls(ControlFocus.Bar) else ui.showBanner()
+                    ui.openControls(ControlFocus.Bar)
                 }
             com.rcx.tv.data.RemoteAction.AutoVolume -> {
                 actions.toggleAutoVolume()
@@ -1584,19 +1430,6 @@ fun TvPlayerScreen(
     }
     // ─────────── end remote buttons ───────────
 
-    // ─────────── Picture-in-picture (phone/tablet, ui/player/Pip.kt) ───────────
-    // In PiP only the video is drawn: no overlays, controls, mini-bar chrome or navigation.
-    val inPip = !isTv && Pip.inPip.value
-    PipBridge(
-        activity = activity,
-        enabled = !isTv,
-        playing = !userPaused && playbackError == null,
-        onPrevious = { doZap(-1) },
-        onToggle = { setPaused(!userPaused) },
-        onNext = { doZap(1) },
-        onClosed = onBack,
-    )
-    // ─────────── end picture-in-picture ───────────
 
     val originalSound = stringResource(R.string.player_original_sound)
     val soundNFormat = stringResource(R.string.player_sound_n)
@@ -1648,14 +1481,13 @@ fun TvPlayerScreen(
     // Keep focus somewhere sensible: on the error's first button (TV), else on the player itself, so
     // keys keep arriving after a panel, rail or pointer bar goes away.
     // Not while mini: the screen behind owns focus then (restarted on expand, which re-takes focus).
-    LaunchedEffect(mini) {
-        if (mini) return@LaunchedEffect
+    LaunchedEffect(Unit) {
         // (The catch-up end panel takes focus like the error panel: it uses the same first-button focus.)
         snapshotFlow { Triple(ui.overlay, ui.pointerChrome, (playbackError != null && !isBuffering) || (replayEnded && replay != null)) }
             .collect { (ov, _, err) ->
                 if (ov == PlayerOverlay.None || ov == PlayerOverlay.Banner) {
                     withFrameNanos { }
-                    runCatching { if (err && isTv) errorFocus.requestFocus() else focusRequester.requestFocus() }
+                    runCatching { if (err) errorFocus.requestFocus() else focusRequester.requestFocus() }
                 }
             }
     }
@@ -1664,43 +1496,9 @@ fun TvPlayerScreen(
     // the duplicate if both arrive for one press.
     // Mini: no handler, so Back works normally for the screen behind. Composed conditionally (not
     // `enabled = !mini`) so expanding re-registers it ON TOP of any handler a screen added meanwhile.
-    if (!mini) {
-        androidx.activity.compose.BackHandler {
-            if (android.os.SystemClock.uptimeMillis() - press.lastKeyBack > 1_000) backLadder()
-        }
+    androidx.activity.compose.BackHandler {
+        if (android.os.SystemClock.uptimeMillis() - press.lastKeyBack > 1_000) backLadder()
     }
-
-    // Mini drag offset (swipe to close) and the video's box in each mode.
-    val miniDrag = remember { MiniDrag() }
-    LaunchedEffect(mini) { miniDrag.reset() }
-    val card = Rcx.form == FormFactor.Tablet || Rcx.isPhoneLandscape
-    val videoMode = when {
-        inPip -> VideoBox.Fill
-        mini && !card -> VideoBox.MiniBar
-        mini -> VideoBox.TopWide
-        tabletTwoColumn -> VideoBox.TwoColumn
-        pagePlayer -> VideoBox.TopWide
-        else -> VideoBox.Fill
-    }
-    val rootFrame = when {
-        inPip -> Modifier.fillMaxSize().background(Color.Black)
-        !mini -> Modifier.fillMaxSize().background(
-            when {
-                tabletPage -> appColors.bg // the tablet page follows the app theme
-                phonePortrait -> RcxDark.bg
-                else -> Color.Black
-            },
-        )
-        card -> Modifier.width(MiniCardWidth)
-            .offset { androidx.compose.ui.unit.IntOffset(miniDrag.x.toInt(), miniDrag.y.toInt()) }
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-            .background(appColors.s1)
-            .border(1.dp, appColors.line, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-        else -> Modifier.fillMaxWidth().height(MiniBarHeight)
-            .offset { androidx.compose.ui.unit.IntOffset(miniDrag.x.toInt(), miniDrag.y.toInt()) }
-            .background(appColors.s1)
-    }
-
 
     RcxDarkOnly {
       // Catch-up: overlays show "Replay · …" for the replayed show (see PlayerReplay.kt).
@@ -1709,16 +1507,13 @@ fun TvPlayerScreen(
       }
       CompositionLocalProvider(LocalReplay provides activeReplay, LocalFavNumbers provides favNumbers) {
         Box(
-            modifier = (if (inPip) Modifier else modifier)
-                .then(rootFrame)
-                // The phone / tablet page sits below the status bar (and above the navigation bar).
-                .then(if (!mini && pagePlayer && !inPip) Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing) else Modifier)
+            modifier = modifier
+                .fillMaxSize()
+                .background(Color.Black)
                 .focusRequester(focusRequester)
-                .focusable(enabled = !mini)
-                .then(if (mini) Modifier else Modifier.playerPointerInput(ui, isTv, actionsState))
+                .focusable()
+                .playerPointerInput(ui, actionsState)
                 .onPreviewKeyEvent { ev ->
-                    // Mini: the bar's own buttons may hold focus; never zap / open menus from there.
-                    if (mini) return@onPreviewKeyEvent false
                     // Remote buttons: mapped keys and hold slots first (null = not mapped, carry on).
                     if (ui.number.isEmpty()) numberPicker = false
                     remoteHook.handle(
@@ -1740,7 +1535,7 @@ fun TvPlayerScreen(
 
                     // TV timeshift: Left/Right seek (10 s, held: 30 s then 60 s; the seek happens on release)
                     // on the seek bar, or anywhere while paused (except Prev/Next and the top bar).
-                    if (isTv && !entering && !errShown && (k == Key.DirectionLeft || k == Key.DirectionRight)) {
+                    if (!entering && !errShown && (k == Key.DirectionLeft || k == Key.DirectionRight)) {
                         val onBar = controlsUp && ui.focusedControl == ControlFocus.Bar
                         val scrubHere = ts.scrubMs != null || onBar || when {
                             controlsUp -> userPaused && ui.focusedControl == ControlFocus.Play
@@ -1783,15 +1578,8 @@ fun TvPlayerScreen(
                         } else {
                             press.job?.cancel()
                             if (press.downSeen && !press.longFired) {
-                                when {
-                                    isTv -> {
-                                        if (userPaused) setPaused(false)
-                                        ui.openControls(ControlFocus.Play)
-                                    }
-                                    userPaused -> setPaused(false)
-                                    ui.overlay == PlayerOverlay.Banner -> { ui.overlay = PlayerOverlay.None; ui.pointerChrome = false }
-                                    else -> ui.showBanner()
-                                }
+                                if (userPaused) setPaused(false)
+                                ui.openControls(ControlFocus.Play)
                             }
                             press.longFired = false
                             press.downSeen = false
@@ -1872,16 +1660,16 @@ fun TvPlayerScreen(
                         Key.ChannelDown, Key.MediaPrevious, Key.PageDown -> { if (!panel) doZap(-1, held); true }
                         Key.MediaPlayPause -> {
                             setPaused(!userPaused)
-                            if (isTv) ui.openControls() else if (userPaused) ui.showBanner()
+                            ui.openControls()
                             true
                         }
                         Key.MediaPlay -> { setPaused(false); true }
-                        Key.MediaPause -> { setPaused(true); if (isTv) ui.openControls() else ui.showBanner(); true }
+                        Key.MediaPause -> { setPaused(true); ui.openControls(); true }
                         Key.MediaFastForward, Key.MediaRewind -> {
                             if (ts.seekable && !panel) {
                                 val base = if (ts.atLive && !ts.vod) ts.spanMs else ts.positionMs
                                 commitSeek(base + if (k == Key.MediaFastForward) 10_000 else -10_000)
-                                if (isTv) ui.openControls(ControlFocus.Bar) else ui.showBanner()
+                                ui.openControls(ControlFocus.Bar)
                             }
                             true
                         }
@@ -1910,7 +1698,7 @@ fun TvPlayerScreen(
                             PlayerOverlay.Options, PlayerOverlay.Menu -> false
                             else -> {
                                 if (replaying && !errShown) {
-                                    if (isTv) ui.openControls(ControlFocus.Bar) else ui.showBanner()
+                                    ui.openControls(ControlFocus.Bar)
                                 } else doZap(if (upIsNext) -1 else 1, held)
                                 true
                             }
@@ -1930,7 +1718,7 @@ fun TvPlayerScreen(
         ) {
             // The ONE video surface: always the first child, in every mode (full, portrait page, mini),
             // so it is never recreated; only its box changes (layout phase). Everything else draws over it.
-            VideoSurface(exoPlayer, resizeMode, Modifier.videoBox(videoMode).pipSourceRect(activity, enabled = !isTv && !inPip), currentChannel,
+            VideoSurface(exoPlayer, resizeMode, Modifier.fillMaxSize(), currentChannel,
                 keepScreenOn = !userPaused && playbackError == null && !replayEnded)
 
             val name = currentChannel?.name
@@ -1939,61 +1727,23 @@ fun TvPlayerScreen(
             val status: @Composable BoxScope.() -> Unit = {
                 // One loading sign: with the controls up, the ring around Play/Pause already shows it.
                 // TV shows them as the Controls overlay; touch as the Banner (or while paused).
-                val controlsUp = if (isTv) ui.overlay == PlayerOverlay.Controls
-                    else ui.overlay == PlayerOverlay.Banner || overlayData.model.paused
+                val controlsUp = ui.overlay == PlayerOverlay.Controls
                 if (buffering && !controlsUp) BufferingIndicator(name, Modifier.align(Alignment.Center))
-                if (paused && isTv) TvPausedBadge(ui, Modifier.align(Alignment.Center))
+                if (paused) TvPausedBadge(ui, Modifier.align(Alignment.Center))
             }
 
-            if (inPip) {
-                // Picture-in-picture: the video only.
-            } else if (mini) {
-                MiniPlayerContent(
-                    appColors = appColors,
-                    card = card,
-                    channel = currentChannel,
-                    epg = epg,
-                    paused = userPaused,
-                    buffering = buffering,
-                    error = playbackError?.takeIf { !isBuffering }?.let { stringResource(it.message) },
-                    drag = miniDrag,
-                    onExpand = onExpand,
-                    onTogglePause = { setPaused(!userPaused) },
-                    onClose = onBack,
-                )
-            } else if (phonePortrait) {
-                // Draws its own buffering ring and keeps its Play control up while paused.
-                PhonePortraitPlayer(ui = ui, d = overlayData, actionsState = actionsState, buffering = buffering)
-            } else if (tabletPage) {
-                // The app theme (light or dark); the controls on the picture stay dark.
-                CompositionLocalProvider(LocalRcxColors provides appColors) {
-                    if (tabletTwoColumn) {
-                        TabletLandscapePlayer(ui = ui, d = overlayData, actionsState = actionsState, buffering = buffering)
-                    } else {
-                        PhonePortraitPlayer(
-                            ui = ui, d = overlayData, actionsState = actionsState, buffering = buffering,
-                            maxContentWidth = TabletPortraitContentWidth,
-                        )
-                    }
-                }
-            } else {
-                if (!isTv) Box(Modifier.fillMaxSize().touchVideoGestures(ui, actionsState, tapToggles = true))
-                Box(Modifier.fillMaxSize()) { status() }
-                if (isTv) TvOverlays(ui, overlayData)
-                else TouchOverlays(ui, overlayData, compact = isPhone, exitFullScreen = isPhone || isTablet)
-            }
+            Box(Modifier.fillMaxSize()) { status() }
+            TvOverlays(ui, overlayData)
 
-            if (!mini && !inPip && playbackError == null) {
-                ReconnectingChip(reconnecting, Modifier.align(Alignment.TopCenter).padding(top = if (isTv) 40.dp else 16.dp))
+            if (playbackError == null) {
+                ReconnectingChip(reconnecting, Modifier.align(Alignment.TopCenter).padding(top = 40.dp))
             }
 
             val err = playbackError
-            if (err != null && !isBuffering && !mini && !inPip) {
-                // Page players: over the picture, not the middle of the page (it used to cover the
-                // channel list on phones). Full screen: small, in the middle, clear of the channel card.
-                val errBox = if (pagePlayer) Modifier.videoBox(videoMode) else Modifier.matchParentSize()
+            if (err != null && !isBuffering) {
+                val errBox = Modifier.matchParentSize()
                 PlayerErrorLayer(
-                    box = errBox, error = err, channel = currentChannel, firstFocus = errorFocus, touch = !isTv,
+                    box = errBox, error = err, channel = currentChannel, firstFocus = errorFocus, touch = false,
                     onAction = { a ->
                         when (a) {
                             ErrorAction.Retry -> doRetry()
@@ -2008,7 +1758,7 @@ fun TvPlayerScreen(
             // ── Catch-up: the replayed programme ended ──
             val endedReplay = activeReplay
             if (replayEndShown && endedReplay != null) {
-                val errBox = if (tabletPage) Modifier.videoBox(videoMode) else Modifier.matchParentSize()
+                val errBox = Modifier.matchParentSize()
                 val next = remember(endedReplay) {
                     val ch = currentChannel
                     val progs = vm?.epgData?.value?.get(endedReplay.channelId).orEmpty()
@@ -2016,7 +1766,7 @@ fun TvPlayerScreen(
                         ?.takeIf { ch != null && com.rcx.tv.data.Catchup.isReplayable(ch, it, System.currentTimeMillis()) }
                 }
                 ReplayEndLayer(
-                    box = errBox, finished = endedReplay.title, next = next, firstFocus = errorFocus, touch = !isTv,
+                    box = errBox, finished = endedReplay.title, next = next, firstFocus = errorFocus, touch = false,
                     onNext = { replayNext(next) }, onLive = { exitReplay() },
                 )
             }
@@ -2024,7 +1774,5 @@ fun TvPlayerScreen(
       }
     }
 
-    LaunchedEffect(mini) {
-        if (!mini) runCatching { focusRequester.requestFocus() }
-    }
+    LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
 }
