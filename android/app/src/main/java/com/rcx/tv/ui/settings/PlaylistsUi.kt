@@ -100,7 +100,7 @@ internal fun PlaylistDialog(
     }
 
     DialogPanel(onDismiss, width = 600.dp) {
-        Text(stringResource(if (initial == null) R.string.playlist_add_title else R.string.playlist_edit_title), style = textStyle(24.sp, FontWeight.Bold), color = c.tx)
+        Text(stringResource(if (initial == null) R.string.playlist_add_title else R.string.playlist_edit_title), style = textStyle(Rcx.type.title3.fontSize, FontWeight.Bold), color = c.tx)
         Spacer(Modifier.height(16.dp))
         PlField(stringResource(R.string.playlist_name), name, { name = it }, Modifier.focusRequester(first))
         Spacer(Modifier.height(14.dp))
@@ -123,16 +123,16 @@ internal fun PlaylistDialog(
         }
         problem?.let {
             Spacer(Modifier.height(10.dp))
-            Text(stringResource(problemText(it)), style = textStyle(15.sp, FontWeight.SemiBold), color = c.error)
+            Text(stringResource(problemText(it)), style = textStyle(Rcx.type.caption.fontSize, FontWeight.SemiBold), color = c.error)
         }
         Spacer(Modifier.height(22.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            RcxButton(stringResource(R.string.common_cancel), onDismiss, fontSize = 18.sp)
+            RcxButton(stringResource(R.string.common_cancel), onDismiss, fontSize = Rcx.type.callout.fontSize)
             RcxButton(stringResource(R.string.common_save), {
                 val p = build()
                 problem = Playlist.problem(p)
                 if (problem == null) onSave(p)
-            }, primary = true, fontSize = 18.sp)
+            }, primary = true, fontSize = Rcx.type.callout.fontSize)
         }
         if (initial != null) {
             Spacer(Modifier.height(12.dp))
@@ -142,8 +142,8 @@ internal fun PlaylistDialog(
                     // Turning off never needs valid fields; turning on does.
                     problem = if (p.enabled) Playlist.problem(p) else null
                     if (problem == null) onSave(p)
-                }, fontSize = 16.sp)
-                if (onRemove != null) RcxButton(stringResource(R.string.playlist_remove), { confirmRemove = true }, fontSize = 16.sp)
+                }, fontSize = Rcx.type.caption.fontSize)
+                if (onRemove != null) RcxButton(stringResource(R.string.playlist_remove), { confirmRemove = true }, fontSize = Rcx.type.caption.fontSize)
             }
         }
     }
@@ -160,7 +160,7 @@ private fun problemText(p: Playlist.Problem) = when (p) {
 private fun PlField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, password: Boolean = false) {
     val c = Rcx.colors
     var focused by remember { mutableStateOf(false) }
-    Text(label, style = textStyle(15.sp, FontWeight.SemiBold), color = c.t2, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+    Text(label, style = textStyle(Rcx.type.caption.fontSize, FontWeight.SemiBold), color = c.t2, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
     Box(
         Modifier.fillMaxWidth().heightIn(min = 50.dp)
             .background(c.bg, RoundedCornerShape(8.dp))
@@ -172,7 +172,7 @@ private fun PlField(label: String, value: String, onChange: (String) -> Unit, mo
             value = value,
             onValueChange = onChange,
             modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-            textStyle = textStyle(18.sp).copy(color = c.tx),
+            textStyle = textStyle(Rcx.type.callout.fontSize).copy(color = c.tx),
             cursorBrush = SolidColor(c.acc),
             singleLine = true,
             visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
@@ -195,32 +195,32 @@ internal fun WebSetupDialog(onDismiss: () -> Unit) {
         onDispose { PlaylistWebSetup.stop() }
     }
     DialogPanel(onDismiss, width = 620.dp) {
-        Text(stringResource(R.string.playlist_web_title), style = textStyle(24.sp, FontWeight.Bold), color = c.tx)
+        Text(stringResource(R.string.playlist_web_title), style = textStyle(Rcx.type.title3.fontSize, FontWeight.Bold), color = c.tx)
         Spacer(Modifier.height(12.dp))
         when {
             st.stoppedReason == PlaylistWebSetup.Reason.WRONG_CODES ->
-                Text(stringResource(R.string.playlist_web_wrong_codes), style = textStyle(17.sp), color = c.error)
+                Text(stringResource(R.string.playlist_web_wrong_codes), style = textStyle(Rcx.type.callout.fontSize), color = c.error)
             st.stoppedReason == PlaylistWebSetup.Reason.TIMEOUT ->
-                Text(stringResource(R.string.playlist_web_timeout), style = textStyle(17.sp), color = c.t2)
+                Text(stringResource(R.string.playlist_web_timeout), style = textStyle(Rcx.type.callout.fontSize), color = c.t2)
             !st.running || st.address == null ->
-                Text(stringResource(R.string.playlist_web_no_network), style = textStyle(17.sp), color = c.error)
+                Text(stringResource(R.string.playlist_web_no_network), style = textStyle(Rcx.type.callout.fontSize), color = c.error)
             else -> {
-                Text(stringResource(R.string.playlist_web_step1), style = textStyle(17.sp), color = c.t2)
+                Text(stringResource(R.string.playlist_web_step1), style = textStyle(Rcx.type.callout.fontSize), color = c.t2)
                 Spacer(Modifier.height(6.dp))
-                Text(st.address!!, style = textStyle(30.sp, FontWeight.Bold), color = c.acc)
+                Text(st.address!!, style = textStyle(Rcx.type.title2.fontSize, FontWeight.Bold), color = c.acc)
                 Spacer(Modifier.height(16.dp))
-                Text(stringResource(R.string.playlist_web_step2), style = textStyle(17.sp), color = c.t2)
+                Text(stringResource(R.string.playlist_web_step2), style = textStyle(Rcx.type.callout.fontSize), color = c.t2)
                 Spacer(Modifier.height(6.dp))
-                Text(st.code, style = textStyle(40.sp, FontWeight.Bold), color = c.tx)
+                Text(st.code, style = textStyle(Rcx.type.title1.fontSize, FontWeight.Bold), color = c.tx)
                 st.added?.let {
                     Spacer(Modifier.height(16.dp))
-                    Text(stringResource(R.string.playlist_web_added, it), style = textStyle(18.sp, FontWeight.SemiBold), color = c.acc)
+                    Text(stringResource(R.string.playlist_web_added, it), style = textStyle(Rcx.type.callout.fontSize, FontWeight.SemiBold), color = c.acc)
                 }
                 Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.playlist_web_note), style = textStyle(15.sp), color = c.t3)
+                Text(stringResource(R.string.playlist_web_note), style = textStyle(Rcx.type.caption.fontSize), color = c.t3)
             }
         }
         Spacer(Modifier.height(20.dp))
-        RcxButton(stringResource(R.string.common_done), onDismiss, primary = true, fontSize = 18.sp)
+        RcxButton(stringResource(R.string.common_done), onDismiss, primary = true, fontSize = Rcx.type.callout.fontSize)
     }
 }

@@ -160,7 +160,7 @@ fun CategoryRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = 38.dp,
-    fontSize: TextUnit = 16.sp,
+    fontSize: TextUnit = Rcx.type.caption.fontSize,
 ) {
     val c = Rcx.colors
     RcxClickable(
@@ -206,9 +206,9 @@ fun CategoryChip(label: String, count: Int, selected: Boolean, onClick: () -> Un
     ) { focused ->
         val fg = if (focused) c.invTx else if (selected) c.accTx else c.t2
         Row(Modifier.align(Alignment.Center).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = textStyle(14.sp, if (selected) FontWeight.SemiBold else FontWeight.Normal), color = fg, maxLines = 1,
+            Text(label, style = textStyle(Rcx.type.caption.fontSize, if (selected) FontWeight.SemiBold else FontWeight.Normal), color = fg, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 200.dp))
-            Text("  $count", style = textStyle(13.sp), color = fg.copy(alpha = 0.7f), maxLines = 1)
+            Text("  $count", style = textStyle(Rcx.type.caption.fontSize), color = fg.copy(alpha = 0.7f), maxLines = 1)
         }
     }
 }
@@ -221,7 +221,7 @@ fun HeaderAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageV
         Row(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, tint = if (focused) c.invTx else c.t2, modifier = Modifier.size(20.dp))
             Box(Modifier.width(8.dp))
-            Text(label, style = textStyle(16.sp, FontWeight.SemiBold), color = if (focused) c.invTx else c.tx, maxLines = 1,
+            Text(label, style = textStyle(Rcx.type.caption.fontSize, FontWeight.SemiBold), color = if (focused) c.invTx else c.tx, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
@@ -241,7 +241,7 @@ fun BottomNavItem(
         if (selected) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth(0.6f).height(3.dp).background(c.acc))
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, contentDescription = null, tint = if (selected) c.acc else c.t2, modifier = Modifier.size(24.dp))
-            Text(label, style = textStyle(12.sp, if (selected) FontWeight.Bold else FontWeight.Normal), color = if (selected) c.tx else c.t2, maxLines = 1,
+            Text(label, style = textStyle(Rcx.type.caption.fontSize, if (selected) FontWeight.Bold else FontWeight.Normal), color = if (selected) c.tx else c.t2, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
         }
     }
@@ -293,7 +293,7 @@ fun TvTabs(selected: PhoneTab, onSelect: (PhoneTab) -> Unit, modifier: Modifier 
                 Row(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(icon, contentDescription = null, tint = if (focused) c.invTx else if (sel) c.acc else c.t2, modifier = Modifier.size(20.dp))
                     Box(Modifier.width(8.dp))
-                    Text(label, style = textStyle(16.sp, FontWeight.SemiBold), color = if (focused) c.invTx else c.tx, maxLines = 1,
+                    Text(label, style = textStyle(Rcx.type.caption.fontSize, FontWeight.SemiBold), color = if (focused) c.invTx else c.tx, maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
@@ -344,7 +344,7 @@ private fun RailItem(
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, contentDescription = null, tint = if (selected) c.acc else c.t2, modifier = Modifier.size(24.dp))
             Text(
-                label, style = textStyle(12.sp, if (selected) FontWeight.Bold else FontWeight.Normal),
+                label, style = textStyle(Rcx.type.caption.fontSize, if (selected) FontWeight.Bold else FontWeight.Normal),
                 color = if (selected) c.tx else c.t2, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 4.dp),

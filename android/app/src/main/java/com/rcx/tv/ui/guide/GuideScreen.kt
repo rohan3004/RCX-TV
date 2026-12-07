@@ -209,14 +209,14 @@ fun GuideScreen(
         // ── Header: title · day · category · clock ──
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                JText(stringResource(R.string.guide_title), if (isTv) 28.sp else 24.sp, weight = FontWeight.Bold)
+                JText(stringResource(R.string.guide_title), if (isTv) Rcx.type.title2.fontSize else Rcx.type.title3.fontSize, weight = FontWeight.Bold)
                 JText(
                     stringResource(R.string.guide_header_line, dayLabel(viewStart + HALF_HOUR, now), categoryLabel(category)),
-                    if (isTv) 16.sp else 14.sp, color = c.t2,
+                    if (isTv) Rcx.type.caption.fontSize else Rcx.type.caption.fontSize, color = c.t2,
                 )
             }
             // Phones show the time in the status bar.
-            if (Rcx.form == com.rcx.tv.theme.FormFactor.Tablet) RcxClock(now, size = if (isTv) 22.sp else 20.sp)
+            if (Rcx.form == com.rcx.tv.theme.FormFactor.Tablet) RcxClock(now, size = if (isTv) Rcx.type.headline.fontSize else Rcx.type.body.fontSize)
         }
 
         if (epgMode == null) return@Column // setting still loading; draw nothing rather than flash
@@ -331,7 +331,7 @@ fun GuideScreen(
                                 allChannels.isEmpty() -> stringResource(R.string.home_no_channels_found) // load ended empty: not "loading" forever
                                 else -> stringResource(R.string.guide_no_channels_in_category)
                             },
-                            20.sp, color = c.t2,
+                            Rcx.type.body.fontSize, color = c.t2,
                         )
                     }
                     return@Column
@@ -606,7 +606,7 @@ private fun GuideOff(onTurnOn: () -> Unit, onOpenSettings: () -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(max = 560.dp)) {
             Text(
                 stringResource(R.string.guide_off_message),
-                style = textStyle(22.sp, FontWeight.SemiBold),
+                style = textStyle(Rcx.type.headline.fontSize, FontWeight.SemiBold),
                 color = Rcx.colors.tx,
                 textAlign = TextAlign.Center,
             )
@@ -614,12 +614,12 @@ private fun GuideOff(onTurnOn: () -> Unit, onOpenSettings: () -> Unit) {
             if (Rcx.form == com.rcx.tv.theme.FormFactor.Phone) {
                 // Narrow screen: stack full-width so neither label is cut off.
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    RcxButton(stringResource(R.string.guide_turn_on), onTurnOn, Modifier.fillMaxWidth().focusRequester(first), primary = true, fontSize = 18.sp)
-                    RcxButton(stringResource(R.string.guide_open_settings), onOpenSettings, Modifier.fillMaxWidth(), fontSize = 18.sp)
+                    RcxButton(stringResource(R.string.guide_turn_on), onTurnOn, Modifier.fillMaxWidth().focusRequester(first), primary = true, fontSize = Rcx.type.callout.fontSize)
+                    RcxButton(stringResource(R.string.guide_open_settings), onOpenSettings, Modifier.fillMaxWidth(), fontSize = Rcx.type.callout.fontSize)
                 }
             } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RcxButton(stringResource(R.string.guide_turn_on), onTurnOn, Modifier.focusRequester(first), primary = true, fontSize = 18.sp)
-                RcxButton(stringResource(R.string.guide_open_settings), onOpenSettings, fontSize = 18.sp)
+                RcxButton(stringResource(R.string.guide_turn_on), onTurnOn, Modifier.focusRequester(first), primary = true, fontSize = Rcx.type.callout.fontSize)
+                RcxButton(stringResource(R.string.guide_open_settings), onOpenSettings, fontSize = Rcx.type.callout.fontSize)
             }
         }
     }
@@ -656,7 +656,7 @@ private fun CategoryChips(
                 Text(
                     categoryLabel(cat),
                     modifier = Modifier.align(Alignment.Center).padding(horizontal = 14.dp, vertical = 6.dp),
-                    style = textStyle(16.sp, if (isSel) FontWeight.SemiBold else FontWeight.Normal),
+                    style = textStyle(Rcx.type.caption.fontSize, if (isSel) FontWeight.SemiBold else FontWeight.Normal),
                     color = when {
                         focused -> c.invTx
                         isSel -> c.tx
@@ -698,8 +698,8 @@ private fun FocusLine(
     val title = prog?.title ?: if (channel != null) noGuide else ""
     if (isPhone) {
         Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
-            JText(title, 20.sp, weight = FontWeight.Bold)
-            JText(meta, 16.sp, color = c.t2)
+            JText(title, Rcx.type.body.fontSize, weight = FontWeight.Bold)
+            JText(meta, Rcx.type.caption.fontSize, color = c.t2)
             if (showButtons) {
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     RcxButton(stringResource(R.string.guide_watch), onWatch, primary = true)
@@ -714,9 +714,9 @@ private fun FocusLine(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(title, style = textStyle(22.sp, FontWeight.Bold), color = c.tx, maxLines = 1,
+                Text(title, style = textStyle(Rcx.type.headline.fontSize, FontWeight.Bold), color = c.tx, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                JText(meta, 16.sp, color = c.t2)
+                JText(meta, Rcx.type.caption.fontSize, color = c.t2)
             }
             if (showButtons) {
                 RcxButton(stringResource(R.string.guide_watch), onWatch, primary = true)
@@ -753,7 +753,7 @@ private fun TimeRuler(viewStart: Long, span: Long, now: Long, frozen: Dp, timeli
                     Text(
                         formatTime(k),
                         modifier = Modifier.offset(x = x.dp - 2.dp).align(Alignment.CenterStart),
-                        style = textStyle(14.sp),
+                        style = textStyle(Rcx.type.caption.fontSize),
                         color = c.t2,
                         maxLines = 1,
                     )
@@ -769,7 +769,7 @@ private fun TimeRuler(viewStart: Long, span: Long, now: Long, frozen: Dp, timeli
                         .background(c.acc)
                         .padding(horizontal = 10.dp, vertical = 2.dp),
                 ) {
-                    Text(formatTime(now), style = numberStyle(14.sp), color = c.accTx, maxLines = 1)
+                    Text(formatTime(now), style = numberStyle(Rcx.type.caption.fontSize), color = c.accTx, maxLines = 1)
                 }
             }
         }
@@ -813,14 +813,14 @@ private fun GuideRow(
             Text(
                 shownNumber(channel).let { if (it > 0) it.toString() else "" },
                 modifier = Modifier.width(if (compact) 40.dp else 44.dp),
-                style = numberStyle(if (compact) 16.sp else 18.sp),
+                style = numberStyle(if (compact) Rcx.type.caption.fontSize else Rcx.type.callout.fontSize),
                 color = c.tx,
                 textAlign = TextAlign.End,
                 maxLines = 1,
             )
             ChannelPlate(channel.logoUrl, if (compact) 48.dp else 46.dp, if (compact) 28.dp else 27.dp)
             if (!compact) {
-                JText(channel.name, 16.sp, color = if (rowFocused) c.tx else c.t2, weight = if (rowFocused) FontWeight.SemiBold else FontWeight.Normal,
+                JText(channel.name, Rcx.type.caption.fontSize, color = if (rowFocused) c.tx else c.t2, weight = if (rowFocused) FontWeight.SemiBold else FontWeight.Normal,
                     modifier = Modifier.weight(1f, fill = false))
                 // Channels Jio lets you replay carry the replay mark, so it's clear where catch-up exists.
                 if (channel.isCatchup) androidx.tv.material3.Icon(
@@ -925,7 +925,7 @@ private fun Cell(
     ) {
         if (w > 36.dp) {
             Column {
-                JText(title, 16.sp, color = fg, weight = if (muted) FontWeight.Normal else FontWeight.SemiBold)
+                JText(title, Rcx.type.caption.fontSize, color = fg, weight = if (muted) FontWeight.Normal else FontWeight.SemiBold)
                 if (time != null) {
                     val tc = if (focused) c.invTx.copy(alpha = 0.75f) else c.t2
                     if (replay) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -934,8 +934,8 @@ private fun Cell(
                             tint = if (focused) c.invTx else c.acc,
                             modifier = Modifier.padding(end = 4.dp).size(16.dp),
                         )
-                        JText(time, 14.sp, color = tc)
-                    } else JText(time, 14.sp, color = tc)
+                        JText(time, Rcx.type.caption.fontSize, color = tc)
+                    } else JText(time, Rcx.type.caption.fontSize, color = tc)
                 }
             }
         }
@@ -985,12 +985,12 @@ private fun GuideDetails(
             ) {
                 Text(
                     prog?.title ?: channel.name,
-                    style = textStyle(26.sp, FontWeight.Bold), color = c.tx, maxLines = 2,
+                    style = textStyle(Rcx.type.title3.fontSize, FontWeight.Bold), color = c.tx, maxLines = 2,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(6.dp))
                 val chLine = shownNumber(channel).let { if (it > 0) "$it " else "" } + channel.name
-                JText(chLine, 18.sp, color = c.t2)
+                JText(chLine, Rcx.type.callout.fontSize, color = c.t2)
                 if (prog != null) {
                     val state = when {
                         prog.stopMs <= now && onWatchFromStart == null -> stringResource(R.string.guide_not_replayable)
@@ -1000,16 +1000,16 @@ private fun GuideDetails(
                     }
                     JText(
                         stringResource(R.string.guide_detail_line, dayLabel(prog.startMs, now), formatTime(prog.startMs), formatTime(prog.stopMs), state),
-                        18.sp, color = c.t2,
+                        Rcx.type.callout.fontSize, color = c.t2,
                     )
                     if (prog.description.isNotBlank()) {
                         Spacer(Modifier.height(14.dp))
                         Box(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
-                            Text(prog.description, style = textStyle(18.sp), color = c.t2)
+                            Text(prog.description, style = textStyle(Rcx.type.callout.fontSize), color = c.t2)
                         }
                     }
                 } else {
-                    JText(stringResource(R.string.guide_no_programme_info), 18.sp, color = c.t2)
+                    JText(stringResource(R.string.guide_no_programme_info), Rcx.type.callout.fontSize, color = c.t2)
                 }
                 Spacer(Modifier.height(22.dp))
                 val onNow = prog != null && prog.startMs <= now && now < prog.stopMs
@@ -1021,14 +1021,14 @@ private fun GuideDetails(
                     val live = if (onNow || prog == null) stringResource(R.string.guide_watch) else stringResource(R.string.guide_watch_live)
                     if (past && onWatchFromStart != null) {
                         // A finished show: replaying it is the point of opening it.
-                        RcxButton(stringResource(R.string.guide_watch_from_start), onWatchFromStart, Modifier.focusRequester(watchFocus), primary = true, fontSize = 18.sp)
-                        RcxButton(live, onWatch, fontSize = 18.sp)
+                        RcxButton(stringResource(R.string.guide_watch_from_start), onWatchFromStart, Modifier.focusRequester(watchFocus), primary = true, fontSize = Rcx.type.callout.fontSize)
+                        RcxButton(live, onWatch, fontSize = Rcx.type.callout.fontSize)
                     } else {
-                        RcxButton(live, onWatch, Modifier.focusRequester(watchFocus), primary = true, fontSize = 18.sp)
+                        RcxButton(live, onWatch, Modifier.focusRequester(watchFocus), primary = true, fontSize = Rcx.type.callout.fontSize)
                         // The show on now, from its beginning (when Jio offers catch-up for it).
-                        if (onWatchFromStart != null) RcxButton(stringResource(R.string.guide_watch_from_start), onWatchFromStart, fontSize = 18.sp)
+                        if (onWatchFromStart != null) RcxButton(stringResource(R.string.guide_watch_from_start), onWatchFromStart, fontSize = Rcx.type.callout.fontSize)
                     }
-                    RcxButton(stringResource(R.string.guide_close), onClose, fontSize = 18.sp)
+                    RcxButton(stringResource(R.string.guide_close), onClose, fontSize = Rcx.type.callout.fontSize)
                 }
             }
         }

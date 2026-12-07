@@ -92,7 +92,7 @@ fun SetupScreen(
             }
             if (onSkip != null) {
                 Spacer(Modifier.height(if (isPhone) 20.dp else 28.dp))
-                com.rcx.tv.ui.components.RcxButton(stringResource(R.string.setup_skip_playlists), onSkip, fontSize = 18.sp)
+                com.rcx.tv.ui.components.RcxButton(stringResource(R.string.setup_skip_playlists), onSkip, fontSize = Rcx.type.callout.fontSize)
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.setup_skip_playlists_desc), style = Rcx.type.caption, color = c.t3)
             }
@@ -130,8 +130,8 @@ private fun SetupCard(
             ) {
                 Icon(icon, contentDescription = null, tint = if (focused) c.invTx else c.acc, modifier = Modifier.size(32.dp))
                 Column {
-                    Text(title, style = textStyle(20.sp, FontWeight.SemiBold), color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(subtitle, style = textStyle(16.sp), color = fg2, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(title, style = textStyle(Rcx.type.body.fontSize, FontWeight.SemiBold), color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = textStyle(Rcx.type.caption.fontSize), color = fg2, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
             }
         } else {

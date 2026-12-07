@@ -222,13 +222,13 @@ fun ServerSetupScreen(
             Spacer(Modifier.height(28.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RcxButton(stringResource(R.string.common_back), { onBack() }, fontSize = 18.sp, minHeight = if (isTv) 48.dp else 56.dp)
+                RcxButton(stringResource(R.string.common_back), { onBack() }, fontSize = Rcx.type.callout.fontSize, minHeight = if (isTv) 48.dp else 56.dp)
                 RcxButton(
                     stringResource(if (isConnecting) R.string.setup_connecting else R.string.setup_connect),
                     { if (!isConnecting) connect() },
                     Modifier.focusRequester(connectFocus),
                     primary = true,
-                    fontSize = 18.sp,
+                    fontSize = Rcx.type.callout.fontSize,
                     minHeight = if (isTv) 48.dp else 56.dp
                 )
             }
@@ -242,7 +242,7 @@ private fun sectionWidth() = if (Rcx.form == FormFactor.Phone) Modifier.fillMaxW
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, style = textStyle(20.sp, FontWeight.SemiBold), color = Rcx.colors.tx, modifier = sectionWidth())
+    Text(text, style = textStyle(Rcx.type.body.fontSize, FontWeight.SemiBold), color = Rcx.colors.tx, modifier = sectionWidth())
 }
 
 /** "Servers on your network": scanning line, one row per server, empty state, and "Scan again". */
@@ -259,7 +259,7 @@ private fun ServerList(
     val c = Rcx.colors
     Column(sectionWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.setup_servers_nearby), style = textStyle(20.sp, FontWeight.SemiBold), color = c.tx, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.setup_servers_nearby), style = textStyle(Rcx.type.body.fontSize, FontWeight.SemiBold), color = c.tx, modifier = Modifier.weight(1f))
             RcxClickable(
                 onClick = onScanAgain,
                 modifier = scanModifier.heightIn(min = 48.dp),
@@ -273,7 +273,7 @@ private fun ServerList(
                 ) {
                     val fg = if (focused) c.invTx else c.tx
                     Icon(Icons.Filled.Refresh, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
-                    Text(stringResource(R.string.setup_scan_again), style = textStyle(16.sp, FontWeight.Medium), color = fg)
+                    Text(stringResource(R.string.setup_scan_again), style = textStyle(Rcx.type.caption.fontSize, FontWeight.Medium), color = fg)
                 }
             }
         }
@@ -290,14 +290,14 @@ private fun ServerList(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(s.name, style = textStyle(18.sp, FontWeight.SemiBold), color = if (focused) c.invTx else c.tx,
+                        Text(s.name, style = textStyle(Rcx.type.callout.fontSize, FontWeight.SemiBold), color = if (focused) c.invTx else c.tx,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(s.url, style = textStyle(14.sp), color = if (focused) c.invTx else c.t2,
+                        Text(s.url, style = textStyle(Rcx.type.caption.fontSize), color = if (focused) c.invTx else c.t2,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Text(
                         stringResource(if (s.lite) R.string.setup_server_lite else R.string.setup_server_full),
-                        style = textStyle(14.sp, FontWeight.Medium),
+                        style = textStyle(Rcx.type.caption.fontSize, FontWeight.Medium),
                         color = if (focused) c.invTx else c.t2,
                         modifier = Modifier
                             .border(1.dp, if (focused) c.invTx else c.line, RoundedCornerShape(4.dp))
@@ -309,11 +309,11 @@ private fun ServerList(
         if (scanning) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 RcxSpinner(color = c.acc, size = 16.dp, strokeWidth = 2.dp)
-                Text(stringResource(R.string.setup_scanning), style = textStyle(16.sp), color = c.t2)
+                Text(stringResource(R.string.setup_scanning), style = textStyle(Rcx.type.caption.fontSize), color = c.t2)
             }
         } else if (servers.isEmpty()) {
-            Text(stringResource(R.string.setup_no_server_found), style = textStyle(18.sp, FontWeight.Medium), color = c.tx)
-            Text(stringResource(R.string.setup_no_server_hint, ServerDiscovery.PROBE_PORT), style = textStyle(14.sp), color = c.t2)
+            Text(stringResource(R.string.setup_no_server_found), style = textStyle(Rcx.type.callout.fontSize, FontWeight.Medium), color = c.tx)
+            Text(stringResource(R.string.setup_no_server_hint, ServerDiscovery.PROBE_PORT), style = textStyle(Rcx.type.caption.fontSize), color = c.t2)
         }
     }
 }
@@ -336,7 +336,7 @@ private fun TvField(
     var focused by remember { mutableStateOf(false) }
     val c = Rcx.colors
     Column(modifier = if (Rcx.form == FormFactor.Phone) Modifier.fillMaxWidth() else Modifier.width(560.dp)) {
-        Text(label, style = textStyle(16.sp, FontWeight.SemiBold), color = c.t2, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(label, style = textStyle(Rcx.type.caption.fontSize, FontWeight.SemiBold), color = c.t2, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         Spacer(Modifier.height(6.dp))
         Box(
             modifier = Modifier
@@ -355,7 +355,7 @@ private fun TvField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                textStyle = textStyle(20.sp).copy(color = c.tx),
+                textStyle = textStyle(Rcx.type.body.fontSize).copy(color = c.tx),
                 cursorBrush = SolidColor(c.acc),
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
                 keyboardActions = keyboardActions,
@@ -378,7 +378,7 @@ private fun TvField(
                         }
                     },
                 decorationBox = { inner ->
-                    if (value.isEmpty()) Text(placeholder, color = c.t2, style = textStyle(20.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if (value.isEmpty()) Text(placeholder, color = c.t2, style = textStyle(Rcx.type.body.fontSize), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     inner()
                 }
             )
