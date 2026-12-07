@@ -4,4 +4,5 @@
     <string name="numpad_placeholder">- - - -</string>
     <string name="numpad_no_channel">कोई चैनल नहीं</string>
     <string name="numpad_clear">साफ़ करें</string>
+    <string name="lang_filter_more">+%d</string>
 </resources>
