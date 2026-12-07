@@ -145,7 +145,7 @@ private fun TabBar(
         Image(
             painterResource(R.drawable.rcx_mark), contentDescription = stringResource(R.string.app_name),
             colorFilter = ColorFilter.tint(c.tx),
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = RcxDimens.safeH, top = 8.dp).size(64.dp),
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = RcxDimens.safeH, top = 8.dp).size(44.dp),
         )
         Text(
             "${formatTimeShort(now)} ${formatAmPm(now)}", color = c.t2, style = Rcx.type.callout,
