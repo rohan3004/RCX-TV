@@ -1,12 +1,12 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
-import com.fenyx.jtv.data.KeySpec
-import com.fenyx.jtv.data.RemoteAction
-import com.fenyx.jtv.data.RemoteKeyMap
-import com.fenyx.jtv.data.RemoteKeys
+import com.rcx.tv.data.KeySpec
+import com.rcx.tv.data.RemoteAction
+import com.rcx.tv.data.RemoteKeyMap
+import com.rcx.tv.data.RemoteKeys
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

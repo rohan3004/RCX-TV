@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.settings
+package com.rcx.tv.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,13 +35,13 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
-import com.fenyx.jtv.R
-import com.fenyx.jtv.data.Playlist
-import com.fenyx.jtv.sync.PlaylistWebSetup
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.textStyle
-import com.fenyx.jtv.ui.main.SegmentToggle
+import com.rcx.tv.R
+import com.rcx.tv.data.Playlist
+import com.rcx.tv.sync.PlaylistWebSetup
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.textStyle
+import com.rcx.tv.ui.main.SegmentToggle
 
 /** Settings → Playlists: what a playlist row says on its right. */
 @Composable

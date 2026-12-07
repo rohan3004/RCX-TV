@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -286,7 +286,7 @@ class SettingsManager(private val context: Context) {
     }
 
     /** Open JTV when the TV turns on: AutoStart.OFF / BOOT / WAKE. */
-    val openOnStartFlow: Flow<String> = context.dataStore.data.map { it[OPEN_ON_START] ?: com.fenyx.jtv.AutoStart.OFF }
+    val openOnStartFlow: Flow<String> = context.dataStore.data.map { it[OPEN_ON_START] ?: com.rcx.tv.AutoStart.OFF }
 
     suspend fun setOpenOnStart(mode: String) {
         context.dataStore.edit { it[OPEN_ON_START] = mode }
@@ -328,8 +328,8 @@ class SettingsManager(private val context: Context) {
     val favoriteChannelsFlow: Flow<Set<String>> = favoriteOrderFlow.map { it.toSet() }
 
     /** Favourites plus when they last changed, for LAN sync. */
-    val favoritesSnapshotFlow: Flow<com.fenyx.jtv.sync.FavoritesSnapshot> = context.dataStore.data.map { p ->
-        com.fenyx.jtv.sync.FavoritesSnapshot(parseFavorites(p[FAVORITE_CHANNELS]), p[FAVORITES_UPDATED_AT] ?: 0L)
+    val favoritesSnapshotFlow: Flow<com.rcx.tv.sync.FavoritesSnapshot> = context.dataStore.data.map { p ->
+        com.rcx.tv.sync.FavoritesSnapshot(parseFavorites(p[FAVORITE_CHANNELS]), p[FAVORITES_UPDATED_AT] ?: 0L)
     }
 
     /**
@@ -349,7 +349,7 @@ class SettingsManager(private val context: Context) {
     }
 
     private fun stampFavorites(p: androidx.datastore.preferences.core.MutablePreferences) {
-        p[FAVORITES_UPDATED_AT] = com.fenyx.jtv.sync.FavoritesSync.nextStamp(p[FAVORITES_UPDATED_AT] ?: 0L, System.currentTimeMillis())
+        p[FAVORITES_UPDATED_AT] = com.rcx.tv.sync.FavoritesSync.nextStamp(p[FAVORITES_UPDATED_AT] ?: 0L, System.currentTimeMillis())
     }
 
     val authDataFlow: Flow<JioApiClient.AuthData?> = context.dataStore.data.map { preferences ->

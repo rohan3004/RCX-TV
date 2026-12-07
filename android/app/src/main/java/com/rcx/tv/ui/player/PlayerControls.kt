@@ -1,6 +1,6 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
-import com.fenyx.jtv.R
+import com.rcx.tv.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,9 +65,9 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.JText
-import com.fenyx.jtv.ui.components.JtvClickable
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.JText
+import com.rcx.tv.ui.components.JtvClickable
 
 /** Closer to the live point than this counts as "live" (playlist refreshes move the edge in steps). */
 internal const val LiveToleranceMs = 8_000L
@@ -557,7 +557,7 @@ internal fun CentreControls(
 
 /** The channel number + name on a solid plate (top bar of the controls). */
 @Composable
-internal fun ControlsTitle(ch: com.fenyx.jtv.data.Channel?, size: androidx.compose.ui.unit.TextUnit, maxWidth: Dp, modifier: Modifier = Modifier) {
+internal fun ControlsTitle(ch: com.rcx.tv.data.Channel?, size: androidx.compose.ui.unit.TextUnit, maxWidth: Dp, modifier: Modifier = Modifier) {
     if (ch == null) return
     JText(
         listOfNotNull(shownNumber(ch).takeIf { it > 0 }?.toString(), ch.name).joinToString("  "),

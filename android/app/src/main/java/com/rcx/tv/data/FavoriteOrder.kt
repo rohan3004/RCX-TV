@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 /**
  * Pure helpers for the user-ordered favorites list (kept free of Android types so they're unit-tested).

@@ -1,16 +1,16 @@
-package com.fenyx.jtv.ui.main
+package com.rcx.tv.ui.main
 
-import com.fenyx.jtv.R
-import com.fenyx.jtv.data.userText
-import com.fenyx.jtv.i18n.UiText
+import com.rcx.tv.R
+import com.rcx.tv.data.userText
+import com.rcx.tv.i18n.UiText
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.data.JioApiClient
-import com.fenyx.jtv.data.SettingsManager
-import com.fenyx.jtv.data.FavoriteOrder
+import com.rcx.tv.data.Channel
+import com.rcx.tv.data.JioApiClient
+import com.rcx.tv.data.SettingsManager
+import com.rcx.tv.data.FavoriteOrder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,11 +46,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private val settingsManager = SettingsManager(application)
-    private val epgRepository = com.fenyx.jtv.data.EpgRepository(application)
+    private val epgRepository = com.rcx.tv.data.EpgRepository(application)
     val epgSyncStatus = epgRepository.syncStatus
 
-    private val _epgData = MutableStateFlow<Map<String, List<com.fenyx.jtv.data.EpgProgram>>>(emptyMap())
-    val epgData: StateFlow<Map<String, List<com.fenyx.jtv.data.EpgProgram>>> = _epgData.asStateFlow()
+    private val _epgData = MutableStateFlow<Map<String, List<com.rcx.tv.data.EpgProgram>>>(emptyMap())
+    val epgData: StateFlow<Map<String, List<com.rcx.tv.data.EpgProgram>>> = _epgData.asStateFlow()
 
     private val _favoriteChannels = MutableStateFlow<Set<String>>(emptySet())
     val favoriteChannels: StateFlow<Set<String>> = _favoriteChannels.asStateFlow()
@@ -60,8 +60,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val favoriteOrder: StateFlow<List<String>> = _favoriteOrder.asStateFlow()
 
     /** Settings → Categories, applied by every screen that lists categories. */
-    val categoryPrefs: StateFlow<com.fenyx.jtv.data.CategoryPrefs> = settingsManager.categoryPrefsFlow
-        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, com.fenyx.jtv.data.CategoryPrefs())
+    val categoryPrefs: StateFlow<com.rcx.tv.data.CategoryPrefs> = settingsManager.categoryPrefsFlow
+        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, com.rcx.tv.data.CategoryPrefs())
 
     private val _allChannels = MutableStateFlow<List<Channel>>(emptyList())
     val allChannels: StateFlow<List<Channel>> = _allChannels.asStateFlow()
@@ -73,10 +73,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val displayChannels: StateFlow<List<Channel>> = _displayChannels.asStateFlow()
 
     @Volatile
-    private var variantMap: Map<String, List<com.fenyx.jtv.data.ChannelLanguage.Variant>> = emptyMap()
+    private var variantMap: Map<String, List<com.rcx.tv.data.ChannelLanguage.Variant>> = emptyMap()
 
     /** Language feeds collapsed under the given representative channel id ([] when it isn't a family). */
-    fun variantsFor(channelId: String): List<com.fenyx.jtv.data.ChannelLanguage.Variant> =
+    fun variantsFor(channelId: String): List<com.rcx.tv.data.ChannelLanguage.Variant> =
         variantMap[channelId] ?: emptyList()
 
     private val _channels = MutableStateFlow<List<Channel>>(emptyList())
@@ -106,8 +106,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val serverRefreshMsg: StateFlow<String?> = _serverRefreshMsg.asStateFlow()
 
     // In-app update state
-    private val _updateInfo = MutableStateFlow<com.fenyx.jtv.data.AppUpdateManager.UpdateInfo?>(null)
-    val updateInfo: StateFlow<com.fenyx.jtv.data.AppUpdateManager.UpdateInfo?> = _updateInfo.asStateFlow()
+    private val _updateInfo = MutableStateFlow<com.rcx.tv.data.AppUpdateManager.UpdateInfo?>(null)
+    val updateInfo: StateFlow<com.rcx.tv.data.AppUpdateManager.UpdateInfo?> = _updateInfo.asStateFlow()
 
     private val _isCheckingUpdate = MutableStateFlow(false)
     val isCheckingUpdate: StateFlow<Boolean> = _isCheckingUpdate.asStateFlow()
@@ -143,7 +143,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun getAllLanguagesWithCounts(): Map<String, Int> {
         val all = _allChannels.value
         return if (all.isEmpty()) emptyMap()
-        else all.flatMap { ch -> com.fenyx.jtv.data.ChannelLanguage.channelSupportedLanguages(ch).map { it.ifBlank { "Other" } } }
+        else all.flatMap { ch -> com.rcx.tv.data.ChannelLanguage.channelSupportedLanguages(ch).map { it.ifBlank { "Other" } } }
             .groupingBy { it }.eachCount()
     }
 
@@ -171,14 +171,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             ) { all, groupOn, hiddenLangs, notInPlan ->
                 // Own-playlist channels skip both filters: they're the user's own pick (and often carry no language).
                 val langFiltered = if (hiddenLangs.isEmpty()) all else all.filter { ch ->
-                    ch.source.isNotEmpty() || com.fenyx.jtv.data.ChannelLanguage.channelSupportedLanguages(ch).any { it !in hiddenLangs }
+                    ch.source.isNotEmpty() || com.rcx.tv.data.ChannelLanguage.channelSupportedLanguages(ch).any { it !in hiddenLangs }
                 }
                 // null = switch off. Hides Jio's paid add-ons and the channels Jio said aren't in the plan.
                 val filtered = if (notInPlan == null) langFiltered
                     else langFiltered.filterNot { it.source.isEmpty() && (it.businessType == "premium" || it.id in notInPlan) }
                 val effective = if (filtered.isEmpty()) all else filtered
-                val pair = if (groupOn && effective.isNotEmpty()) com.fenyx.jtv.data.ChannelLanguage.collapse(effective)
-                else effective to emptyMap<String, List<com.fenyx.jtv.data.ChannelLanguage.Variant>>()
+                val pair = if (groupOn && effective.isNotEmpty()) com.rcx.tv.data.ChannelLanguage.collapse(effective)
+                else effective to emptyMap<String, List<com.rcx.tv.data.ChannelLanguage.Variant>>()
                 pair
             }.flowOn(kotlinx.coroutines.Dispatchers.Default).collect { (display, map) ->
                 variantMap = map
@@ -190,7 +190,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // Playlists or the JioTV switch changed (Settings, the phone page, a restored backup): reload the
         // list from one place. The first value is skipped: the normal startup load covers it.
         viewModelScope.launch {
-            var before: List<com.fenyx.jtv.data.Playlist>? = null
+            var before: List<com.rcx.tv.data.Playlist>? = null
             combine(settingsManager.playlistsFlow, settingsManager.jioEnabledFlow) { p, j -> p to j }
                 .distinctUntilChanged().collect { (now, _) ->
                     val prev = before
@@ -240,7 +240,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun syncServerCredentialsQuietly() {
         if (settingsManager.authDataFlow.first() == null) return // signed out
         val mode = settingsManager.setupModeFlow.first()
-        val urls = com.fenyx.jtv.data.ServerClient.candidateUrls(mode, settingsManager.serverUrlFlow.first())
+        val urls = com.rcx.tv.data.ServerClient.candidateUrls(mode, settingsManager.serverUrlFlow.first())
         if (urls.all { it.isBlank() }) return
         val tok = settingsManager.serverTokenFlow.first()
         // A server without the credentials endpoint (404) answers the same every time: remember that
@@ -248,7 +248,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val serverKey = (urls + tok).joinToString("|").hashCode().toString()
         val flags = getApplication<Application>().getSharedPreferences("server_sync", android.content.Context.MODE_PRIVATE)
         if (flags.getString("creds_404_for", null) == serverKey) return
-        com.fenyx.jtv.data.ServerClient.fetchCredentials(urls, tok)
+        com.rcx.tv.data.ServerClient.fetchCredentials(urls, tok)
             .onSuccess { kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { settingsManager.saveAuthData(it) } }
             .onFailure { e ->
                 if (e.message?.contains("404") == true) flags.edit().putString("creds_404_for", serverKey).apply()
@@ -266,9 +266,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _serverRefreshing.value = true
             _serverRefreshMsg.value = null
             val mode = settingsManager.setupModeFlow.first()
-            val urls = com.fenyx.jtv.data.ServerClient.candidateUrls(mode, settingsManager.serverUrlFlow.first())
+            val urls = com.rcx.tv.data.ServerClient.candidateUrls(mode, settingsManager.serverUrlFlow.first())
             val tok = settingsManager.serverTokenFlow.first()
-            com.fenyx.jtv.data.ServerClient.refreshCredentials(urls, tok)
+            com.rcx.tv.data.ServerClient.refreshCredentials(urls, tok)
                 .onSuccess { auth ->
                     kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { settingsManager.saveAuthData(auth) }
                     // Also force a fresh channel-list pull from the network.
@@ -426,10 +426,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** JioTV off: the list is the playlists alone (saved copies first, then a network check). */
     private suspend fun loadPlaylistsOnly() {
         val app = getApplication<Application>()
-        val saved = com.fenyx.jtv.data.CustomPlaylist.load(app, network = false)
+        val saved = com.rcx.tv.data.CustomPlaylist.load(app, network = false)
         if (saved.isNotEmpty()) publishChannels(saved)
         _isLoading.value = saved.isEmpty()
-        publishChannels(com.fenyx.jtv.data.CustomPlaylist.load(app, network = true))
+        publishChannels(com.rcx.tv.data.CustomPlaylist.load(app, network = true))
         _isLoading.value = false
     }
 
@@ -445,12 +445,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val app = getApplication<Application>()
         _playlistsLoading.value = true
         try {
-            if (force.isNotEmpty()) com.fenyx.jtv.data.CustomPlaylist.load(app, network = true, force = force)
+            if (force.isNotEmpty()) com.rcx.tv.data.CustomPlaylist.load(app, network = true, force = force)
             if (!settingsManager.jioEnabledFlow.first()) {
-                publishChannels(com.fenyx.jtv.data.CustomPlaylist.load(app, network = true))
+                publishChannels(com.rcx.tv.data.CustomPlaylist.load(app, network = true))
                 return
             }
-            val jio = _allChannels.value.filter { it.source.isEmpty() && !com.fenyx.jtv.data.CustomPlaylist.isCustom(it.channelNumber) }
+            val jio = _allChannels.value.filter { it.source.isEmpty() && !com.rcx.tv.data.CustomPlaylist.isCustom(it.channelNumber) }
             if (jio.isEmpty()) {
                 // JioTV just turned on (or nothing loaded yet): the full load adds the playlists too.
                 hasLoaded = false
@@ -489,9 +489,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // Guide data for the visible rows arrives one channel at a time. Publishing each one separately
     // re-laid-out the whole list ~15 times in a row on weak TVs; collect them and publish at most every
     // 250 ms instead (one update per batch).
-    private val pendingEpg = java.util.concurrent.ConcurrentHashMap<String, List<com.fenyx.jtv.data.EpgProgram>>()
+    private val pendingEpg = java.util.concurrent.ConcurrentHashMap<String, List<com.rcx.tv.data.EpgProgram>>()
     private var epgFlushJob: kotlinx.coroutines.Job? = null
-    private fun queueEpg(channelId: String, programs: List<com.fenyx.jtv.data.EpgProgram>) {
+    private fun queueEpg(channelId: String, programs: List<com.rcx.tv.data.EpgProgram>) {
         pendingEpg[channelId] = programs
         if (epgFlushJob?.isActive == true) return
         epgFlushJob = viewModelScope.launch {
@@ -549,13 +549,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * into [epgData] (de-duplicated by start time, sorted). Once per channel and day per session.
      */
     fun fetchPastEpgIfMissing(channelId: String, offset: Int) {
-        if (offset >= 0 || offset < com.fenyx.jtv.data.Catchup.OLDEST_OFFSET) return
+        if (offset >= 0 || offset < com.rcx.tv.data.Catchup.OLDEST_OFFSET) return
         val key = "$channelId:$offset"
         if (!pastEpgFetched.add(key)) return
         viewModelScope.launch {
             val programs = epgFetchSemaphore.withPermit { epgRepository.getNativeEpgForChannel(channelId, offset) }
             if (programs.isEmpty()) { pastEpgFetched.remove(key); return@launch }
-            val merged = HashMap<Long, com.fenyx.jtv.data.EpgProgram>()
+            val merged = HashMap<Long, com.rcx.tv.data.EpgProgram>()
             programs.forEach { merged[it.startMs] = it }
             _epgData.value[channelId]?.forEach { merged[it.startMs] = it }
             _epgData.value = _epgData.value + (channelId to merged.values.sortedBy { it.startMs })
@@ -580,7 +580,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _updateError.value = null
             if (manual) _updateStatusMessage.value = str(R.string.home_update_checking)
             val app = getApplication<Application>()
-            val result = com.fenyx.jtv.data.AppUpdateManager.checkForUpdate(app)
+            val result = com.rcx.tv.data.AppUpdateManager.checkForUpdate(app)
             result.onSuccess { info ->
                 _updateInfo.value = info
                 if (info != null && info.isUpdateAvailable) {
@@ -605,7 +605,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // If already downloaded and exists, trigger install directly
         val existingFile = _downloadedApkFile.value
         if (existingFile != null && existingFile.exists()) {
-            com.fenyx.jtv.data.AppUpdateManager.installApk(context, existingFile)
+            com.rcx.tv.data.AppUpdateManager.installApk(context, existingFile)
             return
         }
 
@@ -617,7 +617,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _updateTotalBytes.value = info.apkSize
             _updateStatusMessage.value = str(R.string.home_update_downloading)
 
-            val result = com.fenyx.jtv.data.AppUpdateManager.downloadApk(
+            val result = com.rcx.tv.data.AppUpdateManager.downloadApk(
                 context = context,
                 downloadUrl = info.downloadUrl,
                 onProgress = { downloaded, total, progress ->
@@ -631,7 +631,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _downloadedApkFile.value = file
                 _isDownloadingUpdate.value = false
                 _updateStatusMessage.value = str(R.string.home_update_downloaded)
-                com.fenyx.jtv.data.AppUpdateManager.installApk(context, file)
+                com.rcx.tv.data.AppUpdateManager.installApk(context, file)
             }.onFailure { err ->
                 _isDownloadingUpdate.value = false
                 _updateError.value = str(R.string.home_update_download_failed)

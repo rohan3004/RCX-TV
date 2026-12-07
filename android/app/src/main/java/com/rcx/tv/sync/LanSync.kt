@@ -1,4 +1,4 @@
-package com.fenyx.jtv.sync
+package com.rcx.tv.sync
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -12,8 +12,8 @@ import android.widget.Toast
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
-import com.fenyx.jtv.R
-import com.fenyx.jtv.data.SettingsManager
+import com.rcx.tv.R
+import com.rcx.tv.data.SettingsManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -136,7 +136,7 @@ object LanSync {
         store = PeerStore(app)
         settings = SettingsManager(app)
         selfKind = when {
-            com.fenyx.jtv.theme.DeviceKind.isTv(app) -> "tv"
+            com.rcx.tv.theme.DeviceKind.isTv(app) -> "tv"
             app.resources.configuration.smallestScreenWidthDp >= 600 -> "tablet"
             else -> "phone"
         }

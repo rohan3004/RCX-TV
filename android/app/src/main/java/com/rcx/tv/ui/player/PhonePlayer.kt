@@ -1,7 +1,7 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
-import com.fenyx.jtv.data.shownNo
-import com.fenyx.jtv.R
+import com.rcx.tv.data.shownNo
+import com.rcx.tv.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
@@ -68,23 +68,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.data.EpgProgram
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.theme.JtvDarkOnly
-import com.fenyx.jtv.ui.components.ChannelPlate
-import com.fenyx.jtv.ui.components.EndsSoonPill
-import com.fenyx.jtv.ui.components.JText
-import com.fenyx.jtv.ui.components.JtvClickable
-import com.fenyx.jtv.ui.components.JtvProgress
-import com.fenyx.jtv.ui.components.LocalNow
-import com.fenyx.jtv.ui.components.formatTime
-import com.fenyx.jtv.ui.components.minutesLeft
-import com.fenyx.jtv.ui.components.numberStyle
-import com.fenyx.jtv.ui.components.progress
-import com.fenyx.jtv.ui.components.rememberMinuteClock
-import com.fenyx.jtv.ui.components.textStyle
-import com.fenyx.jtv.ui.main.MainViewModel
+import com.rcx.tv.data.Channel
+import com.rcx.tv.data.EpgProgram
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.JtvDarkOnly
+import com.rcx.tv.ui.components.ChannelPlate
+import com.rcx.tv.ui.components.EndsSoonPill
+import com.rcx.tv.ui.components.JText
+import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.LocalNow
+import com.rcx.tv.ui.components.formatTime
+import com.rcx.tv.ui.components.minutesLeft
+import com.rcx.tv.ui.components.numberStyle
+import com.rcx.tv.ui.components.progress
+import com.rcx.tv.ui.components.rememberMinuteClock
+import com.rcx.tv.ui.components.textStyle
+import com.rcx.tv.ui.main.MainViewModel
 import kotlinx.coroutines.delay
 
 /**
@@ -332,7 +332,7 @@ internal fun NowCard(ch: Channel, cur: EpgProgram?, language: String?) {
         // Channel number + name are already on the amber tag over the video, so the card starts with the show.
         if (cur == null) {
             JText(ch.name, 20.sp, weight = FontWeight.Bold, maxLines = 2, modifier = Modifier.padding(top = 2.dp))
-            val sub = listOfNotNull(com.fenyx.jtv.ui.main.groupLabel(ch.group), language).filter { it.isNotBlank() }.distinct().joinToString(" · ")
+            val sub = listOfNotNull(com.rcx.tv.ui.main.groupLabel(ch.group), language).filter { it.isNotBlank() }.distinct().joinToString(" · ")
             if (sub.isNotEmpty()) JText(sub, 14.sp, color = c.t2, modifier = Modifier.padding(top = 4.dp))
             // Give the one guide request a moment before saying there's nothing.
             var noGuide by remember(ch.id) { mutableStateOf(false) }
@@ -504,7 +504,7 @@ internal fun PhoneChannelRow(ch: Channel, playing: Boolean, epg: EpgSource, onCl
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 JText(ch.name, 16.sp, color = fg, weight = FontWeight.SemiBold)
-                JText(cur?.title ?: ch.group.takeIf { it.isNotBlank() }?.let { com.fenyx.jtv.ui.main.groupLabel(it) } ?: com.fenyx.jtv.ui.main.languageLabel(ch.language), 14.sp, color = fg2)
+                JText(cur?.title ?: ch.group.takeIf { it.isNotBlank() }?.let { com.rcx.tv.ui.main.groupLabel(it) } ?: com.rcx.tv.ui.main.languageLabel(ch.language), 14.sp, color = fg2)
                 if (cur != null) {
                     JtvProgress(
                         cur.progress(now), Modifier.padding(top = 4.dp),

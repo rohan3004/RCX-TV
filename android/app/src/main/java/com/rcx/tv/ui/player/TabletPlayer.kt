@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,9 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.fenyx.jtv.ui.components.LocalNow
-import com.fenyx.jtv.ui.components.rememberMinuteClock
-import com.fenyx.jtv.ui.main.MainViewModel
+import com.rcx.tv.ui.components.LocalNow
+import com.rcx.tv.ui.components.rememberMinuteClock
+import com.rcx.tv.ui.main.MainViewModel
 
 /** Tablet landscape (YouTube tablet): share of the width the video column takes. */
 internal const val TabletVideoFraction = 0.64f

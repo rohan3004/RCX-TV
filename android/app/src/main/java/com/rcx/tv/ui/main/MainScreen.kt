@@ -1,7 +1,7 @@
-package com.fenyx.jtv.ui.main
+package com.rcx.tv.ui.main
 
-import com.fenyx.jtv.data.shownNo
-import com.fenyx.jtv.R
+import com.rcx.tv.data.shownNo
+import com.rcx.tv.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -70,26 +70,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.Text
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.data.EpgProgram
-import com.fenyx.jtv.data.FavoriteOrder
-import com.fenyx.jtv.data.SettingsManager
-import com.fenyx.jtv.theme.FormFactor
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.ChannelPlate
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.JtvClock
-import com.fenyx.jtv.ui.components.JtvProgress
-import com.fenyx.jtv.ui.components.KeyHint
-import com.fenyx.jtv.ui.components.LocalNow
-import com.fenyx.jtv.ui.components.NumberBlock
-import com.fenyx.jtv.ui.components.formatTime
-import com.fenyx.jtv.ui.components.minutesLeft
-import com.fenyx.jtv.ui.components.nowNext
-import com.fenyx.jtv.ui.components.numberStyle
-import com.fenyx.jtv.ui.components.progress
-import com.fenyx.jtv.ui.components.rememberMinuteClock
-import com.fenyx.jtv.ui.components.textStyle
+import com.rcx.tv.data.Channel
+import com.rcx.tv.data.EpgProgram
+import com.rcx.tv.data.FavoriteOrder
+import com.rcx.tv.data.SettingsManager
+import com.rcx.tv.theme.FormFactor
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.ChannelPlate
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.JtvClock
+import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.KeyHint
+import com.rcx.tv.ui.components.LocalNow
+import com.rcx.tv.ui.components.NumberBlock
+import com.rcx.tv.ui.components.formatTime
+import com.rcx.tv.ui.components.minutesLeft
+import com.rcx.tv.ui.components.nowNext
+import com.rcx.tv.ui.components.numberStyle
+import com.rcx.tv.ui.components.progress
+import com.rcx.tv.ui.components.rememberMinuteClock
+import com.rcx.tv.ui.components.textStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -133,11 +133,11 @@ fun MainScreen(
     val simpleGrid by settingsManager.simpleGridFlow.collectAsState(initial = true)
     val grid = if (simple) simpleGrid else gridPref == true
     val scope = rememberCoroutineScope()
-    com.fenyx.jtv.ui.settings.UpdatePrompt(viewModel)
+    com.rcx.tv.ui.settings.UpdatePrompt(viewModel)
     val lastChannelId by settingsManager.lastChannelIdFlow.collectAsState(initial = null)
-    val remoteMap by settingsManager.remoteKeyMapFlow.collectAsState(initial = com.fenyx.jtv.data.RemoteKeys.Default)
+    val remoteMap by settingsManager.remoteKeyMapFlow.collectAsState(initial = com.rcx.tv.data.RemoteKeys.Default)
     // Paired TVs on the same Wi-Fi, for "Play on <TV>" in the channel options.
-    val playTargets by com.fenyx.jtv.sync.LanSync.playTargets.collectAsState()
+    val playTargets by com.rcx.tv.sync.LanSync.playTargets.collectAsState()
 
     LaunchedEffect(Unit) { viewModel.fetchChannels() }
     // Once channels are there, quietly resolve the likely first picks (last channel, favourites).
@@ -163,14 +163,14 @@ fun MainScreen(
     val jioOn by settingsManager.jioEnabledFlow.collectAsState(initial = true)
     val sources = remember(groups, playlists, jioOn, ctx) {
         buildList {
-            if (jioOn && groups.any { !com.fenyx.jtv.data.CustomPlaylist.isPlaylistGroup(it) }) add("" to ctx.getString(R.string.playlist_jiotv))
-            playlists.filter { p -> p.enabled && groups.any { com.fenyx.jtv.data.CustomPlaylist.playlistOfGroup(it) == p.id } }.forEach { add(it.id to it.name) }
+            if (jioOn && groups.any { !com.rcx.tv.data.CustomPlaylist.isPlaylistGroup(it) }) add("" to ctx.getString(R.string.playlist_jiotv))
+            playlists.filter { p -> p.enabled && groups.any { com.rcx.tv.data.CustomPlaylist.playlistOfGroup(it) == p.id } }.forEach { add(it.id to it.name) }
         }
     }
     var pickedSource by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     val source = pickedSource?.takeIf { s -> sources.any { it.first == s } }
-        ?: com.fenyx.jtv.data.CustomPlaylist.playlistOfGroup(group) ?: sources.firstOrNull()?.first ?: ""
-    fun sourceOf(g: String) = com.fenyx.jtv.data.CustomPlaylist.playlistOfGroup(g) ?: ""
+        ?: com.rcx.tv.data.CustomPlaylist.playlistOfGroup(group) ?: sources.firstOrNull()?.first ?: ""
+    fun sourceOf(g: String) = com.rcx.tv.data.CustomPlaylist.playlistOfGroup(g) ?: ""
     fun selectSource(s: String) {
         if (s == source) return
         pickedSource = s
@@ -187,7 +187,7 @@ fun MainScreen(
             if (recentCount > 0) add(Category(MainViewModel.GROUP_RECENT, ctx.getString(R.string.home_cat_recent), recentCount))
             add(Category(MainViewModel.GROUP_ALL, ctx.getString(R.string.home_cat_all_channels), displayChannels.size))
             groups.filter { sources.size < 2 || sourceOf(it) == source }
-                .forEach { add(Category(it, Labels.groupRes(it)?.let(ctx::getString) ?: com.fenyx.jtv.data.CustomPlaylist.displayGroup(it), counts[it] ?: 0)) }
+                .forEach { add(Category(it, Labels.groupRes(it)?.let(ctx::getString) ?: com.rcx.tv.data.CustomPlaylist.displayGroup(it), counts[it] ?: 0)) }
         }.let { list ->
             val byKey = list.associateBy { it.key }
             catPrefs.arrange(list.map { it.key }, MainViewModel.GROUP_ALL).mapNotNull { byKey[it] }
@@ -240,7 +240,7 @@ fun MainScreen(
         )
         // Playlist channel ids only mean something on this TV (its own playlists and number blocks).
         if (ch.source.isEmpty()) playTargets.forEach { tv ->
-            add(ChannelAction(ctx.getString(R.string.home_action_play_on, tv.name)) { com.fenyx.jtv.sync.LanSync.playOn(tv.id, ch.id) })
+            add(ChannelAction(ctx.getString(R.string.home_action_play_on, tv.name)) { com.rcx.tv.sync.LanSync.playOn(tv.id, ch.id) })
         }
         if (isFavoritesGroup && filteredChannels.size > 1) {
             val i = filteredChannels.indexOfFirst { it.id == ch.id }
@@ -349,11 +349,11 @@ fun MainScreen(
         if (movingId == null) {
             val n = e.nativeKeyEvent
             when (remoteMap.actionFor(n.keyCode, n.scanCode, hold = false)) {
-                com.fenyx.jtv.data.RemoteAction.Guide -> {
+                com.rcx.tv.data.RemoteAction.Guide -> {
                     if (e.type == KeyEventType.KeyDown && n.repeatCount == 0) onGuideClick()
                     return@onPreviewKeyEvent true
                 }
-                com.fenyx.jtv.data.RemoteAction.Search -> {
+                com.rcx.tv.data.RemoteAction.Search -> {
                     if (e.type == KeyEventType.KeyDown && n.repeatCount == 0) { viewModel.requestVoiceSearch(); onSearchClick() }
                     return@onPreviewKeyEvent true
                 }
@@ -396,12 +396,12 @@ fun MainScreen(
     // Home's own "add a playlist" (JioTV off, nothing to show): 1 = on this TV, 2 = from phone or PC.
     var addSource by remember { mutableIntStateOf(0) }
     when (addSource) {
-        1 -> com.fenyx.jtv.ui.settings.PlaylistDialog(
-            initial = null, block = com.fenyx.jtv.data.Playlist.freeBlock(playlists) ?: 0,
+        1 -> com.rcx.tv.ui.settings.PlaylistDialog(
+            initial = null, block = com.rcx.tv.data.Playlist.freeBlock(playlists) ?: 0,
             onSave = { p -> scope.launch { settingsManager.setPlaylists(settingsManager.playlistsFlow.first() + p) }; addSource = 0 },
             onRemove = null, onDismiss = { addSource = 0 },
         )
-        2 -> com.fenyx.jtv.ui.settings.WebSetupDialog(onDismiss = { addSource = 0 })
+        2 -> com.rcx.tv.ui.settings.WebSetupDialog(onDismiss = { addSource = 0 })
     }
 
     val listContent: @Composable (RowMetrics, Boolean) -> Unit = { m, touch ->
@@ -852,7 +852,7 @@ private fun PreviewPane(
         // duplicate buttons. Touch: one compact row — Watch + a favourite toggle, lifted above the
         // tablet's floating mini player while it's showing (card ≈ 16:9 video + 66dp row + margin).
         if (!tv) {
-            val miniShowing = com.fenyx.jtv.LocalMiniBarInset.current.value > 0.dp
+            val miniShowing = com.rcx.tv.LocalMiniBarInset.current.value > 0.dp
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 JtvButton(stringResource(R.string.home_watch), onWatch, Modifier.weight(1f), icon = Icons.Filled.PlayArrow, primary = true, fontSize = 15.sp, minHeight = 44.dp)
@@ -861,7 +861,7 @@ private fun PreviewPane(
                     icon = if (isFavorite) Icons.Filled.Star else Icons.Outlined.Star, fontSize = 15.sp, minHeight = 44.dp,
                 )
             }
-            if (miniShowing) Spacer(Modifier.height(com.fenyx.jtv.ui.player.MiniCardWidth * 9f / 16f + com.fenyx.jtv.ui.player.MiniBarHeight + 16.dp))
+            if (miniShowing) Spacer(Modifier.height(com.rcx.tv.ui.player.MiniCardWidth * 9f / 16f + com.rcx.tv.ui.player.MiniBarHeight + 16.dp))
         }
     }
 }

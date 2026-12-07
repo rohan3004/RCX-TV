@@ -1,4 +1,4 @@
-package com.fenyx.jtv
+package com.rcx.tv
 
 import android.app.Application
 import coil.ImageLoader
@@ -13,16 +13,16 @@ class JioTvApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         // Self-hosted crash reports first, so a crash anywhere below is still recorded.
-        com.fenyx.jtv.crash.CrashReports.install(this)
+        com.rcx.tv.crash.CrashReports.install(this)
         collectAndUploadReports()
         // Android 7–12: the in-app language also applies to strings read via the application context.
-        com.fenyx.jtv.i18n.AppLocale.applyToApp(this)
+        com.rcx.tv.i18n.AppLocale.applyToApp(this)
         // Keep the Jio access token fresh in the background (see TokenRefreshScheduler).
-        com.fenyx.jtv.data.TokenRefreshScheduler.schedule(this)
+        com.rcx.tv.data.TokenRefreshScheduler.schedule(this)
         // Device-to-device sync over the home Wi-Fi; runs only while the app is in the foreground.
-        com.fenyx.jtv.sync.LanSync.init(this)
+        com.rcx.tv.sync.LanSync.init(this)
         // Pre-open connections to Jio's video servers so the first channel starts sooner.
-        com.fenyx.jtv.data.Net.warmUp()
+        com.rcx.tv.data.Net.warmUp()
     }
 
     /**
@@ -32,13 +32,13 @@ class JioTvApplication : Application(), ImageLoaderFactory {
     private fun collectAndUploadReports() {
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
             kotlinx.coroutines.delay(5_000)
-            val reports = com.fenyx.jtv.crash.CrashReports
+            val reports = com.rcx.tv.crash.CrashReports
             reports.collectExitReasons(this@JioTvApplication)
             runCatching {
-                val settings = com.fenyx.jtv.data.SettingsManager(this@JioTvApplication)
+                val settings = com.rcx.tv.data.SettingsManager(this@JioTvApplication)
                 val mode = settings.setupModeFlow.first()
                 if (mode == "jtv" || mode == "server") {
-                    val urls = com.fenyx.jtv.data.ServerClient.candidateUrls(mode, settings.serverUrlFlow.first())
+                    val urls = com.rcx.tv.data.ServerClient.candidateUrls(mode, settings.serverUrlFlow.first())
                     reports.uploadPending(this@JioTvApplication, urls, settings.serverTokenFlow.first())
                 }
             }
@@ -47,7 +47,7 @@ class JioTvApplication : Application(), ImageLoaderFactory {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        com.fenyx.jtv.i18n.AppLocale.applyToApp(this) // a system config change resets the app resources' locale
+        com.rcx.tv.i18n.AppLocale.applyToApp(this) // a system config change resets the app resources' locale
     }
 
     override fun newImageLoader(): ImageLoader {
@@ -69,7 +69,7 @@ class JioTvApplication : Application(), ImageLoaderFactory {
             .allowHardware(true)       // GPU-backed bitmaps (skips a CPU copy)
             .respectCacheHeaders(false) // trust the cache; never re-validate logos over the network
             // Same pooled HTTP/2 client as the player, so logo and stream connections are shared.
-            .okHttpClient { com.fenyx.jtv.data.Net.client }
+            .okHttpClient { com.rcx.tv.data.Net.client }
             .build()
     }
 }

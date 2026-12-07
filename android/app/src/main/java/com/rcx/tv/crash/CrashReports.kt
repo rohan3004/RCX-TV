@@ -1,4 +1,4 @@
-package com.fenyx.jtv.crash
+package com.rcx.tv.crash
 
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo

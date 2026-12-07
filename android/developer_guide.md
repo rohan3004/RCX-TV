@@ -4,12 +4,12 @@ This document provides a comprehensive overview of the application's architectur
 
 ## 1. Project Structure
 
-The project is structured around the modern Android recommended architecture using Kotlin, Jetpack Compose, and Material 3 for Android TV. The base package is `com.fenyx.jtv`.
+The project is structured around the modern Android recommended architecture using Kotlin, Jetpack Compose, and Material 3 for Android TV. The base package is `com.rcx.tv`.
 
-- `com.fenyx.jtv.MainActivity`: The main entry point. Sets up the Compose UI surface.
-- `com.fenyx.jtv.Navigation.kt`: Manages screens (Login, Main/Home, Player, Settings) using `androidx.navigation3`.
-- `com.fenyx.jtv.ui`: Contains all Compose UI screens.
-- `com.fenyx.jtv.data`: Contains data classes, API clients, Settings manager, and Plugin logic.
+- `com.rcx.tv.MainActivity`: The main entry point. Sets up the Compose UI surface.
+- `com.rcx.tv.Navigation.kt`: Manages screens (Login, Main/Home, Player, Settings) using `androidx.navigation3`.
+- `com.rcx.tv.ui`: Contains all Compose UI screens.
+- `com.rcx.tv.data`: Contains data classes, API clients, Settings manager, and Plugin logic.
 
 **Modules:** `:app` (the TV app) and `:baselineprofile` (a `com.android.test` Macrobenchmark module
 that generates a Baseline Profile for the launch → browse → play journey). Generate the profile on an

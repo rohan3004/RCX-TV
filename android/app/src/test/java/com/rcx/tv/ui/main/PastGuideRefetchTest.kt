@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.main
+package com.rcx.tv.ui.main
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

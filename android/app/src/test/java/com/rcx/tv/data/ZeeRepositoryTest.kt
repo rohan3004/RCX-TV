@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

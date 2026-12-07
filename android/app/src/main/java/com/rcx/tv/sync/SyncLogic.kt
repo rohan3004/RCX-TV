@@ -1,4 +1,4 @@
-package com.fenyx.jtv.sync
+package com.rcx.tv.sync
 
 import java.net.Inet4Address
 import java.net.Inet6Address

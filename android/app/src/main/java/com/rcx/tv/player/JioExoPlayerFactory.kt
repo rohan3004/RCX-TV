@@ -1,4 +1,4 @@
-package com.fenyx.jtv.player
+package com.rcx.tv.player
 
 import android.content.Context
 import androidx.media3.common.C

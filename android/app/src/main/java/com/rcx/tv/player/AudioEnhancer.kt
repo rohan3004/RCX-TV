@@ -1,4 +1,4 @@
-package com.fenyx.jtv.player
+package com.rcx.tv.player
 
 import android.media.audiofx.LoudnessEnhancer
 import android.util.Log

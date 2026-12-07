@@ -1,6 +1,6 @@
-package com.fenyx.jtv.ui.settings
+package com.rcx.tv.ui.settings
 
-import com.fenyx.jtv.R
+import com.rcx.tv.R
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
@@ -12,7 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
-import com.fenyx.jtv.data.FavoritesBackup
+import com.rcx.tv.data.FavoritesBackup
 import kotlinx.coroutines.launch
 
 /** The two Settings actions for the backup (favourites and settings). */

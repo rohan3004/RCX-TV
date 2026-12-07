@@ -1,4 +1,4 @@
-package com.fenyx.jtv.sync
+package com.rcx.tv.sync
 
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope

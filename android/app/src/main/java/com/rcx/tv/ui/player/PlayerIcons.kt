@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor

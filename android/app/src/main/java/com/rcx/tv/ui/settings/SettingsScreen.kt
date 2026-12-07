@@ -1,7 +1,7 @@
-package com.fenyx.jtv.ui.settings
+package com.rcx.tv.ui.settings
 
-import com.fenyx.jtv.i18n.AppLocale
-import com.fenyx.jtv.R
+import com.rcx.tv.i18n.AppLocale
+import com.rcx.tv.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import android.annotation.SuppressLint
@@ -37,22 +37,22 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Text
-import com.fenyx.jtv.data.AppUpdateManager
-import com.fenyx.jtv.data.EpgSyncStatus
-import com.fenyx.jtv.data.SettingsManager
-import com.fenyx.jtv.theme.FormFactor
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.JText
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.JtvClickable
-import com.fenyx.jtv.ui.components.JtvClock
-import com.fenyx.jtv.ui.components.JtvProgress
-import com.fenyx.jtv.ui.components.KeyHint
-import com.fenyx.jtv.ui.components.closeOnOutsideTap
-import com.fenyx.jtv.ui.components.keepTapsInside
-import com.fenyx.jtv.ui.components.rememberMinuteClock
-import com.fenyx.jtv.ui.components.textStyle
-import com.fenyx.jtv.ui.main.MainViewModel
+import com.rcx.tv.data.AppUpdateManager
+import com.rcx.tv.data.EpgSyncStatus
+import com.rcx.tv.data.SettingsManager
+import com.rcx.tv.theme.FormFactor
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.JText
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.JtvClock
+import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.KeyHint
+import com.rcx.tv.ui.components.closeOnOutsideTap
+import com.rcx.tv.ui.components.keepTapsInside
+import com.rcx.tv.ui.components.rememberMinuteClock
+import com.rcx.tv.ui.components.textStyle
+import com.rcx.tv.ui.main.MainViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -65,7 +65,7 @@ private enum class Sheet { None, Theme, DeviceType, AppLanguage, Accent, Channel
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, onBack: (() -> Unit)? = null, onTab: ((com.fenyx.jtv.ui.main.PhoneTab) -> Unit)? = null) {
+fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, onBack: (() -> Unit)? = null, onTab: ((com.rcx.tv.ui.main.PhoneTab) -> Unit)? = null) {
     val context = LocalContext.current
     val settingsManager = remember { SettingsManager(context) }
     val scope = rememberCoroutineScope()
@@ -86,19 +86,19 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     val playlists by settingsManager.playlistsFlow.collectAsState(initial = emptyList())
     val jioEnabled by settingsManager.jioEnabledFlow.collectAsState(initial = true)
     val signedIn = settingsManager.authDataFlow.collectAsState(initial = null).value != null
-    val playlistCounts by com.fenyx.jtv.data.CustomPlaylist.counts.collectAsState()
+    val playlistCounts by com.rcx.tv.data.CustomPlaylist.counts.collectAsState()
     val playlistsLoading by mainViewModel.playlistsLoading.collectAsState()
-    var editingPlaylist by remember { mutableStateOf<com.fenyx.jtv.data.Playlist?>(null) }
-    fun savePlaylist(p: com.fenyx.jtv.data.Playlist) = scope.launch {
+    var editingPlaylist by remember { mutableStateOf<com.rcx.tv.data.Playlist?>(null) }
+    fun savePlaylist(p: com.rcx.tv.data.Playlist) = scope.launch {
         val list = settingsManager.playlistsFlow.first()
         settingsManager.setPlaylists(if (list.any { it.id == p.id }) list.map { if (it.id == p.id) p else it } else list + p)
     }
     val autoplayLastChannel by settingsManager.autoplayLastChannelFlow.collectAsState(initial = false)
-    val openOnStart by settingsManager.openOnStartFlow.collectAsState(initial = com.fenyx.jtv.AutoStart.OFF)
+    val openOnStart by settingsManager.openOnStartFlow.collectAsState(initial = com.rcx.tv.AutoStart.OFF)
     // Re-checked on every return to the app, so it updates after "Display over other apps".
     var canAutoOpen by remember { mutableStateOf(true) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        canAutoOpen = com.fenyx.jtv.AutoStart.allowed(context)
+        canAutoOpen = com.rcx.tv.AutoStart.allowed(context)
         onPauseOrDispose { }
     }
     val advancedGrid by settingsManager.channelGridFlow.collectAsState(initial = false)
@@ -130,24 +130,24 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
 
     // Remote buttons (TV, or a keyboard/D-pad attached) and picture-in-picture (phone/tablet).
     val showRemote = remoteButtonsAvailable()
-    val remoteMap by settingsManager.remoteKeyMapFlow.collectAsState(initial = com.fenyx.jtv.data.RemoteKeys.Default)
+    val remoteMap by settingsManager.remoteKeyMapFlow.collectAsState(initial = com.rcx.tv.data.RemoteKeys.Default)
     var remoteScreen by rememberSaveable { mutableStateOf(false) }
     var categoriesScreen by rememberSaveable { mutableStateOf(false) }
     var languagesScreen by rememberSaveable { mutableStateOf(false) }
     val categoryGroups by mainViewModel.groups.collectAsState()
     val remoteRowFocus = remember { FocusRequester() }
     val listState = rememberLazyListState()
-    val showPip = !isTv && com.fenyx.jtv.ui.player.Pip.supported(context)
+    val showPip = !isTv && com.rcx.tv.ui.player.Pip.supported(context)
     val pipOnLeave by settingsManager.pipOnLeaveFlow.collectAsState(initial = true)
 
     // LAN sync ("Devices")
-    val syncDevices by com.fenyx.jtv.sync.LanSync.devices.collectAsState()
-    val deviceName by com.fenyx.jtv.sync.LanSync.deviceName.collectAsState()
-    val autoSync by com.fenyx.jtv.sync.LanSync.autoSync.collectAsState()
-    val syncStatus by com.fenyx.jtv.sync.LanSync.status.collectAsState()
+    val syncDevices by com.rcx.tv.sync.LanSync.devices.collectAsState()
+    val deviceName by com.rcx.tv.sync.LanSync.deviceName.collectAsState()
+    val autoSync by com.rcx.tv.sync.LanSync.autoSync.collectAsState()
+    val syncStatus by com.rcx.tv.sync.LanSync.status.collectAsState()
     var showPairFlow by remember { mutableStateOf(false) }
     var showNameDialog by remember { mutableStateOf(false) }
-    var forgetDevice by remember { mutableStateOf<com.fenyx.jtv.sync.LanSync.Device?>(null) }
+    var forgetDevice by remember { mutableStateOf<com.rcx.tv.sync.LanSync.Device?>(null) }
 
     // Initial focus so the first D-pad press works on entry (previously nothing was focused).
     val firstItemFocus = remember { FocusRequester() }
@@ -191,15 +191,15 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
         "hi" to stringResource(R.string.settings_app_language_hi),
     )
     val appLanguageValue = remember { AppLocale.current(context) }
-    val accents = com.fenyx.jtv.theme.ACCENTS.map { it.first to stringResource(it.second) }
+    val accents = com.rcx.tv.theme.ACCENTS.map { it.first to stringResource(it.second) }
     // No stored choice = dark on TV, device setting on phone/tablet (see JioTVGoTVTheme).
     val themeValue = themeMode ?: if (isTv) "dark" else "system"
     val accentMode by settingsManager.accentFlow.collectAsState(initial = null)
     val accentValue = accentMode ?: "amber"
     val openOnStartOptions = listOf(
-        com.fenyx.jtv.AutoStart.OFF to stringResource(R.string.common_off),
-        com.fenyx.jtv.AutoStart.BOOT to stringResource(R.string.settings_open_on_start_boot),
-        com.fenyx.jtv.AutoStart.WAKE to stringResource(R.string.settings_open_on_start_wake),
+        com.rcx.tv.AutoStart.OFF to stringResource(R.string.common_off),
+        com.rcx.tv.AutoStart.BOOT to stringResource(R.string.settings_open_on_start_boot),
+        com.rcx.tv.AutoStart.WAKE to stringResource(R.string.settings_open_on_start_wake),
     )
     val startOptions = listOf("list" to stringResource(R.string.settings_start_list), "last" to stringResource(R.string.settings_start_last))
 
@@ -210,22 +210,22 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     // Newest stored crash / freeze report (redacted), read off the main thread.
     val latestReport by produceState<String?>(initialValue = null) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            com.fenyx.jtv.crash.CrashReports.latestReport(context)
+            com.rcx.tv.crash.CrashReports.latestReport(context)
         }
     }
-    val reportLabel = androidx.compose.ui.res.stringResource(com.fenyx.jtv.R.string.send_problem_report)
-    val reportNone = androidx.compose.ui.res.stringResource(com.fenyx.jtv.R.string.problem_report_none)
-    val reportShare = androidx.compose.ui.res.stringResource(com.fenyx.jtv.R.string.problem_report_share)
-    val reportDesc = androidx.compose.ui.res.stringResource(com.fenyx.jtv.R.string.problem_report_desc)
-    val reportNoApp = androidx.compose.ui.res.stringResource(com.fenyx.jtv.R.string.problem_report_no_app)
+    val reportLabel = androidx.compose.ui.res.stringResource(com.rcx.tv.R.string.send_problem_report)
+    val reportNone = androidx.compose.ui.res.stringResource(com.rcx.tv.R.string.problem_report_none)
+    val reportShare = androidx.compose.ui.res.stringResource(com.rcx.tv.R.string.problem_report_share)
+    val reportDesc = androidx.compose.ui.res.stringResource(com.rcx.tv.R.string.problem_report_desc)
+    val reportNoApp = androidx.compose.ui.res.stringResource(com.rcx.tv.R.string.problem_report_no_app)
     var reportMsg by remember { mutableStateOf<String?>(null) }
 
-    val deviceTypeValue = remember { com.fenyx.jtv.theme.DeviceKind.chosen(context) ?: com.fenyx.jtv.theme.DeviceKind.AUTO }
+    val deviceTypeValue = remember { com.rcx.tv.theme.DeviceKind.chosen(context) ?: com.rcx.tv.theme.DeviceKind.AUTO }
     val deviceTypes = listOf(
-        com.fenyx.jtv.theme.DeviceKind.AUTO to stringResource(R.string.settings_device_type_auto),
-        com.fenyx.jtv.theme.DeviceKind.TV to stringResource(R.string.device_tv),
-        com.fenyx.jtv.theme.DeviceKind.PHONE to stringResource(R.string.device_phone),
-        com.fenyx.jtv.theme.DeviceKind.TABLET to stringResource(R.string.device_tablet),
+        com.rcx.tv.theme.DeviceKind.AUTO to stringResource(R.string.settings_device_type_auto),
+        com.rcx.tv.theme.DeviceKind.TV to stringResource(R.string.device_tv),
+        com.rcx.tv.theme.DeviceKind.PHONE to stringResource(R.string.device_phone),
+        com.rcx.tv.theme.DeviceKind.TABLET to stringResource(R.string.device_tablet),
     )
 
     // ─── Rows (built as data so the list stays a flat, keyed LazyColumn) ───
@@ -245,7 +245,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
                 description = stringResource(if (p.isXtream) R.string.playlist_kind_xtream else R.string.playlist_kind_m3u) +
                     p.hostLabel().takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()) { editingPlaylist = p })
         }
-        if (playlists.size < com.fenyx.jtv.data.Playlist.MAX) {
+        if (playlists.size < com.rcx.tv.data.Playlist.MAX) {
             add(SRow.Item("plAdd", stringResource(R.string.playlist_add), value = "", description = stringResource(R.string.playlist_add_desc)) { sheet = Sheet.PlaylistAdd })
             add(SRow.Item("plWeb", stringResource(R.string.playlist_web), value = "", description = stringResource(R.string.playlist_web_desc)) { sheet = Sheet.PlaylistWeb })
         }
@@ -275,7 +275,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
             description = stringResource(R.string.settings_start_desc)) { sheet = Sheet.StartWith })
         if (isTv) add(SRow.Item("openOnStart", stringResource(R.string.settings_open_on_start),
             value = (openOnStartOptions.firstOrNull { it.first == openOnStart } ?: openOnStartOptions.first()).second,
-            description = if (openOnStart != com.fenyx.jtv.AutoStart.OFF && !canAutoOpen)
+            description = if (openOnStart != com.rcx.tv.AutoStart.OFF && !canAutoOpen)
                 stringResource(R.string.settings_open_on_start_needs, context.packageName)
             else stringResource(R.string.settings_open_on_start_desc)) { sheet = Sheet.OpenOnStart })
 
@@ -341,8 +341,8 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
             add(SRow.Item("dev:${d.id}", d.name, value = stringResource(R.string.settings_device_forget), description = pairedDeviceLine(d)) { forgetDevice = d })
         }
         add(SRow.Item("devAuto", stringResource(R.string.settings_device_auto), value = onOff(autoSync),
-            description = stringResource(R.string.settings_device_auto_desc)) { com.fenyx.jtv.sync.LanSync.setAutoSync(!autoSync) })
-        add(SRow.Item("devNow", stringResource(R.string.settings_device_sync_now), value = syncStatus ?: stringResource(R.string.settings_device_sync)) { com.fenyx.jtv.sync.LanSync.syncNow() })
+            description = stringResource(R.string.settings_device_auto_desc)) { com.rcx.tv.sync.LanSync.setAutoSync(!autoSync) })
+        add(SRow.Item("devNow", stringResource(R.string.settings_device_sync_now), value = syncStatus ?: stringResource(R.string.settings_device_sync)) { com.rcx.tv.sync.LanSync.syncNow() })
 
         add(SRow.Section(stringResource(R.string.settings_section_problems)))
         add(SRow.Item("hw", stringResource(R.string.settings_hw), value = onOff(hwDecoder),
@@ -457,7 +457,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // No Back button: phone has the bottom tab bar, tablet the navigation rail, TV the tabs.
                 JText(stringResource(R.string.common_settings), if (isTv) 28.sp else 24.sp, Modifier.weight(1f), weight = FontWeight.Bold)
-                if (isTv && onTab != null) com.fenyx.jtv.ui.main.TvTabs(com.fenyx.jtv.ui.main.PhoneTab.Settings, onTab, Modifier.padding(end = 20.dp))
+                if (isTv && onTab != null) com.rcx.tv.ui.main.TvTabs(com.rcx.tv.ui.main.PhoneTab.Settings, onTab, Modifier.padding(end = 20.dp))
                 if (form != FormFactor.Phone) JtvClock(now, size = if (isTv) 22.sp else 20.sp)
             }
             Spacer(Modifier.height(8.dp))
@@ -510,7 +510,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
                 onSelect = { v ->
                     sheet = Sheet.None
                     if (v != deviceTypeValue) {
-                        com.fenyx.jtv.theme.DeviceKind.set(context, v)
+                        com.rcx.tv.theme.DeviceKind.set(context, v)
                         context.findActivity()?.recreate() // the whole layout changes
                     }
                 },
@@ -524,15 +524,15 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
             Sheet.Accent -> PickerDialog(stringResource(R.string.settings_accent), accents, accentValue,
                 onSelect = { v -> scope.launch { settingsManager.setAccent(v) }; sheet = Sheet.None },
                 onDismiss = { sheet = Sheet.None },
-                swatches = com.fenyx.jtv.theme.ACCENTS.associate { it.first to (if (c.isDark) it.third.first else it.third.second) })
+                swatches = com.rcx.tv.theme.ACCENTS.associate { it.first to (if (c.isDark) it.third.first else it.third.second) })
             Sheet.Theme -> PickerDialog(stringResource(R.string.settings_appearance), themes, themeValue,
                 onSelect = { v -> scope.launch { settingsManager.setThemeMode(v) }; sheet = Sheet.None },
                 onDismiss = { sheet = Sheet.None })
             Sheet.OpenOnStart -> PickerDialog(stringResource(R.string.settings_open_on_start), openOnStartOptions, openOnStart,
                 onSelect = { v ->
                     scope.launch { settingsManager.setOpenOnStart(v) }
-                    com.fenyx.jtv.AutoStart.sync(context, v)
-                    sheet = if (v != com.fenyx.jtv.AutoStart.OFF && !com.fenyx.jtv.AutoStart.allowed(context)) Sheet.AutoStartPermission else Sheet.None
+                    com.rcx.tv.AutoStart.sync(context, v)
+                    sheet = if (v != com.rcx.tv.AutoStart.OFF && !com.rcx.tv.AutoStart.allowed(context)) Sheet.AutoStartPermission else Sheet.None
                 },
                 onDismiss = { sheet = Sheet.None })
             Sheet.ChannelView -> PickerDialog(stringResource(R.string.settings_channel_view),
@@ -564,7 +564,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
                 onDismiss = { sheet = Sheet.None })
             Sheet.PlaylistAdd -> PlaylistDialog(
                 initial = null,
-                block = com.fenyx.jtv.data.Playlist.freeBlock(playlists) ?: 0,
+                block = com.rcx.tv.data.Playlist.freeBlock(playlists) ?: 0,
                 onSave = { p -> savePlaylist(p); sheet = Sheet.None },
                 onRemove = null,
                 onDismiss = { sheet = Sheet.None })
@@ -579,7 +579,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
                 message = stringResource(R.string.autostart_permission_message),
                 confirm = stringResource(R.string.autostart_open_settings),
                 focusConfirm = true,
-                onConfirm = { sheet = if (com.fenyx.jtv.AutoStart.askPermission(context)) Sheet.None else Sheet.AutoStartNoScreen },
+                onConfirm = { sheet = if (com.rcx.tv.AutoStart.askPermission(context)) Sheet.None else Sheet.AutoStartNoScreen },
                 onDismiss = { sheet = Sheet.None })
             Sheet.AutoStartNoScreen -> ConfirmDialog(
                 title = stringResource(R.string.autostart_permission_title),
@@ -631,14 +631,14 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
         // ─── Devices (LAN sync) ───
         if (showPairFlow) SyncWithDeviceDialog(onDismiss = { showPairFlow = false })
         if (showNameDialog) DeviceNameDialog(deviceName,
-            onSave = { n -> com.fenyx.jtv.sync.LanSync.setDeviceName(n); showNameDialog = false },
+            onSave = { n -> com.rcx.tv.sync.LanSync.setDeviceName(n); showNameDialog = false },
             onDismiss = { showNameDialog = false })
         forgetDevice?.let { d ->
             ConfirmDialog(
                 title = stringResource(R.string.settings_forget_title, d.name),
                 message = stringResource(R.string.settings_forget_message),
                 confirm = stringResource(R.string.settings_device_forget),
-                onConfirm = { com.fenyx.jtv.sync.LanSync.forget(d.id); forgetDevice = null },
+                onConfirm = { com.rcx.tv.sync.LanSync.forget(d.id); forgetDevice = null },
                 onDismiss = { forgetDevice = null })
         }
     }
@@ -956,7 +956,7 @@ private fun EpgUrlDialog(
  * (no popup for this version again; Settings → About still offers it).
  */
 @Composable
-internal fun UpdatePrompt(vm: com.fenyx.jtv.ui.main.MainViewModel) {
+internal fun UpdatePrompt(vm: com.rcx.tv.ui.main.MainViewModel) {
     val context = LocalContext.current
     val settings = remember { SettingsManager(context) }
     val scope = rememberCoroutineScope()

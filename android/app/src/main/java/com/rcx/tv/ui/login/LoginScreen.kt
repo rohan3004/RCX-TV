@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.login
+package com.rcx.tv.ui.login
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,20 +20,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
-import com.fenyx.jtv.data.JioApiClient
-import com.fenyx.jtv.data.SettingsManager
-import com.fenyx.jtv.theme.FormFactor
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.JtvClickable
-import com.fenyx.jtv.ui.components.KeyHint
-import com.fenyx.jtv.ui.components.numberStyle
-import com.fenyx.jtv.ui.components.textStyle
+import com.rcx.tv.data.JioApiClient
+import com.rcx.tv.data.SettingsManager
+import com.rcx.tv.theme.FormFactor
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.KeyHint
+import com.rcx.tv.ui.components.numberStyle
+import com.rcx.tv.ui.components.textStyle
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
-import com.fenyx.jtv.R
-import com.fenyx.jtv.i18n.UiText
-import com.fenyx.jtv.i18n.text
+import com.rcx.tv.R
+import com.rcx.tv.i18n.UiText
+import com.rcx.tv.i18n.text
 
 /** On-screen number pad (remote, mouse and touch). Keys are words, not symbols: "Delete" and "OK". */
 @Composable

@@ -1,8 +1,8 @@
-package com.fenyx.jtv.ui.settings
+package com.rcx.tv.ui.settings
 
-import com.fenyx.jtv.i18n.text
-import com.fenyx.jtv.i18n.UiText
-import com.fenyx.jtv.R
+import com.rcx.tv.i18n.text
+import com.rcx.tv.i18n.UiText
+import com.rcx.tv.R
 import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -39,19 +39,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
-import com.fenyx.jtv.data.AssignResult
-import com.fenyx.jtv.data.KeySpec
-import com.fenyx.jtv.data.RemoteAction
-import com.fenyx.jtv.data.RemoteKeyMap
-import com.fenyx.jtv.data.RemoteKeys
-import com.fenyx.jtv.data.RemoteProfile
-import com.fenyx.jtv.data.SettingsManager
-import com.fenyx.jtv.theme.FormFactor
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.JText
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.KeyHint
-import com.fenyx.jtv.ui.components.textStyle
+import com.rcx.tv.data.AssignResult
+import com.rcx.tv.data.KeySpec
+import com.rcx.tv.data.RemoteAction
+import com.rcx.tv.data.RemoteKeyMap
+import com.rcx.tv.data.RemoteKeys
+import com.rcx.tv.data.RemoteProfile
+import com.rcx.tv.data.SettingsManager
+import com.rcx.tv.theme.FormFactor
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.JText
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.KeyHint
+import com.rcx.tv.ui.components.textStyle
 import kotlinx.coroutines.launch
 
 /** Who sees "Remote buttons": TV, or a phone/tablet with a hardware keyboard or D-pad attached. */

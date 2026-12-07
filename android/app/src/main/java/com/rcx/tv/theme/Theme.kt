@@ -1,4 +1,4 @@
-package com.fenyx.jtv.theme
+package com.rcx.tv.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable

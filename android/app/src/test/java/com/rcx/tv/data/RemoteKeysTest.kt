@@ -1,8 +1,8 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 import android.view.KeyEvent
-import com.fenyx.jtv.R
-import com.fenyx.jtv.i18n.UiText
+import com.rcx.tv.R
+import com.rcx.tv.i18n.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

@@ -1,9 +1,9 @@
-package com.fenyx.jtv.ui.search
+package com.rcx.tv.ui.search
 
 import androidx.compose.runtime.Immutable
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.data.EpgProgram
-import com.fenyx.jtv.ui.components.nowNext
+import com.rcx.tv.data.Channel
+import com.rcx.tv.data.EpgProgram
+import com.rcx.tv.ui.components.nowNext
 
 /** One "Shows" search hit: [program] is on [channel] now ([live]) or next. */
 @Immutable

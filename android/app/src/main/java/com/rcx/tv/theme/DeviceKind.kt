@@ -1,4 +1,4 @@
-package com.fenyx.jtv.theme
+package com.rcx.tv.theme
 
 import android.app.UiModeManager
 import android.content.Context

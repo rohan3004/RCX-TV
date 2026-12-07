@@ -1,9 +1,9 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 import android.view.KeyEvent
 import androidx.annotation.StringRes
-import com.fenyx.jtv.R
-import com.fenyx.jtv.i18n.UiText
+import com.rcx.tv.R
+import com.rcx.tv.i18n.UiText
 
 /**
  * Custom remote buttons (docs/v2/INTERACTION.md §6). Pure Kotlin (only KeyEvent's compile-time

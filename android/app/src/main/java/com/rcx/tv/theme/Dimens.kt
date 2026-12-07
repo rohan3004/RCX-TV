@@ -1,4 +1,4 @@
-package com.fenyx.jtv.theme
+package com.rcx.tv.theme
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier

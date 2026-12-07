@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 import android.util.Base64
 import android.util.Log
@@ -95,7 +95,7 @@ object JioApiClient {
     open class ChannelBlockedException(message: String) : Exception(message)
 
     /** geturl 403 with Jio code 3012 "No eligible plans found": the account's plan doesn't include this channel. */
-    class ChannelNotInPlanException(val ui: com.fenyx.jtv.i18n.UiText) :
+    class ChannelNotInPlanException(val ui: com.rcx.tv.i18n.UiText) :
         ChannelBlockedException("This channel isn't in your Jio plan.")
 
     /** A geturl 403 body saying the channel isn't in the user's plan (code 3012). */
@@ -382,7 +382,7 @@ object JioApiClient {
 
     suspend fun refreshToken(context: android.content.Context): Result<Boolean> = withContext(Dispatchers.IO) {
         try {
-            val settingsManager = com.fenyx.jtv.data.SettingsManager(context)
+            val settingsManager = com.rcx.tv.data.SettingsManager(context)
             val authData = settingsManager.authDataFlow.first()
             if (authData == null || authData.ssoToken.isEmpty()) return@withContext Result.failure(Exception("No token"))
             if (authData.refreshToken.isEmpty()) {
@@ -464,7 +464,7 @@ object JioApiClient {
         context: android.content.Context,
         failedAuthToken: String? = null
     ): Result<Boolean> = refreshMutex.withLock {
-        val settingsManager = com.fenyx.jtv.data.SettingsManager(context)
+        val settingsManager = com.rcx.tv.data.SettingsManager(context)
         // Someone else refreshed while we waited for the lock: the token that failed is already
         // replaced, so don't spend (and risk) another refresh.
         if (failedAuthToken != null) {
@@ -575,7 +575,7 @@ object JioApiClient {
      * from the background alarm, under the same single-refresh lock. Returns the newest credentials.
      */
     suspend fun ensureFreshAccessToken(context: android.content.Context): AuthData? {
-        val settingsManager = com.fenyx.jtv.data.SettingsManager(context)
+        val settingsManager = com.rcx.tv.data.SettingsManager(context)
         val auth = settingsManager.authDataFlow.first() ?: return null
         val exp = jwtExpirySec(auth.authToken)
         val nowMs = JioClock.nowMs()
@@ -964,7 +964,7 @@ object JioApiClient {
             // Own playlist: its own stream, never Jio's geturl (no Jio token or header goes to its host).
             if (CustomPlaylist.isCustom(channelId)) {
                 return@withContext CustomPlaylist.streamData(context, channelId)?.let { Result.success(it) }
-                    ?: Result.failure(UserFacingException(com.fenyx.jtv.i18n.UiText.of(com.fenyx.jtv.R.string.custom_playlist_channel_gone), "Channel no longer in your playlist"))
+                    ?: Result.failure(UserFacingException(com.rcx.tv.i18n.UiText.of(com.rcx.tv.R.string.custom_playlist_channel_gone), "Channel no longer in your playlist"))
             }
             // Use the newest stored credentials (refreshed ahead of expiry if needed); the caller's copy
             // may be stale if a refresh happened since it read them.
@@ -1045,9 +1045,9 @@ object JioApiClient {
                 // triggers a refresh — every Zee press used to fire one, which wore the token out.
                 Log.d(TAG, "Token expired ($responseCode), attempting refresh...")
                 val refreshResult = refreshCredentials(context, failedAuthToken = authData.authToken)
-                val mode = com.fenyx.jtv.data.SettingsManager(context).setupModeFlow.first()
+                val mode = com.rcx.tv.data.SettingsManager(context).setupModeFlow.first()
                 if (refreshResult.isSuccess) {
-                    val newAuthData = com.fenyx.jtv.data.SettingsManager(context).authDataFlow.first()
+                    val newAuthData = com.rcx.tv.data.SettingsManager(context).authDataFlow.first()
                     if (newAuthData != null) {
                         return@withContext getStreamUrl(context, channelId, newAuthData, allowRefreshRetry = false, catchup = catchup, thirdParty = thirdParty)
                     }
@@ -1055,7 +1055,7 @@ object JioApiClient {
                     return@withContext Result.failure(SessionExpiredException(sessionExpiredMessage(mode)))
                 }
             } else if (tokenExpired) {
-                val mode = com.fenyx.jtv.data.SettingsManager(context).setupModeFlow.first()
+                val mode = com.rcx.tv.data.SettingsManager(context).setupModeFlow.first()
                 return@withContext Result.failure(SessionExpiredException(sessionExpiredMessage(mode)))
             }
 
@@ -1074,14 +1074,14 @@ object JioApiClient {
                 if (isNotInPlanBody(body403)) {
                     if (catchup == null) SettingsManager(context).addNotInPlanChannel(channelId)
                     return@withContext Result.failure(ChannelNotInPlanException(
-                        com.fenyx.jtv.i18n.UiText.of(com.fenyx.jtv.R.string.error_not_in_plan)))
+                        com.rcx.tv.i18n.UiText.of(com.rcx.tv.R.string.error_not_in_plan)))
                 }
                 if (catchup == null) refusedInARow.add(channelId)
                 if (catchup == null && refusedInARow.size >= REFUSED_CHANNELS_LIMIT) {
                     if (allowRefreshRetry) {
                         Log.d(TAG, "geturl 403 on ${refusedInARow.size} channels in a row, refreshing credentials once")
                         if (refreshCredentials(context, failedAuthToken = authData.authToken).isSuccess) {
-                            val newAuthData = com.fenyx.jtv.data.SettingsManager(context).authDataFlow.first()
+                            val newAuthData = com.rcx.tv.data.SettingsManager(context).authDataFlow.first()
                             if (newAuthData != null) {
                                 return@withContext getStreamUrl(context, channelId, newAuthData, allowRefreshRetry = false, catchup = null, thirdParty = thirdParty)
                             }

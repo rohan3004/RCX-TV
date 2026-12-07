@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
 import android.app.Activity
 import android.app.PendingIntent
@@ -30,8 +30,8 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
-import com.fenyx.jtv.R
-import com.fenyx.jtv.data.SettingsManager
+import com.rcx.tv.R
+import com.rcx.tv.data.SettingsManager
 import kotlinx.coroutines.flow.drop
 
 /**
@@ -44,7 +44,7 @@ import kotlinx.coroutines.flow.drop
  * media-session dependency). Closing the PiP window ends the player session.
  */
 object Pip {
-    private const val ACTION = "com.fenyx.jtv.PIP_CONTROL"
+    private const val ACTION = "com.rcx.tv.PIP_CONTROL"
     private const val EXTRA = "c"
     private const val PREV = 1
     private const val TOGGLE = 2
@@ -73,7 +73,7 @@ object Pip {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         val pm = context.packageManager
         return pm.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) &&
-            !com.fenyx.jtv.theme.DeviceKind.isTv(context)
+            !com.rcx.tv.theme.DeviceKind.isTv(context)
     }
 
     // ── Player side ──

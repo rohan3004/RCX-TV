@@ -1,4 +1,4 @@
-package com.fenyx.jtv.sync
+package com.rcx.tv.sync
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

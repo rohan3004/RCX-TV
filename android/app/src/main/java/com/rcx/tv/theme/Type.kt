@@ -1,4 +1,4 @@
-package com.fenyx.jtv.theme
+package com.rcx.tv.theme
 
 import androidx.tv.material3.Typography
 import androidx.compose.ui.text.TextStyle

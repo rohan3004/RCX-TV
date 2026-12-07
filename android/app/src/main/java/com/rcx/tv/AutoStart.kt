@@ -1,4 +1,4 @@
-package com.fenyx.jtv
+package com.rcx.tv
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -17,7 +17,7 @@ import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.fenyx.jtv.data.SettingsManager
+import com.rcx.tv.data.SettingsManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

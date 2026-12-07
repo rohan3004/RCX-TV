@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

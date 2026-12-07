@@ -1,4 +1,4 @@
-package com.fenyx.jtv.i18n
+package com.rcx.tv.i18n
 
 import android.app.Activity
 import android.app.LocaleManager

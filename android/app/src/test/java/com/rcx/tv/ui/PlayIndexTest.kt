@@ -1,8 +1,8 @@
-package com.fenyx.jtv.ui
+package com.rcx.tv.ui
 
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.ui.main.MainViewModel
-import com.fenyx.jtv.ui.main.playIndex
+import com.rcx.tv.data.Channel
+import com.rcx.tv.ui.main.MainViewModel
+import com.rcx.tv.ui.main.playIndex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

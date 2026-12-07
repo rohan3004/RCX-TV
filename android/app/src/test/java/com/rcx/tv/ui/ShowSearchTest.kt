@@ -1,8 +1,8 @@
-package com.fenyx.jtv.ui
+package com.rcx.tv.ui
 
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.data.EpgProgram
-import com.fenyx.jtv.ui.search.matchShows
+import com.rcx.tv.data.Channel
+import com.rcx.tv.data.EpgProgram
+import com.rcx.tv.ui.search.matchShows
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

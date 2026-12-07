@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 import android.content.ContentUris
 import android.content.Context
@@ -18,8 +18,8 @@ import kotlinx.coroutines.withContext
  */
 object WatchNext {
     /** Launch action of the entry's intent; Navigation plays [EXTRA_CHANNEL_ID] when it sees it. */
-    const val ACTION_PLAY = "com.fenyx.jtv.action.PLAY_CHANNEL"
-    const val EXTRA_CHANNEL_ID = "com.fenyx.jtv.extra.CHANNEL_ID"
+    const val ACTION_PLAY = "com.rcx.tv.action.PLAY_CHANNEL"
+    const val EXTRA_CHANNEL_ID = "com.rcx.tv.extra.CHANNEL_ID"
 
     private const val PREFS = "watch_next"
     private const val KEY_ID = "program_id"
@@ -30,7 +30,7 @@ object WatchNext {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
 
     fun playIntent(ctx: Context, channelId: String): Intent =
-        Intent(ACTION_PLAY).setClassName(ctx.packageName, "com.fenyx.jtv.MainActivity")
+        Intent(ACTION_PLAY).setClassName(ctx.packageName, "com.rcx.tv.MainActivity")
             .putExtra(EXTRA_CHANNEL_ID, channelId)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 

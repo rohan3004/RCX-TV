@@ -1,8 +1,8 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.data.ChannelLanguage
-import com.fenyx.jtv.data.EpgRepository
+import com.rcx.tv.data.Channel
+import com.rcx.tv.data.ChannelLanguage
+import com.rcx.tv.data.EpgRepository
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

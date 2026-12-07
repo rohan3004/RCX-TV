@@ -1,10 +1,10 @@
-package com.fenyx.jtv.sync
+package com.rcx.tv.sync
 
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.fenyx.jtv.data.dataStore
+import com.rcx.tv.data.dataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map

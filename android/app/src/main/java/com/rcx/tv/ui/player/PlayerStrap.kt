@@ -1,7 +1,7 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
-import com.fenyx.jtv.data.shownNo
-import com.fenyx.jtv.R
+import com.rcx.tv.data.shownNo
+import com.rcx.tv.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -51,26 +51,26 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.data.EpgProgram
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.ChannelPlate
-import com.fenyx.jtv.ui.components.EndsSoonPill
-import com.fenyx.jtv.ui.components.JText
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.JtvClickable
-import com.fenyx.jtv.ui.components.JtvProgress
-import com.fenyx.jtv.ui.components.LocalNow
-import com.fenyx.jtv.ui.components.NowNext
-import com.fenyx.jtv.ui.components.NumberBlock
-import com.fenyx.jtv.ui.components.SectionLabel
-import com.fenyx.jtv.ui.components.formatTime
-import com.fenyx.jtv.ui.components.minutesLeft
-import com.fenyx.jtv.ui.components.nowNext
-import com.fenyx.jtv.ui.components.numberStyle
-import com.fenyx.jtv.ui.components.progress
-import com.fenyx.jtv.ui.components.textStyle
-import com.fenyx.jtv.ui.main.MainViewModel
+import com.rcx.tv.data.Channel
+import com.rcx.tv.data.EpgProgram
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.ChannelPlate
+import com.rcx.tv.ui.components.EndsSoonPill
+import com.rcx.tv.ui.components.JText
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.LocalNow
+import com.rcx.tv.ui.components.NowNext
+import com.rcx.tv.ui.components.NumberBlock
+import com.rcx.tv.ui.components.SectionLabel
+import com.rcx.tv.ui.components.formatTime
+import com.rcx.tv.ui.components.minutesLeft
+import com.rcx.tv.ui.components.nowNext
+import com.rcx.tv.ui.components.numberStyle
+import com.rcx.tv.ui.components.progress
+import com.rcx.tv.ui.components.textStyle
+import com.rcx.tv.ui.main.MainViewModel
 import kotlinx.coroutines.delay
 
 // ───────────────────────── Sizes per form factor ─────────────────────────
@@ -128,7 +128,7 @@ internal fun rememberNowNext(epg: EpgSource, channelId: String, always: Boolean 
 
 @androidx.compose.runtime.Composable
 internal fun channelSubtitle(ch: Channel): String =
-    listOf(com.fenyx.jtv.ui.main.groupLabel(ch.group), com.fenyx.jtv.ui.main.languageLabel(ch.language)).filter { it.isNotBlank() }.distinct().joinToString(" · ")
+    listOf(com.rcx.tv.ui.main.groupLabel(ch.group), com.rcx.tv.ui.main.languageLabel(ch.language)).filter { it.isNotBlank() }.distinct().joinToString(" · ")
 
 /** "Series · Sitcom · U · Hindi" (like the official app), skipping what the guide doesn't have. */
 internal fun programMeta(p: EpgProgram, language: String?): String {

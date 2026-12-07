@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.main
+package com.rcx.tv.ui.main
 
 /** Pure helpers for the Live TV grid (no Android types, so they are unit-tested). */
 

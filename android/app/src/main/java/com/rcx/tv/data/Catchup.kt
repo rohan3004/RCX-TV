@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
  * identifiers Jio's geturl needs (stream_type=Catchup). Built from the native guide only; XMLTV
  * programmes have no srno and can't be replayed.
  *
- * Serializable + primitive-only so it can ride on the TV [com.fenyx.jtv.Player] nav key and in the
+ * Serializable + primitive-only so it can ride on the TV [com.rcx.tv.Player] nav key and in the
  * phone/tablet player session's saved state.
  */
 @Immutable

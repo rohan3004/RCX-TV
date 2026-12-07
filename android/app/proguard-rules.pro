@@ -1,5 +1,5 @@
-# --- JTV ProGuard Rules ---
-# IMPORTANT: the app package is com.fenyx.jtv (NOT com.fenyx.jiotv). Using the wrong package here
+# --- RCX-TV ProGuard Rules ---
+# IMPORTANT: the app package is com.rcx.tv. Using the wrong package here
 # previously let R8 strip the @Serializable navigation classes, crashing the release build at launch.
 
 # ── kotlinx.serialization ──────────────────────────────────────────────────────
@@ -14,23 +14,23 @@
 
 # Keep @Serializable classes in our package + their generated $$serializer classes.
 # The navigation keys (Main/Settings/Login/Player) are serialized by Navigation3 for state saving.
--keep,includedescriptorclasses class com.fenyx.jtv.**$$serializer { *; }
--keepclassmembers class com.fenyx.jtv.** {
+-keep,includedescriptorclasses class com.rcx.tv.**$$serializer { *; }
+-keepclassmembers class com.rcx.tv.** {
     *** Companion;
 }
--keepclasseswithmembers class com.fenyx.jtv.** {
+-keepclasseswithmembers class com.rcx.tv.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keep class com.fenyx.jtv.Main { *; }
--keep class com.fenyx.jtv.Settings { *; }
--keep class com.fenyx.jtv.Login { *; }
--keep class com.fenyx.jtv.Player { *; }
+-keep class com.rcx.tv.Main { *; }
+-keep class com.rcx.tv.Settings { *; }
+-keep class com.rcx.tv.Login { *; }
+-keep class com.rcx.tv.Player { *; }
 
 # Data classes used in manual JSON (org.json) parsing — keep names to be safe.
--keep class com.fenyx.jtv.data.Channel { *; }
--keep class com.fenyx.jtv.data.JioApiClient$AuthData { *; }
--keep class com.fenyx.jtv.data.JioApiClient$StreamData { *; }
--keep class com.fenyx.jtv.data.EpgProgram { *; }
+-keep class com.rcx.tv.data.Channel { *; }
+-keep class com.rcx.tv.data.JioApiClient$AuthData { *; }
+-keep class com.rcx.tv.data.JioApiClient$StreamData { *; }
+-keep class com.rcx.tv.data.EpgProgram { *; }
 
 # ── Libraries (Media3, Coil, DataStore, Navigation3) ──────────────────────────
 # No package-wide -keep rules: each of these ships its own consumer ProGuard rules inside the AAR

@@ -1,6 +1,6 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
-import com.fenyx.jtv.R
+import com.rcx.tv.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,14 +24,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
-import com.fenyx.jtv.data.CatchupRequest
-import com.fenyx.jtv.data.EpgProgram
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.JText
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.formatDay
-import com.fenyx.jtv.ui.components.formatTime
-import com.fenyx.jtv.ui.components.textStyle
+import com.rcx.tv.data.CatchupRequest
+import com.rcx.tv.data.EpgProgram
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.JText
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.formatDay
+import com.rcx.tv.ui.components.formatTime
+import com.rcx.tv.ui.components.textStyle
 
 // ───────────────────────── Catch-up (replay) in the player ─────────────────────────
 

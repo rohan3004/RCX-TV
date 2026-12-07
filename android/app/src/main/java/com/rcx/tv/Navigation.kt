@@ -1,4 +1,4 @@
-package com.fenyx.jtv
+package com.rcx.tv
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -39,15 +39,15 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import androidx.compose.ui.platform.LocalContext
-import com.fenyx.jtv.data.SettingsManager
-import com.fenyx.jtv.theme.FormFactor
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.login.LoginScreen
-import com.fenyx.jtv.ui.main.MainScreen
-import com.fenyx.jtv.ui.main.MainViewModel
-import com.fenyx.jtv.ui.main.PhoneTab
-import com.fenyx.jtv.ui.settings.SettingsScreen
-import com.fenyx.jtv.ui.player.TvPlayerScreen
+import com.rcx.tv.data.SettingsManager
+import com.rcx.tv.theme.FormFactor
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.login.LoginScreen
+import com.rcx.tv.ui.main.MainScreen
+import com.rcx.tv.ui.main.MainViewModel
+import com.rcx.tv.ui.main.PhoneTab
+import com.rcx.tv.ui.settings.SettingsScreen
+import com.rcx.tv.ui.player.TvPlayerScreen
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
@@ -60,10 +60,10 @@ private const val SETUP_LOADING = "__loading__"
 @Composable
 private fun LoadingScreen() {
     androidx.compose.foundation.layout.Box(
-        modifier = Modifier.fillMaxSize().background(com.fenyx.jtv.theme.Jtv.colors.bg),
+        modifier = Modifier.fillMaxSize().background(com.rcx.tv.theme.Jtv.colors.bg),
         contentAlignment = Alignment.Center
     ) {
-        androidx.compose.material3.CircularProgressIndicator(color = com.fenyx.jtv.theme.Jtv.colors.acc)
+        androidx.compose.material3.CircularProgressIndicator(color = com.rcx.tv.theme.Jtv.colors.acc)
     }
 }
 
@@ -80,14 +80,14 @@ private data class PlayerSession(
     /** Bumped on every open, so an already-running player retunes instead of being rebuilt. */
     val token: Int = 0,
     /** Catch-up: replay this programme (null = live). */
-    val catchup: com.fenyx.jtv.data.CatchupRequest? = null,
+    val catchup: com.rcx.tv.data.CatchupRequest? = null,
 )
 
 private val PlayerSessionSaver = Saver<MutableState<PlayerSession?>, Any>(
     save = { st ->
         val s = st.value
         if (s == null) arrayListOf<Any?>()
-        else arrayListOf<Any?>(s.channelIndex, s.group, s.mini, s.token, ArrayList(com.fenyx.jtv.ui.player.catchupToList(s.catchup)))
+        else arrayListOf<Any?>(s.channelIndex, s.group, s.mini, s.token, ArrayList(com.rcx.tv.ui.player.catchupToList(s.catchup)))
     },
     restore = { v ->
         val l = v as List<*>
@@ -95,7 +95,7 @@ private val PlayerSessionSaver = Saver<MutableState<PlayerSession?>, Any>(
             if (l.size < 4) null
             else PlayerSession(
                 l[0] as Int, l[1] as String?, l[2] as Boolean, l[3] as Int,
-                catchup = (l.getOrNull(4) as? List<*>)?.let { com.fenyx.jtv.ui.player.catchupFromList(it) },
+                catchup = (l.getOrNull(4) as? List<*>)?.let { com.rcx.tv.ui.player.catchupFromList(it) },
             )
         )
     },
@@ -121,11 +121,11 @@ private fun TopLevel(
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 // Room for the docked mini bar, read in layout only (no recomposition on toggle).
                 Box(Modifier.weight(1f).miniInsetPadding(inset)) { content(Modifier) }
-                com.fenyx.jtv.ui.main.PhoneBottomBar(tab, onTab)
+                com.rcx.tv.ui.main.PhoneBottomBar(tab, onTab)
             }
         }
         FormFactor.Tablet -> Row(Modifier.fillMaxSize().safeDrawingPadding()) {
-            com.fenyx.jtv.ui.main.TabletNavRail(tab, onTab)
+            com.rcx.tv.ui.main.TabletNavRail(tab, onTab)
             Box(Modifier.weight(1f)) { content(Modifier) }
         }
         FormFactor.Tv -> content(Modifier.safeDrawingPadding())
@@ -169,7 +169,7 @@ fun MainNavigation() {
     val isTv = Jtv.isTv
     val session = rememberSaveable(saver = PlayerSessionSaver) { mutableStateOf<PlayerSession?>(null) }
     val miniBarInset = remember {
-        derivedStateOf { if (session.value?.mini == true) com.fenyx.jtv.ui.player.MiniBarHeight else 0.dp }
+        derivedStateOf { if (session.value?.mini == true) com.rcx.tv.ui.player.MiniBarHeight else 0.dp }
     }
 
     /**
@@ -178,7 +178,7 @@ fun MainNavigation() {
      * group index `displayChannels` (see `playIndex`). TV pushes the Player screen; phone/tablet open (or retune) the player
      * host in its expanded state — the same running player is reused if one is already up (mini).
      */
-    fun openPlayer(index: Int, group: String?, catchup: com.fenyx.jtv.data.CatchupRequest? = null) {
+    fun openPlayer(index: Int, group: String?, catchup: com.rcx.tv.data.CatchupRequest? = null) {
         if (isTv) {
             // Guarantee only one Player ever lives on TV backStack
             while (backStack.any { it is Player }) {
@@ -194,7 +194,7 @@ fun MainNavigation() {
         if (catchup == null) {
             val list = if (group == MainViewModel.GROUP_FAVORITES || group == MainViewModel.GROUP_ALL_GLOBAL)
                 mainViewModel.getChannelsByGroup(group) else mainViewModel.displayChannels.value
-            list.getOrNull(index)?.let { ch -> scope.launch { com.fenyx.jtv.data.WatchNext.publish(context, ch) } }
+            list.getOrNull(index)?.let { ch -> scope.launch { com.rcx.tv.data.WatchNext.publish(context, ch) } }
         }
     }
 
@@ -231,7 +231,7 @@ fun MainNavigation() {
                         hasAutoPlayed.value = true
                         val inGroup = lastChannelId?.let { id ->
                             lastChannelGroup?.let {
-                                com.fenyx.jtv.ui.main.playIndex(id, it, mainViewModel.getChannelsByGroup(it), allChannels)
+                                com.rcx.tv.ui.main.playIndex(id, it, mainViewModel.getChannelsByGroup(it), allChannels)
                             }
                         }
                         val channelIndex = allChannels.indexOfFirst { it.id == lastChannelId }
@@ -256,7 +256,7 @@ fun MainNavigation() {
 
     // ── LAN sync: "Play on TV" from a paired phone opens the player on that channel. ──
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        com.fenyx.jtv.sync.LanSync.playRequests.collect { channelId ->
+        com.rcx.tv.sync.LanSync.playRequests.collect { channelId ->
             val index = mainViewModel.displayChannels.value.indexOfFirst { it.id == channelId }
             if (index >= 0) {
                 // TV: replace a player already on top instead of stacking a second one.
@@ -273,7 +273,7 @@ fun MainNavigation() {
         settingsManager.lastChannelIdFlow.drop(1).filterNotNull().collectLatest { id ->
             val ch = mainViewModel.allChannels.value.firstOrNull { it.id == id }
                 ?: mainViewModel.displayChannels.value.firstOrNull { it.id == id }
-            if (ch != null) com.fenyx.jtv.data.WatchNext.publish(context, ch)
+            if (ch != null) com.rcx.tv.data.WatchNext.publish(context, ch)
         }
     }
     // Opening that entry launches MainActivity with WatchNext.ACTION_PLAY (cold start: the activity's
@@ -282,8 +282,8 @@ fun MainNavigation() {
     androidx.compose.runtime.DisposableEffect(context) {
         val activity = context as? androidx.activity.ComponentActivity
         fun take(i: android.content.Intent?) {
-            if (i?.action != com.fenyx.jtv.data.WatchNext.ACTION_PLAY) return
-            deepLinkId.value = i.getStringExtra(com.fenyx.jtv.data.WatchNext.EXTRA_CHANNEL_ID)
+            if (i?.action != com.rcx.tv.data.WatchNext.ACTION_PLAY) return
+            deepLinkId.value = i.getStringExtra(com.rcx.tv.data.WatchNext.EXTRA_CHANNEL_ID)
             i.action = null // consumed: an activity re-creation must not replay it
         }
         take(activity?.intent)
@@ -314,7 +314,7 @@ fun MainNavigation() {
         else if (hadAuth.value) {
             session.value = null; hadAuth.value = false
             backStack.removeAll { it is Player } // TV: the old player must not come back on Back after signing in again
-            com.fenyx.jtv.data.WatchNext.clear(context)
+            com.rcx.tv.data.WatchNext.clear(context)
         }
     }
 
@@ -333,7 +333,7 @@ fun MainNavigation() {
         // the playlists are untouched either way).
         when (setupMode) {
             SETUP_LOADING -> LoadingScreen()
-            null -> com.fenyx.jtv.ui.setup.SetupScreen(
+            null -> com.rcx.tv.ui.setup.SetupScreen(
                 onChoosePhone = { scope.launch { settingsManager.setSetupMode("phone") } },
                 onChooseServer = { scope.launch { settingsManager.setSetupMode("server") } },
                 onChooseJtv = { scope.launch { settingsManager.setSetupMode("jtv") } },
@@ -343,10 +343,10 @@ fun MainNavigation() {
             // NOTE: no safeDrawingPadding here — the setup screen paints its own full-bleed background
             // and top-anchors its content, so the page must NOT get the IME inset (that's what pushed
             // the whole screen up when the keyboard opened).
-            "server" -> com.fenyx.jtv.ui.setup.ServerSetupScreen(
+            "server" -> com.rcx.tv.ui.setup.ServerSetupScreen(
                 onBack = { scope.launch { settingsManager.setSetupMode(null) } }
             )
-            "jtv" -> com.fenyx.jtv.ui.setup.ServerSetupScreen(
+            "jtv" -> com.rcx.tv.ui.setup.ServerSetupScreen(
                 jtvMode = true,
                 onBack = { scope.launch { settingsManager.setSetupMode(null) } }
             )
@@ -359,7 +359,7 @@ fun MainNavigation() {
         // Show blank loading screen while evaluating autoplay
         LoadingScreen()
     } else Box(Modifier.fillMaxSize()) {
-      androidx.compose.runtime.CompositionLocalProvider(LocalMiniBarInset provides miniBarInset, com.fenyx.jtv.ui.main.LocalSimpleMode provides (uiMode == SettingsManager.UI_SIMPLE || jioEnabled == false)) {
+      androidx.compose.runtime.CompositionLocalProvider(LocalMiniBarInset provides miniBarInset, com.rcx.tv.ui.main.LocalSimpleMode provides (uiMode == SettingsManager.UI_SIMPLE || jioEnabled == false)) {
         NavDisplay(
             backStack = backStack,
             onBack = pop,
@@ -391,7 +391,7 @@ fun MainNavigation() {
                 }
                 entry<Guide> {
                   TopLevel(PhoneTab.Guide, onTab) { m ->
-                    com.fenyx.jtv.ui.guide.GuideScreen(
+                    com.rcx.tv.ui.guide.GuideScreen(
                         viewModel = mainViewModel,
                         onPlay = { index, group -> openPlayer(index, group) },
                         onOpenSettings = { onTab(PhoneTab.Settings) },
@@ -403,7 +403,7 @@ fun MainNavigation() {
                 }
                 entry<Search> {
                   TopLevel(PhoneTab.Search, onTab) { m ->
-                    com.fenyx.jtv.ui.search.SearchScreen(
+                    com.rcx.tv.ui.search.SearchScreen(
                         viewModel = mainViewModel,
                         onTab = onTab,
                         onChannelClick = { index, group -> openPlayer(index, group) },
@@ -430,7 +430,7 @@ fun MainNavigation() {
                         ctl?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                         ctl?.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
                         onDispose {
-                            if (!com.fenyx.jtv.theme.DeviceKind.isTv(context)) {
+                            if (!com.rcx.tv.theme.DeviceKind.isTv(context)) {
                                 ctl?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
                             }
                         }
@@ -446,8 +446,8 @@ fun MainNavigation() {
                         // Remote buttons: Guide / Search replace the player (Back then goes to Live).
                         onRemoteScreen = { a ->
                             pop()
-                            if (a == com.fenyx.jtv.data.RemoteAction.Search) mainViewModel.requestVoiceSearch()
-                            backStack.add(if (a == com.fenyx.jtv.data.RemoteAction.Search) Search else Guide)
+                            if (a == com.rcx.tv.data.RemoteAction.Search) mainViewModel.requestVoiceSearch()
+                            backStack.add(if (a == com.rcx.tv.data.RemoteAction.Search) Search else Guide)
                         },
                         isActive = isTop,
                     )
@@ -460,8 +460,8 @@ fun MainNavigation() {
             mainViewModel = mainViewModel,
             onSettings = { onTab(PhoneTab.Settings) },
             onRemoteScreen = { a ->
-                if (a == com.fenyx.jtv.data.RemoteAction.Search) mainViewModel.requestVoiceSearch()
-                onTab(if (a == com.fenyx.jtv.data.RemoteAction.Search) PhoneTab.Search else PhoneTab.Guide)
+                if (a == com.rcx.tv.data.RemoteAction.Search) mainViewModel.requestVoiceSearch()
+                onTab(if (a == com.rcx.tv.data.RemoteAction.Search) PhoneTab.Search else PhoneTab.Guide)
             },
         )
     }
@@ -478,7 +478,7 @@ private fun BoxScope.PlayerHost(
     session: MutableState<PlayerSession?>,
     mainViewModel: MainViewModel,
     onSettings: () -> Unit,
-    onRemoteScreen: (com.fenyx.jtv.data.RemoteAction) -> Unit = {},
+    onRemoteScreen: (com.rcx.tv.data.RemoteAction) -> Unit = {},
 ) {
     val s = session.value ?: return
     val mini = s.mini
@@ -491,7 +491,7 @@ private fun BoxScope.PlayerHost(
         !mini -> Modifier
         phone -> Modifier.align(Alignment.BottomCenter)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-            .padding(bottom = com.fenyx.jtv.ui.main.PhoneBottomBarHeight)
+            .padding(bottom = com.rcx.tv.ui.main.PhoneBottomBarHeight)
         else -> Modifier.align(Alignment.BottomEnd)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(16.dp)
@@ -530,9 +530,9 @@ private fun PlayerForChannel(
     onMinimize: (() -> Unit)? = null,
     onExpand: () -> Unit = {},
     openToken: Int = 0,
-    catchup: com.fenyx.jtv.data.CatchupRequest? = null, // catch-up
+    catchup: com.rcx.tv.data.CatchupRequest? = null, // catch-up
     modifier: Modifier = Modifier,
-    onRemoteScreen: (com.fenyx.jtv.data.RemoteAction) -> Unit = {},
+    onRemoteScreen: (com.rcx.tv.data.RemoteAction) -> Unit = {},
     isActive: Boolean = true,
 ) {
     val groups by mainViewModel.groups.collectAsState()

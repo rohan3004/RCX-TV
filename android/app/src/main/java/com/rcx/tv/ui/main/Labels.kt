@@ -1,10 +1,10 @@
-package com.fenyx.jtv.ui.main
+package com.rcx.tv.ui.main
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
-import com.fenyx.jtv.R
+import com.rcx.tv.R
 
 /**
  * Display names for things that arrive from Jio in English: channel categories ("Entertainment") and
@@ -62,7 +62,7 @@ object Labels {
 /** A channel category name in the app language (Jio's own name when unknown). */
 @Composable
 @ReadOnlyComposable
-fun groupLabel(group: String): String = Labels.groupRes(group)?.let { stringResource(it) } ?: com.fenyx.jtv.data.CustomPlaylist.displayGroup(group)
+fun groupLabel(group: String): String = Labels.groupRes(group)?.let { stringResource(it) } ?: com.rcx.tv.data.CustomPlaylist.displayGroup(group)
 
 /** A channel language name in the app language (as given when unknown). */
 @Composable

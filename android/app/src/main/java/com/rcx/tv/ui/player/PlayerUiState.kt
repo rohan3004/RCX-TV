@@ -1,6 +1,6 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
-import com.fenyx.jtv.R
+import com.rcx.tv.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -10,7 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import com.fenyx.jtv.ui.main.MainViewModel
+import com.rcx.tv.ui.main.MainViewModel
 
 /** What is drawn over the video. Exactly one at a time keeps the key model (and Back) simple. */
 /**
@@ -104,7 +104,7 @@ internal fun groupLabel(group: String?): String = when (group) {
     null, MainViewModel.GROUP_ALL -> stringResource(R.string.player_group_all)
     MainViewModel.GROUP_FAVORITES -> stringResource(R.string.common_favourites)
     MainViewModel.GROUP_RECENT -> stringResource(R.string.player_group_recent)
-    else -> com.fenyx.jtv.ui.main.groupLabel(group)
+    else -> com.rcx.tv.ui.main.groupLabel(group)
 }
 
 internal val QUALITY_OPTIONS = listOf(

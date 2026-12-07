@@ -1,6 +1,6 @@
-package com.fenyx.jtv.ui.search
+package com.rcx.tv.ui.search
 
-import com.fenyx.jtv.R
+import com.rcx.tv.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,20 +37,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.theme.FormFactor
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.ChannelPlate
-import com.fenyx.jtv.ui.components.JText
-import com.fenyx.jtv.ui.components.JtvClickable
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.JtvClock
-import com.fenyx.jtv.ui.components.formatTime
-import com.fenyx.jtv.ui.components.KeyHint
-import com.fenyx.jtv.ui.components.numberStyle
-import com.fenyx.jtv.ui.components.rememberMinuteClock
-import com.fenyx.jtv.ui.components.textStyle
-import com.fenyx.jtv.ui.main.MainViewModel
+import com.rcx.tv.data.Channel
+import com.rcx.tv.theme.FormFactor
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.ChannelPlate
+import com.rcx.tv.ui.components.JText
+import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.JtvClock
+import com.rcx.tv.ui.components.formatTime
+import com.rcx.tv.ui.components.KeyHint
+import com.rcx.tv.ui.components.numberStyle
+import com.rcx.tv.ui.components.rememberMinuteClock
+import com.rcx.tv.ui.components.textStyle
+import com.rcx.tv.ui.main.MainViewModel
 
 /**
  * Simple, D-pad-friendly channel search over the (collapsed) channel list. Focus lands on the input
@@ -61,7 +61,7 @@ import com.fenyx.jtv.ui.main.MainViewModel
 fun SearchScreen(
     viewModel: MainViewModel,
     onChannelClick: (Int, String?) -> Unit,
-    onTab: ((com.fenyx.jtv.ui.main.PhoneTab) -> Unit)? = null,
+    onTab: ((com.rcx.tv.ui.main.PhoneTab) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val c = Jtv.colors
@@ -83,7 +83,7 @@ fun SearchScreen(
     val globalIndexMap = remember(allSorted) { allSorted.withIndex().associate { (i, c) -> c.id to i } }
 
     val context = androidx.compose.ui.platform.LocalContext.current
-    val settings = remember { com.fenyx.jtv.data.SettingsManager(context) }
+    val settings = remember { com.rcx.tv.data.SettingsManager(context) }
     val recentIds by settings.recentChannelsFlow.collectAsState(initial = emptyList())
     val favoriteOrder by viewModel.favoriteOrder.collectAsState()
 
@@ -180,13 +180,13 @@ fun SearchScreen(
     var menuChannel by remember { mutableStateOf<Channel?>(null) }
     menuChannel?.let { ch ->
         val actions = buildList {
-            add(com.fenyx.jtv.ui.main.ChannelAction(context.getString(R.string.home_watch)) { playChannel(ch) })
-            if (ch.isCatchup && onTab != null) add(com.fenyx.jtv.ui.main.ChannelAction(context.getString(R.string.home_action_replay_earlier), context.getString(R.string.home_action_replay_earlier_note)) {
+            add(com.rcx.tv.ui.main.ChannelAction(context.getString(R.string.home_watch)) { playChannel(ch) })
+            if (ch.isCatchup && onTab != null) add(com.rcx.tv.ui.main.ChannelAction(context.getString(R.string.home_action_replay_earlier), context.getString(R.string.home_action_replay_earlier_note)) {
                 viewModel.requestGuideFocus(ch.id)
-                onTab(com.fenyx.jtv.ui.main.PhoneTab.Guide)
+                onTab(com.rcx.tv.ui.main.PhoneTab.Guide)
             })
         }
-        com.fenyx.jtv.ui.main.ChannelActionsDialog(ch, actions) { menuChannel = null }
+        com.rcx.tv.ui.main.ChannelActionsDialog(ch, actions) { menuChannel = null }
     }
 
     Column(
@@ -210,7 +210,7 @@ fun SearchScreen(
         // ─── Title ───
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             JText(stringResource(R.string.search_title), if (isTv) 28.sp else 24.sp, modifier = Modifier.weight(1f), weight = FontWeight.Bold)
-            if (isTv && onTab != null) com.fenyx.jtv.ui.main.TvTabs(com.fenyx.jtv.ui.main.PhoneTab.Search, onTab, Modifier.padding(end = 20.dp, top = 2.dp))
+            if (isTv && onTab != null) com.rcx.tv.ui.main.TvTabs(com.rcx.tv.ui.main.PhoneTab.Search, onTab, Modifier.padding(end = 20.dp, top = 2.dp))
             if (isTv) JtvClock(now)
         }
         Spacer(Modifier.height(if (isTv) 12.dp else 8.dp))
@@ -437,7 +437,7 @@ private fun SearchRow(channel: Channel, compact: Boolean, modifier: Modifier, on
             ChannelPlate(channel.logoUrl, if (compact) 56.dp else 64.dp, if (compact) 32.dp else 36.dp)
             Column(Modifier.weight(1f)) {
                 JText(channel.name, 18.sp, color = if (focused) c.invTx else c.tx, weight = FontWeight.SemiBold)
-                JText(com.fenyx.jtv.ui.main.groupLabel(channel.group), 14.sp, color = if (focused) c.invTx.copy(alpha = 0.75f) else c.t2)
+                JText(com.rcx.tv.ui.main.groupLabel(channel.group), 14.sp, color = if (focused) c.invTx.copy(alpha = 0.75f) else c.t2)
             }
         }
     }

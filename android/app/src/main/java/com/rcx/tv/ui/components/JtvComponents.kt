@@ -1,6 +1,6 @@
-package com.fenyx.jtv.ui.components
+package com.rcx.tv.ui.components
 
-import com.fenyx.jtv.R
+import com.rcx.tv.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,10 +56,10 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.fenyx.jtv.data.EpgProgram
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.theme.JtvFonts
-import com.fenyx.jtv.theme.Surface
+import com.rcx.tv.data.EpgProgram
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.JtvFonts
+import com.rcx.tv.theme.Surface
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 /**
  * Small in-memory cache of resolved live stream URLs (`channelId -> StreamData`), filled in the

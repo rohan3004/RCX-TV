@@ -1,8 +1,8 @@
-package com.fenyx.jtv.sync
+package com.rcx.tv.sync
 
 import android.content.Context
-import com.fenyx.jtv.data.Playlist
-import com.fenyx.jtv.data.SettingsManager
+import com.rcx.tv.data.Playlist
+import com.rcx.tv.data.SettingsManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

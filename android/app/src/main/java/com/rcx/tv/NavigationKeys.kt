@@ -1,4 +1,4 @@
-package com.fenyx.jtv
+package com.rcx.tv
 
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
@@ -11,6 +11,6 @@ import kotlinx.serialization.Serializable
 @Serializable data class Player(
     val channelIndex: Int,
     val group: String? = null,
-    val catchup: com.fenyx.jtv.data.CatchupRequest? = null,
+    val catchup: com.rcx.tv.data.CatchupRequest? = null,
 ) : NavKey
 @Serializable data object Guide : NavKey

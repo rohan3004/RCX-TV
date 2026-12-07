@@ -1,4 +1,4 @@
-package com.fenyx.jtv.player
+package com.rcx.tv.player
 
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
@@ -44,7 +44,7 @@ class JioLoadErrorHandlingPolicy(
             val code = ex.responseCode
             // The request already carried the newest token and that token is past its exp: retrying
             // can't help, so fail now and let the app fetch a new URL (or show why there is none).
-            if (code == 403 && com.fenyx.jtv.data.JioApiClient.isStreamTokenExpired(ex.dataSpec.uri.toString())) {
+            if (code == 403 && com.rcx.tv.data.JioApiClient.isStreamTokenExpired(ex.dataSpec.uri.toString())) {
                 return C.TIME_UNSET
             }
             if (code == 403 || code == 404 || code == 410) {

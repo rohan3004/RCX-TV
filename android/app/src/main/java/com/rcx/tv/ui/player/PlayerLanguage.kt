@@ -1,7 +1,7 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
 import androidx.compose.runtime.Immutable
-import com.fenyx.jtv.data.ChannelLanguage
+import com.rcx.tv.data.ChannelLanguage
 import java.util.Locale
 
 /**

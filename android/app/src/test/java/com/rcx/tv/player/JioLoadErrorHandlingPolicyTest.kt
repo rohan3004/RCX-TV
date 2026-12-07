@@ -1,6 +1,6 @@
-package com.fenyx.jtv.player
+package com.rcx.tv.player
 
-import com.fenyx.jtv.player.JioLoadErrorHandlingPolicy.Companion.retryInsteadOfFallback
+import com.rcx.tv.player.JioLoadErrorHandlingPolicy.Companion.retryInsteadOfFallback
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

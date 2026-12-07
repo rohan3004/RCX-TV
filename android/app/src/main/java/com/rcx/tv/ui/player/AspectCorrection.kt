@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
 private fun normRatio(s: String?): String? = when (s?.trim()?.lowercase()?.replace(':', 'x')) {
     "4x3" -> "4x3"

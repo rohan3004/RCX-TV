@@ -1,4 +1,4 @@
-package com.fenyx.jtv.baselineprofile
+package com.rcx.tv.baselineprofile
 
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -29,7 +29,7 @@ class BaselineProfileGenerator {
 
     @Test
     fun generate() = rule.collect(
-        packageName = "com.fenyx.jtv",
+        packageName = "com.rcx.tv",
         includeInStartupProfile = true,
     ) {
         // Journey: from Home, cold-start the app and wait for the first frame.

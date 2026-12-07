@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 import okhttp3.ConnectionPool
 import okhttp3.Dns

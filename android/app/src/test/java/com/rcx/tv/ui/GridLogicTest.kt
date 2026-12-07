@@ -1,9 +1,9 @@
-package com.fenyx.jtv.ui
+package com.rcx.tv.ui
 
-import com.fenyx.jtv.ui.main.GridKey
-import com.fenyx.jtv.ui.main.gridColumns
-import com.fenyx.jtv.ui.main.gridMoveTarget
-import com.fenyx.jtv.ui.main.gridScrollTarget
+import com.rcx.tv.ui.main.GridKey
+import com.rcx.tv.ui.main.gridColumns
+import com.rcx.tv.ui.main.gridMoveTarget
+import com.rcx.tv.ui.main.gridScrollTarget
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

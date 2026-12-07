@@ -1,6 +1,6 @@
-package com.fenyx.jtv.ui.main
+package com.rcx.tv.ui.main
 
-import com.fenyx.jtv.data.Channel
+import com.rcx.tv.data.Channel
 
 /**
  * Index to hand to `openPlayer(index, group)` for channel [id]. Favourites / all-global are indexed

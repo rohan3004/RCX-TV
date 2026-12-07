@@ -1,4 +1,4 @@
-package com.fenyx.jtv.sync
+package com.rcx.tv.sync
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

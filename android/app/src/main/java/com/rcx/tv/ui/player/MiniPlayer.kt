@@ -1,6 +1,6 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
-import com.fenyx.jtv.R
+import com.rcx.tv.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -43,15 +43,15 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.theme.JtvColors
-import com.fenyx.jtv.theme.LocalJtvColors
-import com.fenyx.jtv.ui.components.JText
-import com.fenyx.jtv.ui.components.JtvClickable
-import com.fenyx.jtv.ui.components.JtvProgress
-import com.fenyx.jtv.ui.components.LocalNow
-import com.fenyx.jtv.ui.components.progress
-import com.fenyx.jtv.ui.components.rememberMinuteClock
+import com.rcx.tv.data.Channel
+import com.rcx.tv.theme.JtvColors
+import com.rcx.tv.theme.LocalJtvColors
+import com.rcx.tv.ui.components.JText
+import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.LocalNow
+import com.rcx.tv.ui.components.progress
+import com.rcx.tv.ui.components.rememberMinuteClock
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -160,7 +160,7 @@ internal fun MiniPlayerContent(
                         val title = shownNumber(channel).let { if (it > 0) "$it ${channel.name}" else channel.name }
                         JText(title, 14.sp, color = c.tx, weight = FontWeight.SemiBold)
                         val sub = error ?: cur?.let { if (isReplaying(it)) replayLine(it) else it.title }
-                            ?: channel.group.takeIf { it.isNotBlank() }?.let { com.fenyx.jtv.ui.main.groupLabel(it) } ?: com.fenyx.jtv.ui.main.languageLabel(channel.language)
+                            ?: channel.group.takeIf { it.isNotBlank() }?.let { com.rcx.tv.ui.main.groupLabel(it) } ?: com.rcx.tv.ui.main.languageLabel(channel.language)
                         if (sub.isNotBlank()) JText(sub, 13.sp, color = c.t2)
                     }
                 }

@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 import android.app.AlarmManager
 import android.app.PendingIntent

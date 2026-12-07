@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.settings
+package com.rcx.tv.ui.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -30,14 +30,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
-import com.fenyx.jtv.R
-import com.fenyx.jtv.theme.FormFactor
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.JText
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.KeyHint
-import com.fenyx.jtv.ui.components.textStyle
-import com.fenyx.jtv.ui.main.MainViewModel
+import com.rcx.tv.R
+import com.rcx.tv.theme.FormFactor
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.JText
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.KeyHint
+import com.rcx.tv.ui.components.textStyle
+import com.rcx.tv.ui.main.MainViewModel
 
 /**
  * Settings → Channels → Channel Languages: select which languages to show or hide in the app.

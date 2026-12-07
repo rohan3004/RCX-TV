@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.settings
+package com.rcx.tv.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,11 +24,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
-import com.fenyx.jtv.R
-import com.fenyx.jtv.theme.DeviceKind
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.textStyle
+import com.rcx.tv.R
+import com.rcx.tv.theme.DeviceKind
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.textStyle
 
 /**
  * First start on a device that isn't certainly Android TV (#6): "What are you watching on?" with

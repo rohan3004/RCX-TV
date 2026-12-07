@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 import android.content.Context
 import android.net.ConnectivityManager
@@ -7,8 +7,8 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
-import com.fenyx.jtv.sync.LanAddress
-import com.fenyx.jtv.sync.LanSync
+import com.rcx.tv.sync.LanAddress
+import com.rcx.tv.sync.LanSync
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope

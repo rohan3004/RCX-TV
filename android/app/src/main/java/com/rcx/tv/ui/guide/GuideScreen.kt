@@ -1,6 +1,6 @@
-package com.fenyx.jtv.ui.guide
+package com.rcx.tv.ui.guide
 
-import com.fenyx.jtv.R
+import com.rcx.tv.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -33,7 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import com.fenyx.jtv.ui.player.shownNumber
+import com.rcx.tv.ui.player.shownNumber
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -75,27 +75,27 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Text
-import com.fenyx.jtv.data.Catchup
-import com.fenyx.jtv.data.CatchupRequest
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.data.EpgProgram
-import com.fenyx.jtv.data.SettingsManager
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.theme.FormFactor
-import com.fenyx.jtv.ui.components.closeOnOutsideTap
-import com.fenyx.jtv.ui.components.keepTapsInside
-import com.fenyx.jtv.ui.components.ChannelPlate
-import com.fenyx.jtv.ui.components.JText
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.JtvClickable
-import com.fenyx.jtv.ui.components.JtvClock
-import com.fenyx.jtv.ui.components.KeyHint
-import com.fenyx.jtv.ui.components.formatDay
-import com.fenyx.jtv.ui.components.formatTime
-import com.fenyx.jtv.ui.components.numberStyle
-import com.fenyx.jtv.ui.components.rememberMinuteClock
-import com.fenyx.jtv.ui.components.textStyle
-import com.fenyx.jtv.ui.main.MainViewModel
+import com.rcx.tv.data.Catchup
+import com.rcx.tv.data.CatchupRequest
+import com.rcx.tv.data.Channel
+import com.rcx.tv.data.EpgProgram
+import com.rcx.tv.data.SettingsManager
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.FormFactor
+import com.rcx.tv.ui.components.closeOnOutsideTap
+import com.rcx.tv.ui.components.keepTapsInside
+import com.rcx.tv.ui.components.ChannelPlate
+import com.rcx.tv.ui.components.JText
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.JtvClock
+import com.rcx.tv.ui.components.KeyHint
+import com.rcx.tv.ui.components.formatDay
+import com.rcx.tv.ui.components.formatTime
+import com.rcx.tv.ui.components.numberStyle
+import com.rcx.tv.ui.components.rememberMinuteClock
+import com.rcx.tv.ui.components.textStyle
+import com.rcx.tv.ui.main.MainViewModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -124,7 +124,7 @@ private const val MAX_AHEAD = 7 * DAY
  * keep the same point in time, like every broadcaster guide. Touch/mouse: drag the timeline sideways,
  * tap a programme for its details, tap a channel to watch it.
  *
- * @param onPlay called with the channel's index (see [com.fenyx.jtv.ui.main.playIndex]) and the category
+ * @param onPlay called with the channel's index (see [com.rcx.tv.ui.main.playIndex]) and the category
  *   (null for all channels) so the player zaps inside the same list.
  */
 @Composable
@@ -133,7 +133,7 @@ fun GuideScreen(
     onPlay: (displayIndex: Int, group: String?) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    onTab: ((com.fenyx.jtv.ui.main.PhoneTab) -> Unit)? = null,
+    onTab: ((com.rcx.tv.ui.main.PhoneTab) -> Unit)? = null,
     /** Replay a past (or the airing) programme from its start: Jio catch-up. */
     onReplay: (displayIndex: Int, group: String?, request: CatchupRequest) -> Unit = { _, _, _ -> },
 ) {
@@ -164,7 +164,7 @@ fun GuideScreen(
             add(GROUP_REPLAY)
             if (favoriteOrder.isNotEmpty()) add(MainViewModel.GROUP_FAVORITES)
             // The guide is Jio's: own-playlist categories have nothing to show here.
-            addAll(groups.filterNot { com.fenyx.jtv.data.CustomPlaylist.isPlaylistGroup(it) })
+            addAll(groups.filterNot { com.rcx.tv.data.CustomPlaylist.isPlaylistGroup(it) })
         }.let { catPrefs.arrange(it, MainViewModel.GROUP_ALL) }
     }
     LaunchedEffect(categories) { if (category !in categories) category = MainViewModel.GROUP_ALL }
@@ -173,7 +173,7 @@ fun GuideScreen(
         else viewModel.getChannelsByGroup(category).filter { it.source.isEmpty() }.distinctBy { it.id }
     }
     val playGroup = category.takeIf { it != MainViewModel.GROUP_ALL && it != GROUP_REPLAY }
-    val indexOf = { id: String -> com.fenyx.jtv.ui.main.playIndex(id, playGroup, channels, allChannels) }
+    val indexOf = { id: String -> com.rcx.tv.ui.main.playIndex(id, playGroup, channels, allChannels) }
     val maxBack = remember(channels) { if (channels.any { it.isCatchup }) Catchup.WINDOW_MS else MAX_BACK }
     // "Replay earlier shows" from a channel's options: open on that channel (see below).
     val focusChannelId by viewModel.guideFocusChannel.collectAsState()
@@ -196,9 +196,9 @@ fun GuideScreen(
 
     // In Favourites the numbers are positions 1, 2, 3, as on Home and in the player (issue #7).
     val favNumbers = remember(category, channels) {
-        if (category == MainViewModel.GROUP_FAVORITES) com.fenyx.jtv.ui.player.positions(channels) else emptyMap()
+        if (category == MainViewModel.GROUP_FAVORITES) com.rcx.tv.ui.player.positions(channels) else emptyMap()
     }
-    CompositionLocalProvider(com.fenyx.jtv.ui.player.LocalFavNumbers provides favNumbers) {
+    CompositionLocalProvider(com.rcx.tv.ui.player.LocalFavNumbers provides favNumbers) {
     Column(
         modifier
             .fillMaxSize()
@@ -214,9 +214,9 @@ fun GuideScreen(
                     if (isTv) 16.sp else 14.sp, color = c.t2,
                 )
             }
-            if (isTv && onTab != null) com.fenyx.jtv.ui.main.TvTabs(com.fenyx.jtv.ui.main.PhoneTab.Guide, onTab, Modifier.padding(end = 20.dp, top = 2.dp))
+            if (isTv && onTab != null) com.rcx.tv.ui.main.TvTabs(com.rcx.tv.ui.main.PhoneTab.Guide, onTab, Modifier.padding(end = 20.dp, top = 2.dp))
             // Phones show the time in the status bar.
-            if (Jtv.form != com.fenyx.jtv.theme.FormFactor.Phone) JtvClock(now, size = if (isTv) 22.sp else 20.sp)
+            if (Jtv.form != com.rcx.tv.theme.FormFactor.Phone) JtvClock(now, size = if (isTv) 22.sp else 20.sp)
         }
 
         if (epgMode == null) return@Column // setting still loading; draw nothing rather than flash
@@ -309,7 +309,7 @@ fun GuideScreen(
             Column(Modifier.fillMaxSize()) {
                 // ── Focused programme line ── TV/tablet only. On touch the grid is the UI: drag the
                 // timeline to move in time, tap a show for its details (owner: no extra header/buttons).
-                if (Jtv.form != com.fenyx.jtv.theme.FormFactor.Phone) {
+                if (Jtv.form != com.rcx.tv.theme.FormFactor.Phone) {
                     FocusLine(
                         channel = focusedChannel,
                         prog = focusedProg,
@@ -541,7 +541,7 @@ fun GuideScreen(
             },
             // On now: from its start up to a minute ago (Jio has no recording of the future yet).
             onWatchFromStart = req.prog?.let { p ->
-                val t = com.fenyx.jtv.data.JioClock.nowMs()
+                val t = com.rcx.tv.data.JioClock.nowMs()
                 if (t < p.stopMs) Catchup.startOver(ch, p, t) else Catchup.request(ch, p, now)
             }?.let { cu ->
                 {
@@ -593,7 +593,7 @@ private const val GROUP_REPLAY = "__REPLAY__"
 @Composable
 private fun categoryLabel(group: String): String = when (group) {
     GROUP_REPLAY -> stringResource(R.string.guide_cat_replay)
-    else -> com.fenyx.jtv.ui.main.groupLabel(group)
+    else -> com.rcx.tv.ui.main.groupLabel(group)
 }
 
 // ───────────────────────── Pieces ─────────────────────────
@@ -611,7 +611,7 @@ private fun GuideOff(onTurnOn: () -> Unit, onOpenSettings: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(24.dp))
-            if (Jtv.form == com.fenyx.jtv.theme.FormFactor.Phone) {
+            if (Jtv.form == com.rcx.tv.theme.FormFactor.Phone) {
                 // Narrow screen: stack full-width so neither label is cut off.
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     JtvButton(stringResource(R.string.guide_turn_on), onTurnOn, Modifier.fillMaxWidth().focusRequester(first), primary = true, fontSize = 18.sp)
@@ -824,7 +824,7 @@ private fun GuideRow(
                     modifier = Modifier.weight(1f, fill = false))
                 // Channels Jio lets you replay carry the replay mark, so it's clear where catch-up exists.
                 if (channel.isCatchup) androidx.tv.material3.Icon(
-                    com.fenyx.jtv.ui.player.PlayerIcons.Replay, contentDescription = stringResource(R.string.guide_replay_available),
+                    com.rcx.tv.ui.player.PlayerIcons.Replay, contentDescription = stringResource(R.string.guide_replay_available),
                     tint = c.acc, modifier = Modifier.padding(start = 4.dp).size(14.dp),
                 )
             }
@@ -924,7 +924,7 @@ private fun Cell(
                     val tc = if (focused) c.invTx.copy(alpha = 0.75f) else c.t2
                     if (replay) Row(verticalAlignment = Alignment.CenterVertically) {
                         androidx.tv.material3.Icon(
-                            com.fenyx.jtv.ui.player.PlayerIcons.Replay, contentDescription = stringResource(R.string.guide_can_be_replayed),
+                            com.rcx.tv.ui.player.PlayerIcons.Replay, contentDescription = stringResource(R.string.guide_can_be_replayed),
                             tint = if (focused) c.invTx else c.acc,
                             modifier = Modifier.padding(end = 4.dp).size(16.dp),
                         )

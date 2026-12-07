@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 import android.content.ContentValues
 import android.content.Context
@@ -68,7 +68,7 @@ object FavoritesBackup {
                 val settings = SettingsManager(context)
                 val ids = settings.favoriteOrderFlow.first()
                 val names = ids.associateWith { nameOf(it) ?: "" }.filterValues { it.isNotEmpty() }
-                val json = toJson(ids, names, settings.exportSettings(), com.fenyx.jtv.i18n.AppLocale.current(context)).toByteArray()
+                val json = toJson(ids, names, settings.exportSettings(), com.rcx.tv.i18n.AppLocale.current(context)).toByteArray()
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     val resolver = context.contentResolver
                     // Replace our previous backup (only our own entries are visible/deletable here).
@@ -129,7 +129,7 @@ object FavoritesBackup {
         val merged = merge(backup.favourites, current)
         settings.setFavoriteOrder(merged)
         val n = backup.settings?.let { settings.importSettings(it) } ?: 0
-        if (activity != null) backup.appLanguage?.let { com.fenyx.jtv.i18n.AppLocale.set(activity, it) }
+        if (activity != null) backup.appLanguage?.let { com.rcx.tv.i18n.AppLocale.set(activity, it) }
         return Restored(merged.size - current.size, n)
     }
 

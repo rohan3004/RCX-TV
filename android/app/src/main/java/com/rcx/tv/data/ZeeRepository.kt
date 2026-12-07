@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 import android.content.Context
 import android.util.Log
@@ -12,7 +12,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
-import com.fenyx.jtv.data.JioApiClient.StreamData
+import com.rcx.tv.data.JioApiClient.StreamData
 
 data class ZeeChannel(
     val id: String,

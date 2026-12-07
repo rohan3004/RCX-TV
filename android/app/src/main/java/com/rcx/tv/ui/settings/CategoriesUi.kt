@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.settings
+package com.rcx.tv.ui.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -28,15 +28,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
-import com.fenyx.jtv.R
-import com.fenyx.jtv.data.SettingsManager
-import com.fenyx.jtv.theme.FormFactor
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.JText
-import com.fenyx.jtv.ui.components.KeyHint
-import com.fenyx.jtv.ui.components.textStyle
-import com.fenyx.jtv.ui.main.Labels
-import com.fenyx.jtv.ui.main.MainViewModel
+import com.rcx.tv.R
+import com.rcx.tv.data.SettingsManager
+import com.rcx.tv.theme.FormFactor
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.JText
+import com.rcx.tv.ui.components.KeyHint
+import com.rcx.tv.ui.components.textStyle
+import com.rcx.tv.ui.main.Labels
+import com.rcx.tv.ui.main.MainViewModel
 import kotlinx.coroutines.launch
 
 /**
@@ -50,7 +50,7 @@ internal fun CategoriesScreen(modifier: Modifier, groups: List<String>, onClose:
     val scope = rememberCoroutineScope()
     val c = Jtv.colors
     val isTv = Jtv.isTv
-    val prefs by settings.categoryPrefsFlow.collectAsState(initial = com.fenyx.jtv.data.CategoryPrefs())
+    val prefs by settings.categoryPrefsFlow.collectAsState(initial = com.rcx.tv.data.CategoryPrefs())
     val all = remember(groups) { listOf(MainViewModel.GROUP_FAVORITES, MainViewModel.GROUP_RECENT, MainViewModel.GROUP_ALL) + groups }
     val rows = prefs.reorderAll(all)
     var picked by remember { mutableStateOf<String?>(null) }
@@ -68,11 +68,11 @@ internal fun CategoriesScreen(modifier: Modifier, groups: List<String>, onClose:
         MainViewModel.GROUP_RECENT -> ctx.getString(R.string.home_cat_recent)
         MainViewModel.GROUP_ALL -> ctx.getString(R.string.home_cat_all_channels)
         // A playlist's category says which playlist it is from ("Sports · My IPTV").
-        else -> Labels.groupRes(key)?.let(ctx::getString) ?: com.fenyx.jtv.data.CustomPlaylist.playlistOfGroup(key)
-            ?.let { id -> com.fenyx.jtv.data.CustomPlaylist.displayGroup(key) + (playlists.firstOrNull { it.id == id }?.let { " · " + it.name } ?: "") }
+        else -> Labels.groupRes(key)?.let(ctx::getString) ?: com.rcx.tv.data.CustomPlaylist.playlistOfGroup(key)
+            ?.let { id -> com.rcx.tv.data.CustomPlaylist.displayGroup(key) + (playlists.firstOrNull { it.id == id }?.let { " · " + it.name } ?: "") }
             ?: key
     }
-    fun save(p: com.fenyx.jtv.data.CategoryPrefs) = scope.launch { settings.setCategoryPrefs(p) }
+    fun save(p: com.rcx.tv.data.CategoryPrefs) = scope.launch { settings.setCategoryPrefs(p) }
 
     val gutter = when (Jtv.form) { FormFactor.Tv -> 48.dp; FormFactor.Tablet -> 32.dp; else -> 16.dp }
     Column(modifier.fillMaxSize().background(c.bg).padding(horizontal = gutter, vertical = if (isTv) 27.dp else 8.dp)) {

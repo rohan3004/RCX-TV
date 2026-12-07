@@ -1,8 +1,8 @@
-package com.fenyx.jtv.ui.settings
+package com.rcx.tv.ui.settings
 
-import com.fenyx.jtv.i18n.text
-import com.fenyx.jtv.i18n.UiText
-import com.fenyx.jtv.R
+import com.rcx.tv.i18n.text
+import com.rcx.tv.i18n.UiText
+import com.rcx.tv.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,13 +44,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
-import com.fenyx.jtv.sync.LanSync
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.JtvClickable
-import com.fenyx.jtv.ui.components.formatTime
-import com.fenyx.jtv.ui.components.numberStyle
-import com.fenyx.jtv.ui.components.textStyle
+import com.rcx.tv.sync.LanSync
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.formatTime
+import com.rcx.tv.ui.components.numberStyle
+import com.rcx.tv.ui.components.textStyle
 import kotlinx.coroutines.launch
 
 /*

@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.setup
+package com.rcx.tv.ui.setup
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -21,12 +21,12 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import androidx.compose.ui.res.stringResource
-import com.fenyx.jtv.R
-import com.fenyx.jtv.theme.FormFactor
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.JtvClickable
-import com.fenyx.jtv.ui.components.KeyHint
-import com.fenyx.jtv.ui.components.textStyle
+import com.rcx.tv.R
+import com.rcx.tv.theme.FormFactor
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.KeyHint
+import com.rcx.tv.ui.components.textStyle
 
 /**
  * First-boot setup chooser. Presents the ways to sign in as large, focusable, labelled cards:
@@ -88,7 +88,7 @@ fun SetupScreen(
             }
             if (onSkip != null) {
                 Spacer(Modifier.height(if (isPhone) 20.dp else 28.dp))
-                com.fenyx.jtv.ui.components.JtvButton(stringResource(R.string.setup_skip_playlists), onSkip, fontSize = 18.sp)
+                com.rcx.tv.ui.components.JtvButton(stringResource(R.string.setup_skip_playlists), onSkip, fontSize = 18.sp)
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.setup_skip_playlists_desc), style = textStyle(15.sp), color = c.t3)
             }

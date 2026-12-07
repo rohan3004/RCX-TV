@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.setup
+package com.rcx.tv.ui.setup
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -26,18 +26,18 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.tv.material3.Text
 import androidx.compose.ui.res.stringResource
-import com.fenyx.jtv.R
-import com.fenyx.jtv.i18n.UiText
-import com.fenyx.jtv.i18n.text
-import com.fenyx.jtv.data.userText
-import com.fenyx.jtv.theme.FormFactor
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.textStyle
-import com.fenyx.jtv.data.ServerClient
-import com.fenyx.jtv.data.SettingsManager
-import com.fenyx.jtv.data.ServerDiscovery
-import com.fenyx.jtv.ui.components.JtvClickable
+import com.rcx.tv.R
+import com.rcx.tv.i18n.UiText
+import com.rcx.tv.i18n.text
+import com.rcx.tv.data.userText
+import com.rcx.tv.theme.FormFactor
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.textStyle
+import com.rcx.tv.data.ServerClient
+import com.rcx.tv.data.SettingsManager
+import com.rcx.tv.data.ServerDiscovery
+import com.rcx.tv.ui.components.JtvClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.rememberScrollState

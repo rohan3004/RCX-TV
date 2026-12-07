@@ -1,4 +1,4 @@
-package com.fenyx.jtv.crash
+package com.rcx.tv.crash
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,7 +47,7 @@ class RedactTest {
     fun stackTraces_surviveUntouched() {
         val trace = """
             java.lang.IllegalStateException: boom
-            	at com.fenyx.jtv.ui.player.TvPlayerScreenKt.foo(TvPlayerScreen.kt:123)
+            	at com.rcx.tv.ui.player.TvPlayerScreenKt.foo(TvPlayerScreen.kt:123)
             	at android.os.Handler.dispatchMessage(Handler.java:106)
             Caused by: java.io.IOException: responseCode=403 at 1790000000123
         """.trimIndent()

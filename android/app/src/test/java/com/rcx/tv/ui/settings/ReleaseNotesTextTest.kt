@@ -1,4 +1,4 @@
-package com.fenyx.jtv.ui.settings
+package com.rcx.tv.ui.settings
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

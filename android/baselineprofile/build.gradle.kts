@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.fenyx.jtv.baselineprofile"
+    namespace = "com.rcx.tv.baselineprofile"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     compileOptions {

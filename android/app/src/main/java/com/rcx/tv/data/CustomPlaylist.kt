@@ -1,8 +1,8 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 import android.content.Context
 import android.util.Log
-import com.fenyx.jtv.data.JioApiClient.StreamData
+import com.rcx.tv.data.JioApiClient.StreamData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

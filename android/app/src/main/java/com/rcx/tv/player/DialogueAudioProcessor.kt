@@ -1,4 +1,4 @@
-package com.fenyx.jtv.player
+package com.rcx.tv.player
 
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor

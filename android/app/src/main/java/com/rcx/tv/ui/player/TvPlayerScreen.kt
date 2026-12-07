@@ -1,7 +1,7 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
-import com.fenyx.jtv.data.shownNo
-import com.fenyx.jtv.R
+import com.rcx.tv.data.shownNo
+import com.rcx.tv.R
 import androidx.compose.ui.res.stringResource
 import android.annotation.SuppressLint
 import androidx.activity.ComponentActivity
@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
-import com.fenyx.jtv.theme.JtvDark
+import com.rcx.tv.theme.JtvDark
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -61,13 +61,13 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.data.SettingsManager
-import com.fenyx.jtv.theme.FormFactor
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.theme.JtvDarkOnly
-import com.fenyx.jtv.theme.LocalJtvColors
-import com.fenyx.jtv.ui.main.MainViewModel
+import com.rcx.tv.data.Channel
+import com.rcx.tv.data.SettingsManager
+import com.rcx.tv.theme.FormFactor
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.JtvDarkOnly
+import com.rcx.tv.theme.LocalJtvColors
+import com.rcx.tv.ui.main.MainViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -95,7 +95,7 @@ fun TvPlayerScreen(
     groups: List<String>,
     onBack: () -> Unit,
     onSettings: () -> Unit = {},
-    variantsFor: (String) -> List<com.fenyx.jtv.data.ChannelLanguage.Variant> = { emptyList() },
+    variantsFor: (String) -> List<com.rcx.tv.data.ChannelLanguage.Variant> = { emptyList() },
     initialGroup: String? = null,
     modifier: Modifier = Modifier,
     /** Phone/tablet: drawn as the in-app mini player (bar / card). Overlays, keys and focus are off. */
@@ -111,9 +111,9 @@ fun TvPlayerScreen(
      */
     openToken: Int = 0,
     /** Catch-up: replay this programme of the launch channel instead of playing it live (null = live). */
-    catchup: com.fenyx.jtv.data.CatchupRequest? = null,
+    catchup: com.rcx.tv.data.CatchupRequest? = null,
     /** Remote buttons: open the programme guide or search (the host navigates). */
-    onRemoteScreen: (com.fenyx.jtv.data.RemoteAction) -> Unit = {},
+    onRemoteScreen: (com.rcx.tv.data.RemoteAction) -> Unit = {},
     /** TV: true when this player is on top of backStack, false when obscured (Settings/Guide opened). */
     isActive: Boolean = true,
 ) {
@@ -170,7 +170,7 @@ fun TvPlayerScreen(
     val activeReplay = replay?.takeIf { it.channelId == currentChannel?.id }
     val replayRef = rememberUpdatedState(activeReplay)
     // Last replay loaded and where it was, so a re-fetch (expired token, error) resumes in place.
-    val replayResume = remember { object { var req: com.fenyx.jtv.data.CatchupRequest? = null } }
+    val replayResume = remember { object { var req: com.rcx.tv.data.CatchupRequest? = null } }
     // ── end catch-up state ──
 
     // True when the user paused (quick menu "Pause" or the Play/Pause key).
@@ -309,7 +309,7 @@ fun TvPlayerScreen(
     val audioNormalize by settingsManager.audioNormalizeFlow.collectAsState(initial = false)
     // LoudnessEnhancer handles makeup loudness; the dialogue processor does center-channel voice
     // isolation. Keyed on player build settings so rebuilt players get their own processor instance.
-    val audioEnhancer = remember { com.fenyx.jtv.player.AudioEnhancer() }
+    val audioEnhancer = remember { com.rcx.tv.player.AudioEnhancer() }
     val tunnelingOn = tunnelingPref
     val hardwareOnly = hardwareOnlyPref
     val bufferSec = bufferSecPref
@@ -318,14 +318,14 @@ fun TvPlayerScreen(
         return
     }
     val dialogueProcessor = remember(hardwareOnlyPref, tunnelingPref, bufferSecPref) {
-        com.fenyx.jtv.player.DialogueAudioProcessor()
+        com.rcx.tv.player.DialogueAudioProcessor()
     }
 
     // ExoPlayer is built using our custom factory to ensure Android TV optimizations. Keyed on the
     // settings that can only be applied at construction so changing any of them rebuilds the player;
     // the DisposableEffect below releases the previous instance when that happens.
     val exoPlayer = remember(hardwareOnlyPref, tunnelingPref, bufferSecPref) {
-        com.fenyx.jtv.player.JioExoPlayerFactory.create(
+        com.rcx.tv.player.JioExoPlayerFactory.create(
             context,
             language,
             tunneling = tunnelingOn,
@@ -367,7 +367,7 @@ fun TvPlayerScreen(
     // http<->https) are followed by the client; timeouts are set there (connect 8 s, read 15 s).
     // The Widevine license request is not routed here: it keeps Media3's default DRM HTTP stack.
     val httpDataSourceFactory = remember {
-        OkHttpDataSource.Factory(com.fenyx.jtv.data.Net.client)
+        OkHttpDataSource.Factory(com.rcx.tv.data.Net.client)
     }
     // Applies the latest Akamai token to EVERY request (manifest + segments) two ways, because Jio
     // authorizes segments via BOTH the URL query token AND a `Cookie: __hdnea__=...` header:
@@ -402,7 +402,7 @@ fun TvPlayerScreen(
             .setDataSourceFactory(resolvingDataSourceFactory)
             // Retry transient/expiry errors (incl. 403/404 from an expired token) instead of failing
             // fatally and reloading. Works with the token rewrite above so the retry uses a fresh token.
-            .setLoadErrorHandlingPolicy(com.fenyx.jtv.player.JioLoadErrorHandlingPolicy())
+            .setLoadErrorHandlingPolicy(com.rcx.tv.player.JioLoadErrorHandlingPolicy())
     }
 
     LaunchedEffect(exoPlayer, language, quality) {
@@ -612,7 +612,7 @@ fun TvPlayerScreen(
 
             // Own-playlist channels need no Jio sign-in (their streams never go to Jio).
             val authData = settingsManager.authDataFlow.first()
-                ?: if (com.fenyx.jtv.data.CustomPlaylist.isCustom(ch.channelNumber)) com.fenyx.jtv.data.JioApiClient.AuthData("", "", "", "", "", "") else null
+                ?: if (com.rcx.tv.data.CustomPlaylist.isCustom(ch.channelNumber)) com.rcx.tv.data.JioApiClient.AuthData("", "", "", "", "", "") else null
 
             if (authData == null) {
                 android.util.Log.e("TvPlayer", "Missing auth data")
@@ -627,16 +627,16 @@ fun TvPlayerScreen(
             
             val result = if (cu != null) {
                 // The channel the guide entry belongs to (not a language sibling): its srno is for it.
-                com.fenyx.jtv.data.JioApiClient.getStreamUrl(context, cu.channelNumber.toString(), authData, catchup = cu.toParams())
+                com.rcx.tv.data.JioApiClient.getStreamUrl(context, cu.channelNumber.toString(), authData, catchup = cu.toParams())
             } else {
                 ownStream.only = retryCount.intValue > 0
-                val own = com.fenyx.jtv.data.JioApiClient.getStreamUrl(context, chNumber, authData, thirdParty = !ownStream.only)
+                val own = com.rcx.tv.data.JioApiClient.getStreamUrl(context, chNumber, authData, thirdParty = !ownStream.only)
                 // Jio refuses it (not in the plan, e.g. Zee TV): back to the third-party stream, not an error.
                 // Also when the 15-minute memory sent it to Jio: forget it, so the fallback really asks the third party.
-                if (own.isFailure && com.fenyx.jtv.data.ZeeRepository.isZeeChannel(chNumber) &&
-                    (ownStream.only || com.fenyx.jtv.data.JioApiClient.forgetOwnStream(chNumber))) {
+                if (own.isFailure && com.rcx.tv.data.ZeeRepository.isZeeChannel(chNumber) &&
+                    (ownStream.only || com.rcx.tv.data.JioApiClient.forgetOwnStream(chNumber))) {
                     ownStream.only = false
-                    com.fenyx.jtv.data.JioApiClient.getStreamUrl(context, chNumber, authData)
+                    com.rcx.tv.data.JioApiClient.getStreamUrl(context, chNumber, authData)
                 } else own
             }
 
@@ -646,7 +646,7 @@ fun TvPlayerScreen(
                 zapT.url = android.os.SystemClock.elapsedRealtime(); zapT.via = streamData.via
 
                 // Seed the token holder so the ResolvingDataSource and refresh loop have the current token.
-                tokenHolder.set(com.fenyx.jtv.data.JioApiClient.extractHdneaToken(finalUrl))
+                tokenHolder.set(com.rcx.tv.data.JioApiClient.extractHdneaToken(finalUrl))
                 streamBase.set(finalUrl.substringBefore('?'))
                 vodItem = cu == null && isScheduleFileUrl(finalUrl)
                 replayEnded = false
@@ -706,7 +706,7 @@ fun TvPlayerScreen(
                     DefaultMediaSourceFactory(context)
                         .setDataSourceFactory(resolvingDataSourceFactory)
                         .setDrmSessionManagerProvider { drmSessionManager }
-                        .setLoadErrorHandlingPolicy(com.fenyx.jtv.player.JioLoadErrorHandlingPolicy())
+                        .setLoadErrorHandlingPolicy(com.rcx.tv.player.JioLoadErrorHandlingPolicy())
                         .createMediaSource(mediaItemBuilder.build())
                 } else {
                     mediaSourceFactory.createMediaSource(mediaItemBuilder.build())
@@ -736,28 +736,28 @@ fun TvPlayerScreen(
                 withContext(kotlinx.coroutines.Dispatchers.Main) { exoPlayer.clearMediaItems() }
                 // Jio refusing the channel, or its stream being gone from the CDN, won't fix itself in
                 // the next few seconds — say so at once instead of retrying 5x and then blaming the login.
-                if (cu != null && fetchEx !is com.fenyx.jtv.data.JioApiClient.SessionExpiredException &&
-                    (fetchEx is com.fenyx.jtv.data.JioApiClient.ChannelBlockedException || retryCount.intValue >= 2)) {
+                if (cu != null && fetchEx !is com.rcx.tv.data.JioApiClient.SessionExpiredException &&
+                    (fetchEx is com.rcx.tv.data.JioApiClient.ChannelBlockedException || retryCount.intValue >= 2)) {
                     // Catch-up: Jio won't hand out this show (any more). Say so; live is one press away.
                     isBuffering = false
                     playbackError = PlayerError(R.string.player_err_no_replay, ErrorAction.GoLive, ErrorAction.Retry)
-                } else if (fetchEx is com.fenyx.jtv.data.JioApiClient.SessionExpiredException) {
+                } else if (fetchEx is com.rcx.tv.data.JioApiClient.SessionExpiredException) {
                     isBuffering = false
                     playbackError = if (playerSetupMode == "server" || playerSetupMode == "jtv")
                         PlayerError(R.string.player_err_server_sign_in_expired, ErrorAction.Retry)
                     else PlayerError(R.string.player_err_sign_in_expired, ErrorAction.Settings, ErrorAction.Retry)
-                } else if (fetchEx is com.fenyx.jtv.data.JioApiClient.AllChannelsRefusedException) {
+                } else if (fetchEx is com.rcx.tv.data.JioApiClient.AllChannelsRefusedException) {
                     isBuffering = false
                     playbackError = if (playerSetupMode == "server" || playerSetupMode == "jtv")
                         PlayerError(R.string.player_err_all_refused_server, ErrorAction.Retry)
                     else PlayerError(R.string.player_err_all_refused, ErrorAction.Retry, ErrorAction.Settings)
-                } else if (fetchEx is com.fenyx.jtv.data.JioApiClient.ChannelBlockedException) {
+                } else if (fetchEx is com.rcx.tv.data.JioApiClient.ChannelBlockedException) {
                     isBuffering = false
                     playbackError = PlayerError(
-                        if (fetchEx is com.fenyx.jtv.data.JioApiClient.ChannelNotInPlanException) R.string.error_not_in_plan
+                        if (fetchEx is com.rcx.tv.data.JioApiClient.ChannelNotInPlanException) R.string.error_not_in_plan
                         else R.string.player_err_not_provided,
                         ErrorAction.NextChannel, ErrorAction.Retry)
-                } else if (fetchEx is com.fenyx.jtv.data.JioApiClient.ChannelUnavailableException) {
+                } else if (fetchEx is com.rcx.tv.data.JioApiClient.ChannelUnavailableException) {
                     isBuffering = false
                     playbackError = PlayerError(R.string.player_err_offline, ErrorAction.Retry, ErrorAction.NextChannel)
                 // Let the auto-recovery budget retry transient fetch failures; only show the error
@@ -826,12 +826,12 @@ fun TvPlayerScreen(
     // Also keyed on the reload trigger, so a loop that stopped on a tokenless URL restarts after a reload.
     LaunchedEffect(exoPlayer, playingChannel, activeReplay, streamRefreshTrigger) {
         val ch = playingChannel ?: return@LaunchedEffect
-        if (com.fenyx.jtv.data.CustomPlaylist.isCustom(ch.channelNumber)) return@LaunchedEffect // no Jio token to keep fresh
+        if (com.rcx.tv.data.CustomPlaylist.isCustom(ch.channelNumber)) return@LaunchedEffect // no Jio token to keep fresh
         val cu = activeReplay
         while (true) {
             val token = tokenHolder.get()
-            val expSec = com.fenyx.jtv.data.JioApiClient.extractTokenExpiryEpochSec(token)
-            val nowSec = com.fenyx.jtv.data.JioClock.nowMs() / 1000
+            val expSec = com.rcx.tv.data.JioApiClient.extractTokenExpiryEpochSec(token)
+            val nowSec = com.rcx.tv.data.JioClock.nowMs() / 1000
             // Refresh 15s before expiry; if we can't read an expiry, re-check in 60s.
             val waitMs = if (expSec > 0) ((expSec - nowSec - 15) * 1000).coerceIn(5_000, 110_000)
                          else 60_000L
@@ -842,14 +842,14 @@ fun TvPlayerScreen(
             // Same when the player is stopped (background / standby): the return loads a fresh stream.
             if (playbackError != null || exoPlayer.playbackState == Player.STATE_IDLE) continue
             val authData = settingsManager.authDataFlow.first() ?: continue
-            val res = if (cu != null) com.fenyx.jtv.data.JioApiClient.getStreamUrl(
+            val res = if (cu != null) com.rcx.tv.data.JioApiClient.getStreamUrl(
                 context, cu.channelNumber.toString(), authData, catchup = cu.toParams(), useCache = false
-            ) else com.fenyx.jtv.data.JioApiClient.getStreamUrl(
+            ) else com.rcx.tv.data.JioApiClient.getStreamUrl(
                 context, ch.channelNumber.toString(), authData, useCache = false, thirdParty = !ownStream.only
             )
             if (res.isSuccess) {
                 val newUrl = res.getOrNull()!!.streamUrl
-                val newToken = com.fenyx.jtv.data.JioApiClient.extractHdneaToken(newUrl)
+                val newToken = com.rcx.tv.data.JioApiClient.extractHdneaToken(newUrl)
                 // Schedule file: geturl may already point at the NEXT programme's file; its token is for
                 // that file, so only take it when it is the same file (never reload mid-programme).
                 // Catch-up: likewise only for the same replay file.
@@ -878,7 +878,7 @@ fun TvPlayerScreen(
         delay(1_500)
         if (exoPlayer.playbackState != Player.STATE_READY || playbackError != null) return@LaunchedEffect
         val list = currentChannels
-        val targets = com.fenyx.jtv.data.zapNeighbourIndices(currentIndex, list.size)
+        val targets = com.rcx.tv.data.zapNeighbourIndices(currentIndex, list.size)
             .mapNotNull { list.getOrNull(it) }
             .map { ch -> variantsFor(ch.id).firstOrNull { it.langCode == language }?.channel ?: ch }
             .map { it.channelNumber.toString() }
@@ -886,7 +886,7 @@ fun TvPlayerScreen(
             .distinct()
         for (id in targets) {
             val auth = settingsManager.authDataFlow.first() ?: return@LaunchedEffect
-            val ok = com.fenyx.jtv.data.JioApiClient.prefetchStreamUrl(context, id, auth)
+            val ok = com.rcx.tv.data.JioApiClient.prefetchStreamUrl(context, id, auth)
             android.util.Log.d("TvPlayer", "Prefetch $id: ${if (ok) "cached" else "skipped"}")
         }
     }
@@ -898,8 +898,8 @@ fun TvPlayerScreen(
         val ids = listOfNotNull(playingChannel?.id, currentChannel?.id).distinct()
         if (ids.isEmpty() || vm == null) return@LaunchedEffect
         ids.forEach { vm.fetchNativeEpgIfMissing(it) }
-        fun programme(m: Map<String, List<com.fenyx.jtv.data.EpgProgram>>): com.fenyx.jtv.data.EpgProgram? {
-            val now = com.fenyx.jtv.data.JioClock.nowMs()
+        fun programme(m: Map<String, List<com.rcx.tv.data.EpgProgram>>): com.rcx.tv.data.EpgProgram? {
+            val now = com.rcx.tv.data.JioClock.nowMs()
             return ids.firstNotNullOfOrNull { id -> m[id]?.firstOrNull { it.startMs <= now && now < it.stopMs } }
         }
         val p = kotlinx.coroutines.withTimeoutOrNull(15_000) { vm.epgData.first { programme(it) != null } }
@@ -911,7 +911,7 @@ fun TvPlayerScreen(
         } ?: false
         ts.scheduleStartMs = p.startMs
         if (ready) {
-            val target = com.fenyx.jtv.data.JioClock.nowMs() - p.startMs
+            val target = com.rcx.tv.data.JioClock.nowMs() - p.startMs
             val dur = exoPlayer.duration
             if (dur != androidx.media3.common.C.TIME_UNSET && target in 5_000 until dur - 5_000 &&
                 kotlin.math.abs(exoPlayer.currentPosition - target) > 5_000) {
@@ -921,7 +921,7 @@ fun TvPlayerScreen(
             ts.update(exoPlayer)
         }
         // (b) The programme's end (+2 s): fetch the next programme's file.
-        val wait = p.stopMs + 2_000 - com.fenyx.jtv.data.JioClock.nowMs()
+        val wait = p.stopMs + 2_000 - com.rcx.tv.data.JioClock.nowMs()
         if (wait > 0) delay(wait)
         android.util.Log.d("TvPlayer", "Schedule: programme over, loading the next one")
         streamRefreshTrigger++
@@ -1160,9 +1160,9 @@ fun TvPlayerScreen(
     }
 
     /** "Watch next programme": replay the show after the one that ended, else go live. */
-    fun replayNext(next: com.fenyx.jtv.data.EpgProgram?) {
+    fun replayNext(next: com.rcx.tv.data.EpgProgram?) {
         val ch = currentChannel
-        val req = if (ch != null && next != null) com.fenyx.jtv.data.Catchup.request(ch, next) else null
+        val req = if (ch != null && next != null) com.rcx.tv.data.Catchup.request(ch, next) else null
         if (req == null) { exitReplay(); return }
         replay = req
         replayEnded = false
@@ -1170,8 +1170,8 @@ fun TvPlayerScreen(
     }
 
     /** "Watch from the start": the show on now, replayed from its start up to a minute ago. */
-    fun doWatchFromStart(p: com.fenyx.jtv.data.EpgProgram) {
-        val req = currentChannel?.let { com.fenyx.jtv.data.Catchup.startOver(it, p) } ?: return
+    fun doWatchFromStart(p: com.rcx.tv.data.EpgProgram) {
+        val req = currentChannel?.let { com.rcx.tv.data.Catchup.startOver(it, p) } ?: return
         replay = req
         replayEnded = false
         playbackError = null
@@ -1432,7 +1432,7 @@ fun TvPlayerScreen(
             // rotated/expired shared token can be fixed without leaving the player.
             if (!refreshingCreds) scope.launch {
                 refreshingCreds = true
-                com.fenyx.jtv.data.JioApiClient.refreshCredentials(context)
+                com.rcx.tv.data.JioApiClient.refreshCredentials(context)
                 refreshingCreds = false
                 doRetry()
                 ui.overlay = PlayerOverlay.None
@@ -1448,12 +1448,12 @@ fun TvPlayerScreen(
         override fun fullScreen(on: Boolean) = setFullScreen(on)
         override fun seekTo(ms: Long) = commitSeek(ms)
         override fun goLive() = doGoLive()
-        override fun watchFromStart(p: com.fenyx.jtv.data.EpgProgram) = doWatchFromStart(p)
+        override fun watchFromStart(p: com.rcx.tv.data.EpgProgram) = doWatchFromStart(p)
     }
     val actionsState = rememberUpdatedState<PlayerActions>(actions)
 
     // ─────────── Remote buttons (INTERACTION.md §6): custom keys → player actions ───────────
-    val remoteMap by settingsManager.remoteKeyMapFlow.collectAsState(initial = com.fenyx.jtv.data.RemoteKeys.Default)
+    val remoteMap by settingsManager.remoteKeyMapFlow.collectAsState(initial = com.rcx.tv.data.RemoteKeys.Default)
     val remoteView = androidx.compose.ui.platform.LocalView.current
     val remoteHook = remember(remoteView) { RemoteKeyHook(scope, remoteView) }
     remoteHook.map = remoteMap
@@ -1478,51 +1478,51 @@ fun TvPlayerScreen(
         numberJob?.cancel()
         numberJob = scope.launch { delay(6_000); commitLatest() }
     }
-    fun doRemote(a: com.fenyx.jtv.data.RemoteAction) {
+    fun doRemote(a: com.rcx.tv.data.RemoteAction) {
         val ov = ui.overlay
         when (a) {
-            com.fenyx.jtv.data.RemoteAction.QuickMenu ->
+            com.rcx.tv.data.RemoteAction.QuickMenu ->
                 ui.overlay = if (ov == PlayerOverlay.Menu) PlayerOverlay.None else PlayerOverlay.Menu
-            com.fenyx.jtv.data.RemoteAction.Options -> ui.openOptions()
-            com.fenyx.jtv.data.RemoteAction.Favourite -> {
+            com.rcx.tv.data.RemoteAction.Options -> ui.openOptions()
+            com.rcx.tv.data.RemoteAction.Favourite -> {
                 val id = currentChannel?.id ?: return
                 flash(context.getString(if (id in favoriteChannels) R.string.player_fav_removed else R.string.player_fav_added))
                 actions.toggleFavourite()
             }
             // The full guide when it is on; otherwise the channel list (what the Guide key did before).
-            com.fenyx.jtv.data.RemoteAction.Guide ->
+            com.rcx.tv.data.RemoteAction.Guide ->
                 if (epgModeState.value) onRemoteScreen(a) else if (ov != PlayerOverlay.Browse) openBrowse()
-            com.fenyx.jtv.data.RemoteAction.ChannelList -> if (ov != PlayerOverlay.Browse) openBrowse()
-            com.fenyx.jtv.data.RemoteAction.ChannelUp -> doZap(1)
-            com.fenyx.jtv.data.RemoteAction.ChannelDown -> doZap(-1)
-            com.fenyx.jtv.data.RemoteAction.PreviousChannel -> {
+            com.rcx.tv.data.RemoteAction.ChannelList -> if (ov != PlayerOverlay.Browse) openBrowse()
+            com.rcx.tv.data.RemoteAction.ChannelUp -> doZap(1)
+            com.rcx.tv.data.RemoteAction.ChannelDown -> doZap(-1)
+            com.rcx.tv.data.RemoteAction.PreviousChannel -> {
                 val p = tunedBefore
                 if (p == null) flash(context.getString(R.string.player_no_previous)) else doTune(p.first, p.second)
             }
-            com.fenyx.jtv.data.RemoteAction.PlayPause -> {
+            com.rcx.tv.data.RemoteAction.PlayPause -> {
                 setPaused(!userPaused)
                 if (isTv) ui.openControls() else if (userPaused) ui.showBanner()
             }
-            com.fenyx.jtv.data.RemoteAction.Language -> ui.openOptions(OptionsPage.Language)
-            com.fenyx.jtv.data.RemoteAction.Quality -> ui.openOptions(OptionsPage.Quality)
-            com.fenyx.jtv.data.RemoteAction.Aspect -> ui.openOptions(OptionsPage.Aspect)
-            com.fenyx.jtv.data.RemoteAction.Sleep -> ui.openOptions(OptionsPage.Sleep)
-            com.fenyx.jtv.data.RemoteAction.VoiceBoost -> {
+            com.rcx.tv.data.RemoteAction.Language -> ui.openOptions(OptionsPage.Language)
+            com.rcx.tv.data.RemoteAction.Quality -> ui.openOptions(OptionsPage.Quality)
+            com.rcx.tv.data.RemoteAction.Aspect -> ui.openOptions(OptionsPage.Aspect)
+            com.rcx.tv.data.RemoteAction.Sleep -> ui.openOptions(OptionsPage.Sleep)
+            com.rcx.tv.data.RemoteAction.VoiceBoost -> {
                 val next = (voiceBoost + 1) % VOICE_OPTIONS.size
                 actions.pickVoice(next)
                 flash(context.getString(R.string.player_voice_boost_is, context.getString(voiceLabelRes(next))))
             }
-            com.fenyx.jtv.data.RemoteAction.Mute -> { muted = !muted; flash(context.getString(if (muted) R.string.player_sound_off else R.string.player_sound_on)) }
+            com.rcx.tv.data.RemoteAction.Mute -> { muted = !muted; flash(context.getString(if (muted) R.string.player_sound_off else R.string.player_sound_on)) }
             // The system volume, with its usual on-screen slider (for controllers without volume keys).
-            com.fenyx.jtv.data.RemoteAction.VolumeUp, com.fenyx.jtv.data.RemoteAction.VolumeDown ->
+            com.rcx.tv.data.RemoteAction.VolumeUp, com.rcx.tv.data.RemoteAction.VolumeDown ->
                 (context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager).adjustStreamVolume(
                     android.media.AudioManager.STREAM_MUSIC,
-                    if (a == com.fenyx.jtv.data.RemoteAction.VolumeUp) android.media.AudioManager.ADJUST_RAISE else android.media.AudioManager.ADJUST_LOWER,
+                    if (a == com.rcx.tv.data.RemoteAction.VolumeUp) android.media.AudioManager.ADJUST_RAISE else android.media.AudioManager.ADJUST_LOWER,
                     android.media.AudioManager.FLAG_SHOW_UI,
                 )
-            com.fenyx.jtv.data.RemoteAction.Search -> onRemoteScreen(a)
-            com.fenyx.jtv.data.RemoteAction.GoLive -> if (ts.seekable) { doGoLive(); flash(context.getString(R.string.common_live)) }
-            com.fenyx.jtv.data.RemoteAction.NumberEntry -> {
+            com.rcx.tv.data.RemoteAction.Search -> onRemoteScreen(a)
+            com.rcx.tv.data.RemoteAction.GoLive -> if (ts.seekable) { doGoLive(); flash(context.getString(R.string.common_live)) }
+            com.rcx.tv.data.RemoteAction.NumberEntry -> {
                 if (ov == PlayerOverlay.Options || ov == PlayerOverlay.Menu || ov == PlayerOverlay.Browse) ui.overlay = PlayerOverlay.None
                 ui.numberMiss = null
                 ui.number = (currentChannel?.shownNo?.takeIf { it > 0 } ?: 1).toString().take(4) // playlist channels: their own number, not 50000+
@@ -1997,8 +1997,8 @@ fun TvPlayerScreen(
                 val next = remember(endedReplay) {
                     val ch = currentChannel
                     val progs = vm?.epgData?.value?.get(endedReplay.channelId).orEmpty()
-                    com.fenyx.jtv.data.Catchup.nextProgramme(progs, endedReplay)
-                        ?.takeIf { ch != null && com.fenyx.jtv.data.Catchup.isReplayable(ch, it, System.currentTimeMillis()) }
+                    com.rcx.tv.data.Catchup.nextProgramme(progs, endedReplay)
+                        ?.takeIf { ch != null && com.rcx.tv.data.Catchup.isReplayable(ch, it, System.currentTimeMillis()) }
                 }
                 Box(errBox, contentAlignment = Alignment.Center) {
                     ReplayEndPanel(

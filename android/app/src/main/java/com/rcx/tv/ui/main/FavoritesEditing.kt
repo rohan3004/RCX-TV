@@ -1,6 +1,6 @@
-package com.fenyx.jtv.ui.main
+package com.rcx.tv.ui.main
 
-import com.fenyx.jtv.R
+import com.rcx.tv.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -35,14 +35,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Text
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.ChannelPlate
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.JtvClickable
-import com.fenyx.jtv.ui.components.textStyle
-import com.fenyx.jtv.ui.components.closeOnOutsideTap
-import com.fenyx.jtv.ui.components.keepTapsInside
+import com.rcx.tv.data.Channel
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.ChannelPlate
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.textStyle
+import com.rcx.tv.ui.components.closeOnOutsideTap
+import com.rcx.tv.ui.components.keepTapsInside
 import androidx.compose.foundation.layout.fillMaxSize
 
 /** One row in the channel options menu. [confirm] = ask this question before running it. */

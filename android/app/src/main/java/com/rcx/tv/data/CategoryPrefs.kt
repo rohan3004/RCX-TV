@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 /**
  * The user's category order and hidden categories (Settings → Categories). Keys are the channel

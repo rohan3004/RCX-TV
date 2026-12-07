@@ -1,6 +1,6 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
-import com.fenyx.jtv.R
+import com.rcx.tv.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -36,11 +36,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.JText
-import com.fenyx.jtv.ui.components.JtvClickable
-import com.fenyx.jtv.ui.components.formatTime
+import com.rcx.tv.data.Channel
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.JText
+import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.formatTime
 
 /** Everything the options panel and quick menu show. Built by the player from its playback state. */
 @Immutable
@@ -92,7 +92,7 @@ internal interface PlayerActions {
     /** Back to the live point, and play. */
     fun goLive() {}
     /** Replay [p], the show on now, from its start (Jio catch-up); live again when it catches up. */
-    fun watchFromStart(p: com.fenyx.jtv.data.EpgProgram) {}
+    fun watchFromStart(p: com.rcx.tv.data.EpgProgram) {}
 }
 
 /**
@@ -163,7 +163,7 @@ internal fun OptionsPanel(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     // The show on now, from its start: only live (not while replaying) and when Jio can.
                     val airing = if (channel != null && LocalReplay.current == null) rememberNowNext(epg, channel.id, always = true)?.now else null
-                    val startOver = airing?.takeIf { channel != null && com.fenyx.jtv.data.Catchup.startOver(channel, it, com.fenyx.jtv.data.JioClock.nowMs()) != null }
+                    val startOver = airing?.takeIf { channel != null && com.rcx.tv.data.Catchup.startOver(channel, it, com.rcx.tv.data.JioClock.nowMs()) != null }
                     if (startOver != null) {
                         OptionRow(
                             stringResource(R.string.guide_watch_from_start), stringResource(R.string.player_started_at, formatTime(startOver.startMs)),
@@ -191,10 +191,10 @@ internal fun OptionsPanel(
                     OptionRow(stringResource(R.string.common_settings), "", rowH) { actions.openSettings() }
                     // LAN sync: send this channel to a paired TV on the same Wi-Fi (phone/tablet only).
                     if (touch && channel != null) {
-                        val tvs by com.fenyx.jtv.sync.LanSync.playTargets.collectAsState()
+                        val tvs by com.rcx.tv.sync.LanSync.playTargets.collectAsState()
                         tvs.forEach { tv ->
                             OptionRow(stringResource(R.string.player_play_on, tv.name), "", rowH) {
-                                com.fenyx.jtv.sync.LanSync.playOn(tv.id, channel.id); onClose()
+                                com.rcx.tv.sync.LanSync.playOn(tv.id, channel.id); onClose()
                             }
                         }
                     }

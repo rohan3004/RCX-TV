@@ -1,6 +1,6 @@
-package com.fenyx.jtv.ui.main
+package com.rcx.tv.ui.main
 
-import com.fenyx.jtv.data.shownNo
+import com.rcx.tv.data.shownNo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -41,20 +41,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
-import com.fenyx.jtv.R
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.data.EpgProgram
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.ChannelPlate
-import com.fenyx.jtv.ui.components.JtvClickable
-import com.fenyx.jtv.ui.components.JtvProgress
-import com.fenyx.jtv.ui.components.NumberBlock
-import com.fenyx.jtv.ui.components.formatTime
-import com.fenyx.jtv.ui.components.minutesLeft
-import com.fenyx.jtv.ui.components.nowNext
-import com.fenyx.jtv.ui.components.numberStyle
-import com.fenyx.jtv.ui.components.progress
-import com.fenyx.jtv.ui.components.textStyle
+import com.rcx.tv.R
+import com.rcx.tv.data.Channel
+import com.rcx.tv.data.EpgProgram
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.ChannelPlate
+import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.NumberBlock
+import com.rcx.tv.ui.components.formatTime
+import com.rcx.tv.ui.components.minutesLeft
+import com.rcx.tv.ui.components.nowNext
+import com.rcx.tv.ui.components.numberStyle
+import com.rcx.tv.ui.components.progress
+import com.rcx.tv.ui.components.textStyle
 
 /** Sizes for one grid card and how many columns fit, per form factor. */
 @Immutable

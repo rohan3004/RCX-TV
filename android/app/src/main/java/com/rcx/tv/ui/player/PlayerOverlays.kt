@@ -1,6 +1,6 @@
-package com.fenyx.jtv.ui.player
+package com.rcx.tv.ui.player
 
-import com.fenyx.jtv.R
+import com.rcx.tv.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.mutableStateOf
@@ -14,11 +14,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.graphics.Color
-import com.fenyx.jtv.ui.components.NumberBlock
-import com.fenyx.jtv.ui.components.formatTime
-import com.fenyx.jtv.ui.components.minutesLeft
-import com.fenyx.jtv.ui.components.JtvProgress
-import com.fenyx.jtv.ui.components.progress
+import com.rcx.tv.ui.components.NumberBlock
+import com.rcx.tv.ui.components.formatTime
+import com.rcx.tv.ui.components.minutesLeft
+import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.progress
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -70,16 +70,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.fenyx.jtv.data.Channel
-import com.fenyx.jtv.theme.Jtv
-import com.fenyx.jtv.ui.components.JText
-import com.fenyx.jtv.ui.components.JtvButton
-import com.fenyx.jtv.ui.components.JtvClickable
-import com.fenyx.jtv.ui.components.JtvClock
-import com.fenyx.jtv.ui.components.KeyHint
-import com.fenyx.jtv.ui.components.LocalNow
-import com.fenyx.jtv.ui.components.rememberMinuteClock
-import com.fenyx.jtv.ui.main.MainViewModel
+import com.rcx.tv.data.Channel
+import com.rcx.tv.theme.Jtv
+import com.rcx.tv.ui.components.JText
+import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.JtvClock
+import com.rcx.tv.ui.components.KeyHint
+import com.rcx.tv.ui.components.LocalNow
+import com.rcx.tv.ui.components.rememberMinuteClock
+import com.rcx.tv.ui.main.MainViewModel
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
@@ -574,14 +574,14 @@ private fun MiniInfoLine(ch: Channel, epg: EpgSource, ts: Timeshift?, modifier: 
     val replaying = isReplaying(cur)
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(StrapBg)) {
         Row(Modifier.height(if (tv) 56.dp else 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            com.fenyx.jtv.ui.components.ChannelPlate(ch.logoUrl, if (tv) 60.dp else 52.dp, if (tv) 40.dp else 34.dp, Modifier.padding(start = 8.dp))
+            com.rcx.tv.ui.components.ChannelPlate(ch.logoUrl, if (tv) 60.dp else 52.dp, if (tv) 40.dp else 34.dp, Modifier.padding(start = 8.dp))
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 JText(cur?.title ?: ch.name, if (tv) 18.sp else 16.sp, color = c.tx, weight = FontWeight.SemiBold)
                 JText(
                     when {
                         cur != null && replaying -> replayStatus(cur)
                         cur != null -> "${formatTime(cur.startMs)} – ${formatTime(cur.stopMs)} · " + cur.minutesLeft(now).let { pluralStringResource(R.plurals.player_min_left, it, it) }
-                        else -> listOfNotNull(com.fenyx.jtv.ui.main.groupLabel(ch.group), com.fenyx.jtv.ui.main.languageLabel(ch.language)).joinToString(" · ")
+                        else -> listOfNotNull(com.rcx.tv.ui.main.groupLabel(ch.group), com.rcx.tv.ui.main.languageLabel(ch.language)).joinToString(" · ")
                     },
                     14.sp, color = c.t2,
                 )

@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 /**
  * Which of Jio's two public channel lists we trust, and how they merge.

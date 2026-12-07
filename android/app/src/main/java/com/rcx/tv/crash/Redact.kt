@@ -1,4 +1,4 @@
-package com.fenyx.jtv.crash
+package com.rcx.tv.crash
 
 /**
  * Strips tokens and other auth data from problem-report text before it is stored, shared or uploaded:

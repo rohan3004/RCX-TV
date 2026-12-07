@@ -1,4 +1,4 @@
-package com.fenyx.jtv.data
+package com.rcx.tv.data
 
 /**
  * Detects the trailing "language" token in a JioTV channel name so near-duplicate per-language feeds

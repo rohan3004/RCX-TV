@@ -1,6 +1,6 @@
-package com.fenyx.jtv.ui
+package com.rcx.tv.ui
 
-import com.fenyx.jtv.ui.main.numberEntryCanGrow
+import com.rcx.tv.ui.main.numberEntryCanGrow
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
