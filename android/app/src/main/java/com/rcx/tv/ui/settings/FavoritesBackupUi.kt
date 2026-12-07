@@ -26,14 +26,15 @@ class FavoritesBackupActions(val save: () -> Unit, val restore: () -> Unit)
 @Composable
 fun rememberFavoritesBackup(nameOf: (String) -> String?): FavoritesBackupActions {
     val context = LocalContext.current
+    val rcxRes = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     fun toast(msg: String) = Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
-    fun toast(@androidx.annotation.StringRes id: Int, vararg args: Any) = toast(context.getString(id, *args))
+    fun toast(@androidx.annotation.StringRes id: Int, vararg args: Any) = toast(rcxRes.getString(id, *args))
 
     fun doSave() = scope.launch {
         FavoritesBackup.save(context, nameOf)
             .onSuccess { toast(R.string.backup_saved_all, it) }
-            .onFailure { toast(R.string.backup_save_failed, it.message ?: context.getString(R.string.backup_storage_error)) }
+            .onFailure { toast(R.string.backup_save_failed, it.message ?: rcxRes.getString(R.string.backup_storage_error)) }
     }
 
     val askWrite = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->

@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun CategoriesScreen(modifier: Modifier, groups: List<String>, onClose: () -> Unit) {
     val ctx = LocalContext.current
+    val rcxRes = androidx.compose.ui.platform.LocalResources.current
     val settings = remember { SettingsManager(ctx) }
     val scope = rememberCoroutineScope()
     val c = Rcx.colors
@@ -64,9 +65,9 @@ internal fun CategoriesScreen(modifier: Modifier, groups: List<String>, onClose:
 
     val playlists by settings.playlistsFlow.collectAsState(initial = emptyList())
     fun label(key: String) = when (key) {
-        MainViewModel.GROUP_FAVORITES -> ctx.getString(R.string.home_cat_favourites)
-        MainViewModel.GROUP_RECENT -> ctx.getString(R.string.home_cat_recent)
-        MainViewModel.GROUP_ALL -> ctx.getString(R.string.home_cat_all_channels)
+        MainViewModel.GROUP_FAVORITES -> rcxRes.getString(R.string.home_cat_favourites)
+        MainViewModel.GROUP_RECENT -> rcxRes.getString(R.string.home_cat_recent)
+        MainViewModel.GROUP_ALL -> rcxRes.getString(R.string.home_cat_all_channels)
         // A playlist's category says which playlist it is from ("Sports · My IPTV").
         else -> Labels.groupRes(key)?.let(ctx::getString) ?: com.rcx.tv.data.CustomPlaylist.playlistOfGroup(key)
             ?.let { id -> com.rcx.tv.data.CustomPlaylist.displayGroup(key) + (playlists.firstOrNull { it.id == id }?.let { " · " + it.name } ?: "") }
@@ -99,10 +100,10 @@ internal fun CategoriesScreen(modifier: Modifier, groups: List<String>, onClose:
     val key = picked ?: return
     val hidden = key in prefs.hidden
     val options = buildList {
-        if (key != MainViewModel.GROUP_ALL) add("toggle" to ctx.getString(if (hidden) R.string.categories_show else R.string.categories_hide))
-        add("up" to ctx.getString(R.string.categories_move_up))
-        add("down" to ctx.getString(R.string.categories_move_down))
-        add("top" to ctx.getString(R.string.categories_move_top))
+        if (key != MainViewModel.GROUP_ALL) add("toggle" to rcxRes.getString(if (hidden) R.string.categories_show else R.string.categories_hide))
+        add("up" to rcxRes.getString(R.string.categories_move_up))
+        add("down" to rcxRes.getString(R.string.categories_move_down))
+        add("top" to rcxRes.getString(R.string.categories_move_top))
     }
     PickerDialog(label(key), options, "", // an action menu: nothing is "Selected", focus starts on the first
         onSelect = { v ->

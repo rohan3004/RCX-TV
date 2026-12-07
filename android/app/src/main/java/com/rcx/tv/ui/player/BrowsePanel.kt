@@ -273,7 +273,7 @@ internal fun BrowsePanel(ui: PlayerUi, d: OverlayData, modifier: Modifier = Modi
                 itemsIndexed(cats, key = { _, it -> it.id }, contentType = { _, _ -> "cat" }) { _, item ->
                     PanelCategoryRow(
                         item, selected = item.id == bGroup, playing = item.id == playingGroup,
-                        modifier = Modifier.focusRequester(catReq.getOrPut(item.id) { FocusRequester() }),
+                        modifier = Modifier.focusRequester(remember(item.id) { catReq.getOrPut(item.id) { FocusRequester() } }),
                         onFocused = onCatFocus, onClick = onCatClick,
                     )
                 }
@@ -305,7 +305,7 @@ internal fun BrowsePanel(ui: PlayerUi, d: OverlayData, modifier: Modifier = Modi
                     PanelChannelRow(
                         channel = ch, index = i, number = if (positional) i + 1 else ch.shownNo,
                         playing = ch.id == playingId, epg = d.epg,
-                        modifier = Modifier.focusRequester(chanReq.getOrPut(i) { FocusRequester() }),
+                        modifier = Modifier.focusRequester(remember(i) { chanReq.getOrPut(i) { FocusRequester() } }),
                         onFocused = onChanFocus, onClick = onChanClick, onHold = onChanHold,
                     )
                 }

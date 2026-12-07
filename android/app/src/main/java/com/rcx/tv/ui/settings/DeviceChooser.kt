@@ -38,7 +38,8 @@ import com.rcx.tv.ui.components.textStyle
 fun DeviceChooser(onPick: (String) -> Unit) {
     val c = Rcx.colors
     val ctx = LocalContext.current
-    val guess = remember { if (DeviceKind.guessTv(ctx)) DeviceKind.TV else if (ctx.resources.configuration.smallestScreenWidthDp < 600) DeviceKind.PHONE else DeviceKind.TABLET }
+    val rcxRes = androidx.compose.ui.platform.LocalResources.current
+    val guess = remember { if (DeviceKind.guessTv(ctx)) DeviceKind.TV else if (rcxRes.configuration.smallestScreenWidthDp < 600) DeviceKind.PHONE else DeviceKind.TABLET }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Box(Modifier.fillMaxSize().background(c.bg).padding(24.dp), contentAlignment = Alignment.Center) {

@@ -119,6 +119,7 @@ fun TvPlayerScreen(
     isActive: Boolean = true,
 ) {
     val context = LocalContext.current
+    val rcxRes = androidx.compose.ui.platform.LocalResources.current
     // The app theme (the player itself is dark-only); the mini player matches the app.
     val appColors = Rcx.colors
     val scope = rememberCoroutineScope()
@@ -147,10 +148,12 @@ fun TvPlayerScreen(
     // The list can change under the saved index (a favourite removed, a language hidden, a refresh):
     // stay on the channel being watched; the old index is kept only when that channel is gone.
     var playingId by rememberSaveable { mutableStateOf<String?>(null) }
-    remember(currentChannels) {
+    @Suppress("UNUSED_VARIABLE")
+    val resynced = remember(currentChannels) {
         val id = Snapshot.withoutReadObservation { playingId }
         val i = if (id == null) -1 else currentChannels.indexOfFirst { it.id == id }
         if (i >= 0 && i != Snapshot.withoutReadObservation { currentIndex }) currentIndex = i
+        i
     }
     val currentChannel = remember(currentIndex, currentChannels) { currentChannels.getOrNull(currentIndex) }
     SideEffect { currentChannel?.id?.let { if (it != playingId) playingId = it } }
@@ -1313,7 +1316,7 @@ fun TvPlayerScreen(
         if (hit != null) {
             doTune(hit.first, hit.second)
         } else {
-            ui.numberMiss = context.getString(R.string.player_no_channel, num.toString())
+            ui.numberMiss = rcxRes.getString(R.string.player_no_channel, num.toString())
             scope.launch { delay(2_000); if (ui.number.isEmpty()) ui.numberMiss = null }
         }
     }
@@ -1487,7 +1490,7 @@ fun TvPlayerScreen(
             com.rcx.tv.data.RemoteAction.Options -> ui.openOptions()
             com.rcx.tv.data.RemoteAction.Favourite -> {
                 val id = currentChannel?.id ?: return
-                flash(context.getString(if (id in favoriteChannels) R.string.player_fav_removed else R.string.player_fav_added))
+                flash(rcxRes.getString(if (id in favoriteChannels) R.string.player_fav_removed else R.string.player_fav_added))
                 actions.toggleFavourite()
             }
             // The full guide when it is on; otherwise the channel list (what the Guide key did before).
@@ -1498,7 +1501,7 @@ fun TvPlayerScreen(
             com.rcx.tv.data.RemoteAction.ChannelDown -> doZap(-1)
             com.rcx.tv.data.RemoteAction.PreviousChannel -> {
                 val p = tunedBefore
-                if (p == null) flash(context.getString(R.string.player_no_previous)) else doTune(p.first, p.second)
+                if (p == null) flash(rcxRes.getString(R.string.player_no_previous)) else doTune(p.first, p.second)
             }
             com.rcx.tv.data.RemoteAction.PlayPause -> {
                 setPaused(!userPaused)
@@ -1511,9 +1514,9 @@ fun TvPlayerScreen(
             com.rcx.tv.data.RemoteAction.VoiceBoost -> {
                 val next = (voiceBoost + 1) % VOICE_OPTIONS.size
                 actions.pickVoice(next)
-                flash(context.getString(R.string.player_voice_boost_is, context.getString(voiceLabelRes(next))))
+                flash(rcxRes.getString(R.string.player_voice_boost_is, rcxRes.getString(voiceLabelRes(next))))
             }
-            com.rcx.tv.data.RemoteAction.Mute -> { muted = !muted; flash(context.getString(if (muted) R.string.player_sound_off else R.string.player_sound_on)) }
+            com.rcx.tv.data.RemoteAction.Mute -> { muted = !muted; flash(rcxRes.getString(if (muted) R.string.player_sound_off else R.string.player_sound_on)) }
             // The system volume, with its usual on-screen slider (for controllers without volume keys).
             com.rcx.tv.data.RemoteAction.VolumeUp, com.rcx.tv.data.RemoteAction.VolumeDown ->
                 (context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager).adjustStreamVolume(
@@ -1522,7 +1525,7 @@ fun TvPlayerScreen(
                     android.media.AudioManager.FLAG_SHOW_UI,
                 )
             com.rcx.tv.data.RemoteAction.Search -> onRemoteScreen(a)
-            com.rcx.tv.data.RemoteAction.GoLive -> if (ts.seekable) { doGoLive(); flash(context.getString(R.string.common_live)) }
+            com.rcx.tv.data.RemoteAction.GoLive -> if (ts.seekable) { doGoLive(); flash(rcxRes.getString(R.string.common_live)) }
             com.rcx.tv.data.RemoteAction.NumberEntry -> {
                 if (ov == PlayerOverlay.Options || ov == PlayerOverlay.Menu || ov == PlayerOverlay.Browse) ui.overlay = PlayerOverlay.None
                 ui.numberMiss = null

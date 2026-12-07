@@ -116,6 +116,7 @@ fun MainScreen(
 ) {
     val c = Rcx.colors
     val context = LocalContext.current
+    val rcxRes = androidx.compose.ui.platform.LocalResources.current
     val settingsManager = remember { SettingsManager(context) }
 
     val displayChannels by viewModel.displayChannels.collectAsState()
@@ -165,7 +166,7 @@ fun MainScreen(
     val jioOn by settingsManager.jioEnabledFlow.collectAsState(initial = true)
     val sources = remember(groups, playlists, jioOn, ctx) {
         buildList {
-            if (jioOn && groups.any { !com.rcx.tv.data.CustomPlaylist.isPlaylistGroup(it) }) add("" to ctx.getString(R.string.playlist_jiotv))
+            if (jioOn && groups.any { !com.rcx.tv.data.CustomPlaylist.isPlaylistGroup(it) }) add("" to rcxRes.getString(R.string.playlist_jiotv))
             playlists.filter { p -> p.enabled && groups.any { com.rcx.tv.data.CustomPlaylist.playlistOfGroup(it) == p.id } }.forEach { add(it.id to it.name) }
         }
     }
@@ -185,9 +186,9 @@ fun MainScreen(
     val categories = remember(displayChannels, groups, favoritesList, recentCount, ctx, catPrefs, source, sources.size) {
         val counts = displayChannels.groupingBy { it.group }.eachCount()
         buildList<Category> {
-            if (favoritesList.isNotEmpty()) add(Category(MainViewModel.GROUP_FAVORITES, ctx.getString(R.string.home_cat_favourites), favoritesList.size))
-            if (recentCount > 0) add(Category(MainViewModel.GROUP_RECENT, ctx.getString(R.string.home_cat_recent), recentCount))
-            add(Category(MainViewModel.GROUP_ALL, ctx.getString(R.string.home_cat_all_channels), displayChannels.size))
+            if (favoritesList.isNotEmpty()) add(Category(MainViewModel.GROUP_FAVORITES, rcxRes.getString(R.string.home_cat_favourites), favoritesList.size))
+            if (recentCount > 0) add(Category(MainViewModel.GROUP_RECENT, rcxRes.getString(R.string.home_cat_recent), recentCount))
+            add(Category(MainViewModel.GROUP_ALL, rcxRes.getString(R.string.home_cat_all_channels), displayChannels.size))
             groups.filter { sources.size < 2 || sourceOf(it) == source }
                 .forEach { add(Category(it, Labels.groupRes(it)?.let(ctx::getString) ?: com.rcx.tv.data.CustomPlaylist.displayGroup(it), counts[it] ?: 0)) }
         }.let { list ->
@@ -230,32 +231,32 @@ fun MainScreen(
 
     fun actionsFor(ch: Channel): List<ChannelAction> = buildList {
         val isFav = favoriteChannels.contains(ch.id)
-        add(ChannelAction(ctx.getString(R.string.home_watch)) { play(ch) })
+        add(ChannelAction(rcxRes.getString(R.string.home_watch)) { play(ch) })
         // Catch-up: the guide, on this channel, a little back in time (Jio keeps 7 days).
-        if (ch.isCatchup) add(ChannelAction(ctx.getString(R.string.home_action_replay_earlier), ctx.getString(R.string.home_action_replay_earlier_note)) {
+        if (ch.isCatchup) add(ChannelAction(rcxRes.getString(R.string.home_action_replay_earlier), rcxRes.getString(R.string.home_action_replay_earlier_note)) {
             viewModel.requestGuideFocus(ch.id)
             onGuideClick()
         })
         add(
-            if (isFav) ChannelAction(ctx.getString(R.string.home_action_remove_favourite), confirm = ctx.getString(R.string.home_confirm_remove_favourite, ch.name)) { viewModel.toggleFavorite(ch.id) }
-            else ChannelAction(ctx.getString(R.string.home_action_add_favourite)) { viewModel.toggleFavorite(ch.id) }
+            if (isFav) ChannelAction(rcxRes.getString(R.string.home_action_remove_favourite), confirm = rcxRes.getString(R.string.home_confirm_remove_favourite, ch.name)) { viewModel.toggleFavorite(ch.id) }
+            else ChannelAction(rcxRes.getString(R.string.home_action_add_favourite)) { viewModel.toggleFavorite(ch.id) }
         )
         // Playlist channel ids only mean something on this TV (its own playlists and number blocks).
         if (ch.source.isEmpty()) playTargets.forEach { tv ->
-            add(ChannelAction(ctx.getString(R.string.home_action_play_on, tv.name)) { com.rcx.tv.sync.LanSync.playOn(tv.id, ch.id) })
+            add(ChannelAction(rcxRes.getString(R.string.home_action_play_on, tv.name)) { com.rcx.tv.sync.LanSync.playOn(tv.id, ch.id) })
         }
         if (isFavoritesGroup && filteredChannels.size > 1) {
             val i = filteredChannels.indexOfFirst { it.id == ch.id }
-            add(ChannelAction(ctx.getString(R.string.home_action_move), ctx.getString(if (grid) R.string.home_action_move_note_grid else R.string.home_action_move_note)) {
+            add(ChannelAction(rcxRes.getString(R.string.home_action_move), rcxRes.getString(if (grid) R.string.home_action_move_note_grid else R.string.home_action_move_note)) {
                 workingOrder = filteredChannels; movingId = ch.id
             })
-            if (i > 0) add(ChannelAction(ctx.getString(R.string.home_action_move_top)) {
+            if (i > 0) add(ChannelAction(rcxRes.getString(R.string.home_action_move_top)) {
                 viewModel.saveFavoriteOrder(FavoriteOrder.move(filteredChannels, i, 0).map { it.id })
             })
-            if (i in 0 until filteredChannels.lastIndex) add(ChannelAction(ctx.getString(R.string.home_action_move_bottom)) {
+            if (i in 0 until filteredChannels.lastIndex) add(ChannelAction(rcxRes.getString(R.string.home_action_move_bottom)) {
                 viewModel.saveFavoriteOrder(FavoriteOrder.move(filteredChannels, i, filteredChannels.lastIndex).map { it.id })
             })
-            add(ChannelAction(ctx.getString(R.string.home_action_group_by_category), ctx.getString(R.string.home_action_group_by_category_note)) {
+            add(ChannelAction(rcxRes.getString(R.string.home_action_group_by_category), rcxRes.getString(R.string.home_action_group_by_category_note)) {
                 viewModel.groupFavoritesByCategory()
             })
         }
@@ -265,7 +266,7 @@ fun MainScreen(
     confirmUnfav?.let { ch ->
         ChannelActionsDialog(
             ch, emptyList(),
-            startWith = ChannelAction(ctx.getString(R.string.home_action_remove), confirm = ctx.getString(R.string.home_confirm_remove_favourite, ch.name)) { viewModel.toggleFavorite(ch.id) },
+            startWith = ChannelAction(rcxRes.getString(R.string.home_action_remove), confirm = rcxRes.getString(R.string.home_confirm_remove_favourite, ch.name)) { viewModel.toggleFavorite(ch.id) },
         ) { confirmUnfav = null }
     }
 
@@ -521,6 +522,7 @@ fun MainScreen(
                             // neighbours: one small guide request each, even with the guide setting off, and the
                             // neighbours' pictures go into the image cache so the next row shows at once.
                             val ctx = androidx.compose.ui.platform.LocalContext.current
+                            val rcxRes = androidx.compose.ui.platform.LocalResources.current
                             val near = remember(ch.id, shown) {
                                 val i = shown.indexOfFirst { it.id == ch.id }
                                 listOfNotNull(shown.getOrNull(i - 1), shown.getOrNull(i + 1))
@@ -775,6 +777,7 @@ private fun posterRequest(ctx: android.content.Context, url: String) =
 private fun ShowPicture(url: String?, modifier: Modifier) {
     if (url == null) return
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    val rcxRes = androidx.compose.ui.platform.LocalResources.current
     val request = remember(url) { posterRequest(ctx, url) }
     coil.compose.AsyncImage(
         model = request, contentDescription = null,

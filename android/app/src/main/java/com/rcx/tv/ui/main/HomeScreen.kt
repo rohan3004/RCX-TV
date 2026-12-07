@@ -237,6 +237,7 @@ private fun HomeHero(
                 .width(640.dp),
             verticalArrangement = Arrangement.Bottom,
         ) {
+            @Suppress("UnusedCrossfadeTargetStateParameter")
             Crossfade(targetState = ch?.id to prog?.title, animationSpec = tween(RcxMotion.HeroCrossfade), label = "heroText") { _ ->
                 Column {
                     if (ch != null) {

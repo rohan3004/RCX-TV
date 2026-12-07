@@ -83,6 +83,7 @@ fun SearchScreen(
     val globalIndexMap = remember(allSorted) { allSorted.withIndex().associate { (i, c) -> c.id to i } }
 
     val context = androidx.compose.ui.platform.LocalContext.current
+    val rcxRes = androidx.compose.ui.platform.LocalResources.current
     val settings = remember { com.rcx.tv.data.SettingsManager(context) }
     val recentIds by settings.recentChannelsFlow.collectAsState(initial = emptyList())
     val favoriteOrder by viewModel.favoriteOrder.collectAsState()
@@ -180,8 +181,8 @@ fun SearchScreen(
     var menuChannel by remember { mutableStateOf<Channel?>(null) }
     menuChannel?.let { ch ->
         val actions = buildList {
-            add(com.rcx.tv.ui.main.ChannelAction(context.getString(R.string.home_watch)) { playChannel(ch) })
-            if (ch.isCatchup && onTab != null) add(com.rcx.tv.ui.main.ChannelAction(context.getString(R.string.home_action_replay_earlier), context.getString(R.string.home_action_replay_earlier_note)) {
+            add(com.rcx.tv.ui.main.ChannelAction(rcxRes.getString(R.string.home_watch)) { playChannel(ch) })
+            if (ch.isCatchup && onTab != null) add(com.rcx.tv.ui.main.ChannelAction(rcxRes.getString(R.string.home_action_replay_earlier), rcxRes.getString(R.string.home_action_replay_earlier_note)) {
                 viewModel.requestGuideFocus(ch.id)
                 onTab(com.rcx.tv.ui.main.PhoneTab.Guide)
             })
@@ -363,7 +364,7 @@ fun SearchScreen(
                 var first = true
                 if (q.isNotEmpty()) {
                     if (results.isEmpty() && shows.isEmpty()) item(key = "none", contentType = "note") {
-                        Text(context.getString(R.string.search_no_match, q), style = textStyle(16.sp), color = c.t2, modifier = Modifier.padding(12.dp))
+                        Text(rcxRes.getString(R.string.search_no_match, q), style = textStyle(16.sp), color = c.t2, modifier = Modifier.padding(12.dp))
                     }
                     section("r", context.resources.getQuantityString(R.plurals.search_results, results.size, results.size), results, first)
                     if (shows.isNotEmpty()) {
@@ -383,9 +384,9 @@ fun SearchScreen(
                     }
                     first = results.isEmpty() && shows.isEmpty()
                 }
-                section("w", context.getString(R.string.search_recently_watched), recents, first && recents.isNotEmpty())
+                section("w", rcxRes.getString(R.string.search_recently_watched), recents, first && recents.isNotEmpty())
                 if (recents.isNotEmpty()) first = false
-                section("f", context.getString(R.string.search_favourites), favourites, first)
+                section("f", rcxRes.getString(R.string.search_favourites), favourites, first)
             }
         }
 

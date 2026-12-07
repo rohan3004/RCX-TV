@@ -56,7 +56,7 @@ fun RcxTheme(
     val reduceMotion = remember(context) {
         runCatching { android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
     }
-    val devanagari = java.util.Locale.getDefault().language == "hi"
+    val devanagari = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "hi"
     val type = remember(form, devanagari) {
         RcxTypography.Tv.scaled(if (form == FormFactor.Tv) 1f else 0.8f).forScript(devanagari)
     }
