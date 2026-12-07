@@ -2,7 +2,11 @@ package com.rcx.tv.ui.main
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,7 +103,7 @@ import kotlinx.coroutines.flow.debounce
  * then rows of channel cards: Continue watching, Favourites and the categories. OK on a card plays it.
  * Home always opens at the top with Watch focused; Left on the first item of any row goes to the rail.
  */
-@OptIn(FlowPreview::class)
+@OptIn(FlowPreview::class, ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     onPlay: (index: Int, group: String?) -> Unit,
@@ -159,15 +163,29 @@ fun HomeScreen(
     val rowTopPx = with(androidx.compose.ui.platform.LocalDensity.current) { (windowH * 0.4f).roundToPx() }
 
     var showLanguages by rememberSaveable { mutableStateOf(false) }
-    val ready = display.isNotEmpty()
+    // Sticky: a transient empty list during a refresh must not tear down the list and re-trigger entry focus.
+    var everReady by remember { mutableStateOf(false) }
+    LaunchedEffect(display.isNotEmpty()) { if (display.isNotEmpty()) everReady = true }
+    val ready = display.isNotEmpty() || everReady
+    val entryDone = remember { BooleanArray(1) }
+    var billboardFocused by remember { mutableStateOf(false) }
+    val defaultSpec = LocalBringIntoViewSpec.current
     // Every time Home shows (launch, rail, back from the player, closing Channel languages): top of the list, Watch focused.
     LaunchedEffect(ready, showLanguages) {
-        if (!ready || showLanguages) return@LaunchedEffect
+        if (showLanguages) { entryDone[0] = false; return@LaunchedEffect }
+        if (!ready || entryDone[0]) return@LaunchedEffect
+        entryDone[0] = true
         columnState.scrollToItem(0)
         rowTracker.row = 0
         withFrameNanos { }
         withFrameNanos { }
         runCatching { watchFocus.requestFocus() }
+    }
+
+    // While a billboard button has focus the list must sit at index 0, offset 0, whatever else happens.
+    LaunchedEffect(columnState) {
+        snapshotFlow { billboardFocused && (columnState.firstVisibleItemIndex != 0 || columnState.firstVisibleItemScrollOffset != 0) }
+            .collect { off -> if (off) columnState.scrollToItem(0) }
     }
 
     fun toTopAndWatch() {
@@ -190,7 +208,7 @@ fun HomeScreen(
                     Spacer(Modifier.height(RcxDimens.s5))
                     RcxButton(stringResource(R.string.home_hero_browse), onClick = onBrowse, modifier = Modifier.focusRequester(watchFocus).rcxPrimaryFocus(), primary = true)
                 }
-            } else LazyColumn(
+            } else androidx.compose.runtime.CompositionLocalProvider(LocalBringIntoViewSpec provides NoBringIntoView) { LazyColumn(
                 state = columnState,
                 modifier = Modifier.fillMaxSize()
                     // Up from the first row goes back to the top and Watch. Elsewhere Up tries normally; a row scrolled out of
@@ -215,12 +233,12 @@ fun HomeScreen(
                         hero = { hero },
                         program = { hero?.let { epgData[it.id] }?.let { p -> nowNext(p, now).now } },
                         now = now,
-                        onWatch = { hero?.let { play(it, null, 0) } },
+                        onWatch = { ch -> play(ch, null, 0) },
                         onBrowse = onBrowse,
                         onLanguages = { showLanguages = true },
                         watchFocus = watchFocus,
                         // Focus on the billboard buttons brings the whole billboard back into view.
-                        onFocused = { rowTracker.row = 0; scope.launch { columnState.animateScrollToItem(0) } },
+                        onFocused = { f -> billboardFocused = f; if (f) { rowTracker.row = 0; rowTracker.key = null } },
                     )
                 }
                 itemsIndexed(shelves, key = { _, s -> s.key }, contentType = { _, _ -> "shelf" }) { i, shelf ->
@@ -229,9 +247,12 @@ fun HomeScreen(
                         shelf = shelf, now = now, epgData = { epgData }, fetchEpg = epgMode,
                         onFetch = viewModel::fetchNativeEpgIfMissing,
                         // First row tucks 48 dp under the billboard (Netflix style); layout shrinks, drawing overlaps.
+                        defaultSpec = defaultSpec,
                         modifier = if (row == 1) Modifier.overlapUp(48.dp) else Modifier,
                         onRowFocused = {
-                            if (rowTracker.row != row) {
+                            // Only a real move into a different row scrolls (tracked by row key, not by recomposition).
+                            if (rowTracker.key != shelf.key) {
+                                rowTracker.key = shelf.key
                                 rowTracker.row = row
                                 // Focused row rests ~40% from the top.
                                 scope.launch { columnState.animateScrollToItem(row, -rowTopPx) }
@@ -241,13 +262,19 @@ fun HomeScreen(
                         onClick = { col, ch -> play(ch, shelf, shelf.indices[col]) },
                     )
                 }
-            }
+            } }
         }
       }
     }
 }
 
-private class RowTracker { var row = 0 }
+private class RowTracker { var row = 0; var key: String? = null }
+
+/** Billboard and list never scroll to reveal a focused child; scrolling is done explicitly on row changes. */
+@OptIn(ExperimentalFoundationApi::class)
+private object NoBringIntoView : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = 0f
+}
 
 /** Reports a layout [by] shorter than it draws and draws it that much higher, so it overlaps the item above. */
 private fun Modifier.overlapUp(by: androidx.compose.ui.unit.Dp): Modifier = layout { m, c ->
@@ -263,11 +290,11 @@ private fun HomeHero(
     hero: () -> Channel?,
     program: () -> EpgProgram?,
     now: Long,
-    onWatch: () -> Unit,
+    onWatch: (Channel) -> Unit,
     onBrowse: () -> Unit,
     onLanguages: () -> Unit,
     watchFocus: FocusRequester,
-    onFocused: () -> Unit,
+    onFocused: (Boolean) -> Unit,
 ) {
     val c = Rcx.colors
     val ch = hero()
@@ -276,6 +303,7 @@ private fun HomeHero(
     // Netflix billboard: art across the full content width at the top, 16:9 high but never above ~78% of the window.
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val heroHeight = minOf(maxWidth * 9f / 16f, windowH * 0.78f).coerceAtLeast(260.dp)
+        val textAreaH = (heroHeight * 0.5f).coerceAtLeast(120.dp)
         val textW = (maxWidth * 0.45f).coerceAtLeast(320.dp)
         val bottomFade = remember(c.bg) { Brush.verticalGradient(0f to Color.Transparent, 0.65f to Color.Transparent, 1f to c.bg) }
         val leftFade = remember(c.bg) { Brush.horizontalGradient(0f to c.bg.copy(alpha = 0.96f), 0.22f to c.bg.copy(alpha = 0.8f), 0.45f to Color.Transparent) }
@@ -314,6 +342,8 @@ private fun HomeHero(
                 Modifier.align(Alignment.BottomStart).padding(start = RcxDimens.safeH, bottom = 72.dp).width(textW),
             ) {
                 @Suppress("UnusedCrossfadeTargetStateParameter")
+                // Fixed-size, clipped, bottom-anchored text area: content changes can never change the billboard layout.
+                Box(Modifier.fillMaxWidth().height(textAreaH).clipToBounds(), contentAlignment = Alignment.BottomStart) {
                 Crossfade(targetState = ch?.id to prog?.title, animationSpec = tween(RcxMotion.HeroCrossfade), label = "heroText") { _ ->
                     Column {
                         if (ch != null) {
@@ -346,13 +376,14 @@ private fun HomeHero(
                         }
                     }
                 }
+                }
                 Spacer(Modifier.height(RcxDimens.s4))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(RcxDimens.s3),
-                    modifier = Modifier.onFocusChanged { if (it.hasFocus) onFocused() }.rcxLeftEdgeToRail(),
+                    modifier = Modifier.onFocusChanged { onFocused(it.hasFocus) }.rcxLeftEdgeToRail(),
                 ) {
                     HeroButton(
-                        stringResource(R.string.home_watch), onClick = onWatch, icon = Icons.Filled.PlayArrow, primary = true,
+                        stringResource(R.string.home_watch), onClick = { ch?.let(onWatch) }, icon = Icons.Filled.PlayArrow, primary = true,
                         modifier = Modifier.focusRequester(watchFocus).rcxPrimaryFocus(),
                     )
                     HeroButton(stringResource(R.string.settings_channel_languages), onClick = onLanguages)
@@ -394,6 +425,7 @@ internal fun heroContentScale(ratio: Float): ContentScale {
 
 // ───────────────────────── Shelves ─────────────────────────
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ShelfRow(
     shelf: Shelf,
@@ -404,6 +436,7 @@ private fun ShelfRow(
     onRowFocused: () -> Unit,
     onFocused: (Int, Channel) -> Unit,
     onClick: (Int, Channel) -> Unit,
+    @Suppress("OPT_IN_USAGE") defaultSpec: BringIntoViewSpec,
     modifier: Modifier = Modifier,
 ) {
     val state = rememberLazyListState()
@@ -412,7 +445,7 @@ private fun ShelfRow(
             shelfTitle(shelf), style = Rcx.type.title2.copy(fontWeight = FontWeight.SemiBold), color = Rcx.colors.tx, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = RcxDimens.safeH, bottom = RcxDimens.s1),
         )
-        LazyRow(
+        androidx.compose.runtime.CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) { LazyRow(
             state = state,
             modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onRowFocused() }.focusRestorer().rcxLeftEdgeToRail(),
             // Bleed room above and below: the focused card lifts and scales, the row clips.
@@ -428,7 +461,7 @@ private fun ShelfRow(
                     onClick = { onClick(col, ch) },
                 )
             }
-        }
+        } }
     }
 }
 
