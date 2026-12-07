@@ -104,7 +104,7 @@ fun ChannelRow(
             Text(
                 number.takeIf { it > 0 }?.toString() ?: "",
                 style = numberStyle(m.numberSize), color = fg, textAlign = TextAlign.End,
-                modifier = Modifier.width(m.numberWidth), maxLines = 1,
+                modifier = Modifier.widthIn(min = m.numberWidth), maxLines = 1, softWrap = false,
             )
             Box(Modifier.width(12.dp))
             ChannelPlate(channel.logoUrl, m.plateW, m.plateH)
@@ -197,14 +197,14 @@ fun CategoryChip(label: String, count: Int, selected: Boolean, onClick: () -> Un
     val c = Rcx.colors
     RcxClickable(
         onClick = onClick,
-        modifier = Modifier.height(36.dp),
+        modifier = Modifier.heightIn(min = 36.dp),
         shape = RoundedCornerShape(18.dp),
         container = if (selected) c.acc else c.s1,
         focusedContainer = c.inv,
         focusedScale = 1.04f,
     ) { focused ->
         val fg = if (focused) c.invTx else if (selected) c.accTx else c.t2
-        Row(Modifier.align(Alignment.Center).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.align(Alignment.Center).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = textStyle(Rcx.type.caption.fontSize, if (selected) FontWeight.SemiBold else FontWeight.Normal), color = fg, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 200.dp))
             Text("  $count", style = textStyle(Rcx.type.caption.fontSize), color = fg.copy(alpha = 0.7f), maxLines = 1)
@@ -216,8 +216,8 @@ fun CategoryChip(label: String, count: Int, selected: Boolean, onClick: () -> Un
 @Composable
 fun HeaderAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Rcx.colors
-    RcxClickable(onClick = onClick, modifier = modifier.height(38.dp)) { focused ->
-        Row(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    RcxClickable(onClick = onClick, modifier = modifier.heightIn(min = 38.dp)) { focused ->
+        Row(Modifier.align(Alignment.Center).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, tint = if (focused) c.invTx else c.t2, modifier = Modifier.size(20.dp))
             Box(Modifier.width(8.dp))
             Text(label, style = textStyle(Rcx.type.caption.fontSize, FontWeight.SemiBold), color = if (focused) c.invTx else c.tx, maxLines = 1,

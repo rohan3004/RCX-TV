@@ -306,7 +306,7 @@ private fun ShelfRow(
     }
     Column {
         Text(
-            shelfTitle(shelf), style = Rcx.type.title2, color = Rcx.colors.tx, maxLines = 1,
+            shelfTitle(shelf), style = Rcx.type.title2, color = Rcx.colors.tx, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = RcxDimens.safeH, bottom = RcxDimens.s1),
         )
         LazyRow(

@@ -13,6 +13,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.Color
 import com.rcx.tv.ui.components.NumberBlock
 import com.rcx.tv.ui.components.formatTime
@@ -341,7 +342,7 @@ private fun TvControls(ui: PlayerUi, d: OverlayData) {
 @Composable
 private fun BottomHint(items: List<Pair<String, String>>) {
     val c = Rcx.colors
-    Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
         Box(Modifier.playerGlass(RoundedCornerShape(10.dp), 0.8f).padding(horizontal = 14.dp, vertical = 5.dp)) {
             KeyHint(items, keyColor = c.t2, color = c.t3)
         }
@@ -466,7 +467,7 @@ internal fun CategoryChips(
             val isSel = g == sel
             RcxClickable(
                 onClick = { onPick(g) },
-                modifier = Modifier.height(56.dp),
+                modifier = Modifier.heightIn(min = 56.dp),
                 shape = RoundedCornerShape(28.dp),
                 container = if (isSel) c.inv else if (overVideo) StrapBg else c.s1,
             ) { focused ->

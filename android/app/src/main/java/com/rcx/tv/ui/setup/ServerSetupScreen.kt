@@ -281,13 +281,13 @@ private fun ServerList(
         servers.forEachIndexed { i, s ->
             RcxClickable(
                 onClick = { onPick(s) },
-                modifier = Modifier.fillMaxWidth().height(64.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)
                     .then(if (i == 0) Modifier.focusRequester(firstServerFocus) else Modifier),
                 container = c.s1,
                 focusedScale = 1.02f,
             ) { focused ->
                 Row(
-                    Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
@@ -342,7 +342,7 @@ private fun TvField(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(60.dp)
+                .heightIn(min = 60.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(c.s1)
                 .border(

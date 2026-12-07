@@ -695,14 +695,14 @@ internal fun SettingsRow(
                         destructive -> c.error
                         else -> c.tx
                     },
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                    maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
                 if (!description.isNullOrBlank()) {
                     Text(
                         description,
                         style = textStyle(14.sp),
                         color = if (focused) c.invTx.copy(alpha = 0.75f) else c.t2,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis
+                        maxLines = 3, overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -711,8 +711,8 @@ internal fun SettingsRow(
                     value,
                     style = textStyle(16.sp),
                     color = if (focused) c.invTx else c.t2,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 300.dp)
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 300.dp).padding(start = 12.dp)
                 )
             }
         }

@@ -77,12 +77,12 @@ fun SetupScreen(
                         onClick = { if (!sel) context.findActivity()?.let { com.rcx.tv.i18n.AppLocale.set(it, tag) } },
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
                         container = if (sel) c.acc.copy(alpha = 0.25f) else c.s2,
-                        modifier = Modifier.height(36.dp),
+                        modifier = Modifier.heightIn(min = 36.dp),
                     ) { focused ->
                         Text(
                             stringResource(label), style = Rcx.type.caption.copy(fontWeight = FontWeight.SemiBold),
                             color = if (focused) c.invTx else c.tx, maxLines = 1,
-                            modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp),
+                            modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp, vertical = 6.dp),
                         )
                     }
                 }

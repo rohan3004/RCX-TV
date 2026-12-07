@@ -170,11 +170,11 @@ fun ViewToggle(grid: Boolean, onSelect: (Boolean) -> Unit, modifier: Modifier = 
 @Composable
 fun LanguagesChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Rcx.colors
-    RcxClickable(onClick = onClick, modifier = modifier.height(40.dp), shape = RoundedCornerShape(8.dp), container = c.s1) { focused ->
+    RcxClickable(onClick = onClick, modifier = modifier.heightIn(min = 40.dp), shape = RoundedCornerShape(8.dp), container = c.s1) { focused ->
         Text(
             stringResource(R.string.settings_channel_languages), style = textStyle(16.sp, FontWeight.SemiBold),
             color = if (focused) c.invTx else c.t2, maxLines = 1,
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = 14.dp),
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 14.dp, vertical = 6.dp),
         )
     }
 }
@@ -191,7 +191,7 @@ fun <T> SegmentToggle(options: List<Pair<T, String>>, current: T, onSelect: (T) 
             val sel = current == value
             RcxClickable(
                 onClick = { if (!sel) onSelect(value) },
-                modifier = Modifier.height(36.dp)
+                modifier = Modifier.heightIn(min = 36.dp)
                     .semantics { selected = sel; role = Role.RadioButton }
                     .then(
                         if (sel) Modifier.drawBehind {

@@ -4,6 +4,8 @@ import com.rcx.tv.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -227,13 +229,13 @@ private fun OptionRow(label: String, value: String, h: Dp, modifier: Modifier = 
     val c = Rcx.colors
     val big = h >= 64.dp // TV sheet rows: larger type, rounder focus pill
     RcxClickable(
-        onClick = onClick, modifier = modifier.fillMaxWidth().height(h),
+        onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = h),
         shape = RoundedCornerShape(if (big) 16.dp else 10.dp),
         focusedScale = if (big) 1.02f else 1f, // visible lift on the focused row (TV)
     ) { focused ->
-        Row(Modifier.fillMaxWidth().padding(horizontal = if (big) 20.dp else 16.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
-            JText(label, if (big) 22.sp else 18.sp, color = if (focused) c.invTx else c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            if (value.isNotEmpty()) JText(value, if (big) 20.sp else 16.sp, color = if (focused) c.invTx else c.t2)
+        Row(Modifier.fillMaxWidth().padding(horizontal = if (big) 20.dp else 16.dp, vertical = 8.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
+            JText(label, if (big) 22.sp else 18.sp, color = if (focused) c.invTx else c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 2)
+            if (value.isNotEmpty()) JText(value, if (big) 20.sp else 16.sp, Modifier.widthIn(max = 220.dp).padding(start = 12.dp), color = if (focused) c.invTx else c.t2, maxLines = 2)
         }
     }
 }
@@ -243,9 +245,9 @@ private fun OptionRow(label: String, value: String, h: Dp, modifier: Modifier = 
 private fun InfoRow(label: String, value: String, h: Dp) {
     val c = Rcx.colors
     val big = h >= 64.dp
-    Row(Modifier.fillMaxWidth().height(h).padding(horizontal = if (big) 20.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        JText(label, if (big) 22.sp else 18.sp, color = c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        JText(value, if (big) 20.sp else 16.sp, color = c.t2)
+    Row(Modifier.fillMaxWidth().heightIn(min = h).padding(horizontal = if (big) 20.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        JText(label, if (big) 22.sp else 18.sp, color = c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 2)
+        JText(value, if (big) 20.sp else 16.sp, Modifier.widthIn(max = 220.dp).padding(start = 12.dp), color = c.t2, maxLines = 2)
     }
 }
 
@@ -254,13 +256,13 @@ private fun ChoiceRow(label: String, selected: Boolean, h: Dp, modifier: Modifie
     val c = Rcx.colors
     val big = h >= 64.dp
     RcxClickable(
-        onClick = onClick, modifier = modifier.fillMaxWidth().height(h),
+        onClick = onClick, modifier = modifier.fillMaxWidth().heightIn(min = h),
         shape = RoundedCornerShape(if (big) 16.dp else 10.dp),
         focusedScale = if (big) 1.02f else 1f, // visible lift on the focused row (TV)
     ) { focused ->
         val fg = if (focused) c.invTx else c.tx
-        Row(Modifier.fillMaxWidth().padding(horizontal = if (big) 20.dp else 16.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
-            JText(label, if (big) 22.sp else 18.sp, color = fg, weight = if (selected) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().padding(horizontal = if (big) 20.dp else 16.dp, vertical = 8.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
+            JText(label, if (big) 22.sp else 18.sp, color = fg, weight = if (selected) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f), maxLines = 2)
             if (selected) {
                 Icon(Icons.Default.Check, contentDescription = null, tint = if (focused) c.invTx else c.acc, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))

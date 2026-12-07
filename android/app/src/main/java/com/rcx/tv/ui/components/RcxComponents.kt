@@ -130,8 +130,13 @@ fun numberStyle(size: TextUnit) = TextStyle(
     fontFeatureSettings = "tnum", lineHeight = size * 1.1f,
 )
 
+/** Line-height ratio for [textStyle]. Devanagari (Hindi) needs more room for its marks above and below the line. */
+object ScriptMetrics {
+    @Volatile var lineFactor = 1.3f
+}
+
 fun textStyle(size: TextUnit, weight: FontWeight = FontWeight.Normal) = TextStyle(
-    fontFamily = RcxFonts.text, fontWeight = weight, fontSize = size, lineHeight = size * 1.3f,
+    fontFamily = RcxFonts.text, fontWeight = weight, fontSize = size, lineHeight = size * ScriptMetrics.lineFactor,
 )
 
 @Composable

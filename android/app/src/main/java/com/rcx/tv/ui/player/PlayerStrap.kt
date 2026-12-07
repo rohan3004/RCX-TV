@@ -388,7 +388,7 @@ internal fun NumberEntry(digits: String, match: Channel?, miss: String?, modifie
                     ChannelPlate(match.logoUrl, 48.dp, 32.dp)
                     Spacer(Modifier.width(12.dp))
                 }
-                JText(line, 20.sp, weight = FontWeight.SemiBold, color = if (digits.isNotEmpty() && match == null && miss == null) c.t2 else c.tx)
+                JText(line, 20.sp, Modifier.widthIn(max = 360.dp), weight = FontWeight.SemiBold, color = if (digits.isNotEmpty() && match == null && miss == null) c.t2 else c.tx, maxLines = 2)
             }
         }
     }

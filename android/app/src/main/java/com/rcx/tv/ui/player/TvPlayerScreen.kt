@@ -1753,7 +1753,7 @@ fun TvPlayerScreen(
             TvOverlays(ui, overlayData)
 
             if (playbackError == null) {
-                ReconnectingChip(reconnecting, Modifier.align(Alignment.TopCenter).padding(top = 40.dp))
+                ReconnectingChip(reconnecting && ui.overlay != PlayerOverlay.Options && ui.overlay != PlayerOverlay.Menu, Modifier.align(Alignment.TopCenter).padding(top = 40.dp))
             }
 
             val err = playbackError

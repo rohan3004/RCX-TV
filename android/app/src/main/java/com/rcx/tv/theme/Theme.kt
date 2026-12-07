@@ -56,6 +56,7 @@ fun RcxTheme(
     }
     val devanagari = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "hi"
     val type = remember(devanagari) { RcxTypography.Tv.forScript(devanagari) }
+    remember(devanagari) { com.rcx.tv.ui.components.ScriptMetrics.lineFactor = if (devanagari) 1.5f else 1.3f }
     CompositionLocalProvider(
         LocalRcxColors provides colors, LocalAccentKey provides accent,
         LocalRcxType provides type, LocalReduceMotion provides reduceMotion,

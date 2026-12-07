@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import com.rcx.tv.theme.rcxGlass
@@ -210,7 +211,7 @@ private fun TabBar(
                 val sel = tab == selected
                 RcxClickable(
                     onClick = { if (!sel) onSelect(tab) },
-                    modifier = Modifier.height(44.dp).then(if (sel) Modifier.focusRequester(selectedFocus) else Modifier),
+                    modifier = Modifier.heightIn(min = 44.dp).then(if (sel) Modifier.focusRequester(selectedFocus) else Modifier),
                     shape = RoundedCornerShape(50),
                     container = if (sel) c.tx.copy(alpha = 0.18f) else Color.Transparent,
                     focusedScale = 1.06f,

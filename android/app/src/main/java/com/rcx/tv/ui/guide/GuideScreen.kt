@@ -735,7 +735,10 @@ private fun TimeRuler(viewStart: Long, span: Long, now: Long, frozen: Dp, timeli
             while (k < viewStart + span) {
                 val x = (k - viewStart) * dpPerMs
                 // Skip a tick label that would sit under the now pill.
-                if (!showPill || kotlin.math.abs(x - nowX) > 52f) {
+                // The pill is ~90 dp wide and a tick label ~70 dp; both grow with the system font scale.
+                val fs = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                val clearsPill = x + 70f * fs < nowX - 26f || x > nowX - 26f + 92f * fs
+                if (!showPill || clearsPill) {
                     Text(
                         formatTime(k),
                         modifier = Modifier.offset(x = x.dp - 2.dp).align(Alignment.CenterStart),
@@ -805,8 +808,8 @@ private fun GuideRow(
         ) {
             Text(
                 shownNumber(channel).let { if (it > 0) it.toString() else "" },
-                modifier = Modifier.width(44.dp),
-                style = numberStyle(Rcx.type.callout.fontSize),
+                modifier = Modifier.widthIn(min = 44.dp),
+                style = numberStyle(Rcx.type.callout.fontSize), softWrap = false,
                 color = if (rowFocused) c.tx else c.t2,
                 textAlign = TextAlign.End,
                 maxLines = 1,
