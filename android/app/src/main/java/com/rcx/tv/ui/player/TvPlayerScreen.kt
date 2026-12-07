@@ -869,30 +869,23 @@ fun TvPlayerScreen(
         }
     }
 
-    // ─── Zap prefetch ───
-    // Once the channel has been playing for ~1.5 s, resolve the stream URL of the channel a zap up and
-    // a zap down would land on (same wrap-around as doZap, same language feed the zap would pick), so
-    // that zap skips the geturl round trip. Network only: no second player, no decoder. Sequential on
-    // IO and cancelled as soon as the channel changes. JioApiClient keeps at most 6 entries, each until
-    // its token is ~20 s from expiry, and never caches recorded-schedule (SonyLIV) files.
-    LaunchedEffect(exoPlayer, playingChannel, currentChannels, currentIndex, prefsLoaded, streamRefreshTrigger) {
+    // ─── Zap prefetch (player/ZapController.kt) ───
+    // Once the channel is READY (and has settled 1.5 s inside the controller), resolve the stream URL of
+    // the channel a zap up and a zap down would land on (same wrap-around as doZap, same language feed
+    // the zap would pick), so that zap skips the geturl round trip. Bounded, cancellable, with backoff.
+    val zap = remember { com.rcx.tv.player.ZapController.forJio(context, scope) { settingsManager.authDataFlow.first() } }
+    DisposableEffect(zap) { onDispose { zap.close() } }
+    LaunchedEffect(exoPlayer, playingChannel, currentChannels, currentIndex, prefsLoaded, streamRefreshTrigger, playbackError) {
         val playing = playingChannel ?: return@LaunchedEffect
-        if (!prefsLoaded) return@LaunchedEffect
+        zap.cancel() // a stale batch (previous channel) must not keep running while this one loads
+        if (!prefsLoaded || playbackError != null) return@LaunchedEffect
         while (exoPlayer.playbackState != Player.STATE_READY) delay(250)
-        delay(1_500)
-        if (exoPlayer.playbackState != Player.STATE_READY || playbackError != null) return@LaunchedEffect
         val list = currentChannels
-        val targets = com.rcx.tv.data.zapNeighbourIndices(currentIndex, list.size)
+        val neighbours = com.rcx.tv.data.zapNeighbourIndices(currentIndex, list.size)
             .mapNotNull { list.getOrNull(it) }
             .map { ch -> variantsFor(ch.id).firstOrNull { it.langCode == language }?.channel ?: ch }
             .map { it.channelNumber.toString() }
-            .filter { it != playing.channelNumber.toString() }
-            .distinct()
-        for (id in targets) {
-            val auth = settingsManager.authDataFlow.first() ?: return@LaunchedEffect
-            val ok = com.rcx.tv.data.JioApiClient.prefetchStreamUrl(context, id, auth)
-            android.util.Log.d("TvPlayer", "Prefetch $id: ${if (ok) "cached" else "skipped"}")
-        }
+        zap.onChannelChanged(playing.channelNumber.toString(), neighbours)
     }
 
     // Recorded-schedule channels: start at the scheduled position, move on at the programme end.
