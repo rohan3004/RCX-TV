@@ -1661,43 +1661,7 @@ fun TvPlayerScreen(
                 .then(if (!mini && pagePlayer && !inPip) Modifier.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing) else Modifier)
                 .focusRequester(focusRequester)
                 .focusable(enabled = !mini)
-                .then(if (mini) Modifier else Modifier.pointerInput(ui) {
-                    // Mouse / air-mouse: move shows the banner + top bar, wheel zaps, right-click opens the
-                    // quick menu. Touch: any touch while controls show restarts their hide timer.
-                    awaitPointerEventScope {
-                        var lastWheel = 0L
-                        while (true) {
-                            val e = awaitPointerEvent(PointerEventPass.Initial)
-                            val ch = e.changes.firstOrNull() ?: continue
-                            val mouse = ch.type == PointerType.Mouse
-                            when (e.type) {
-                                PointerEventType.Move -> if (mouse) {
-                                    if (!ui.pointerChrome) ui.pointerChrome = true
-                                    val ov = ui.overlay
-                                    if (isTv && (ov == PlayerOverlay.None || ov == PlayerOverlay.Banner)) ui.openControls()
-                                    else if (ov == PlayerOverlay.None) ui.showBanner() else ui.bumpThrottled()
-                                } else if (ui.overlay == PlayerOverlay.Banner) ui.bumpThrottled()
-                                PointerEventType.Scroll -> {
-                                    val ov = ui.overlay
-                                    if (ov == PlayerOverlay.None || ov == PlayerOverlay.Banner) {
-                                        val t = android.os.SystemClock.uptimeMillis()
-                                        val dy = ch.scrollDelta.y
-                                        if (dy != 0f && t - lastWheel > 250) {
-                                            lastWheel = t
-                                            actionsState.value.zap(if (dy > 0) 1 else -1)
-                                        }
-                                        e.changes.forEach { it.consume() }
-                                    }
-                                }
-                                PointerEventType.Press -> if (mouse && e.buttons.isSecondaryPressed) {
-                                    ui.overlay = PlayerOverlay.Menu
-                                    e.changes.forEach { it.consume() }
-                                } else if (!mouse && ui.overlay == PlayerOverlay.Banner) ui.bumpThrottled()
-                                else -> {}
-                            }
-                        }
-                    }
-                })
+                .then(if (mini) Modifier else Modifier.playerPointerInput(ui, isTv, actionsState))
                 .onPreviewKeyEvent { ev ->
                     // Mini: the bar's own buttons may hold focus; never zap / open menus from there.
                     if (mini) return@onPreviewKeyEvent false
@@ -1970,11 +1934,8 @@ fun TvPlayerScreen(
                 // Page players: over the picture, not the middle of the page (it used to cover the
                 // channel list on phones). Full screen: small, in the middle, clear of the channel card.
                 val errBox = if (pagePlayer) Modifier.videoBox(videoMode) else Modifier.matchParentSize()
-                Box(errBox, contentAlignment = Alignment.Center) { ErrorPanel(
-                    error = err,
-                    channel = currentChannel,
-                    firstFocus = errorFocus,
-                    touch = !isTv,
+                PlayerErrorLayer(
+                    box = errBox, error = err, channel = currentChannel, firstFocus = errorFocus, touch = !isTv,
                     onAction = { a ->
                         when (a) {
                             ErrorAction.Retry -> doRetry()
@@ -1983,8 +1944,7 @@ fun TvPlayerScreen(
                             ErrorAction.GoLive -> exitReplay()
                         }
                     },
-                    modifier = Modifier.padding(8.dp),
-                ) }
+                )
             }
 
             // ── Catch-up: the replayed programme ended ──
@@ -1997,17 +1957,10 @@ fun TvPlayerScreen(
                     com.rcx.tv.data.Catchup.nextProgramme(progs, endedReplay)
                         ?.takeIf { ch != null && com.rcx.tv.data.Catchup.isReplayable(ch, it, System.currentTimeMillis()) }
                 }
-                Box(errBox, contentAlignment = Alignment.Center) {
-                    ReplayEndPanel(
-                        finished = endedReplay.title,
-                        next = next,
-                        firstFocus = errorFocus,
-                        touch = !isTv,
-                        onNext = { replayNext(next) },
-                        onLive = { exitReplay() },
-                        modifier = Modifier.padding(24.dp),
-                    )
-                }
+                ReplayEndLayer(
+                    box = errBox, finished = endedReplay.title, next = next, firstFocus = errorFocus, touch = !isTv,
+                    onNext = { replayNext(next) }, onLive = { exitReplay() },
+                )
             }
         }
       }
@@ -2016,230 +1969,4 @@ fun TvPlayerScreen(
     LaunchedEffect(mini) {
         if (!mini) runCatching { focusRequester.requestFocus() }
     }
-}
-
-/** The video. Its own composable so overlay changes never recompose (or re-layout) the PlayerView. */
-@androidx.annotation.OptIn(UnstableApi::class)
-@Composable
-private fun VideoSurface(player: ExoPlayer, resizeMode: Int, modifier: Modifier, channel: Channel? = null, keepScreenOn: Boolean = true) {
-    // Debuggable builds only: a "novideo" file in the app's external files dir replaces the picture with
-    // a neutral placeholder, so UI screenshots for the README never contain channel video.
-    val ctx0 = LocalContext.current
-    val noVideo = remember {
-        (ctx0.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
-            java.io.File(ctx0.getExternalFilesDir(null), "novideo").exists()
-    }
-
-    var playerViewRef by remember { mutableStateOf<PlayerView?>(null) }
-
-    DisposableEffect(player, resizeMode, channel) {
-        val listener = object : Player.Listener {
-            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
-                playerViewRef?.let { view ->
-                    view.post { applyAspectRatio(view, player, resizeMode, channel) }
-                }
-            }
-        }
-        player.addListener(listener)
-        onDispose {
-            player.removeListener(listener)
-        }
-    }
-
-    androidx.compose.foundation.layout.Box(
-        modifier = modifier.clipToBounds(),
-        contentAlignment = Alignment.Center
-    ) {
-        AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    this.player = if (noVideo) null else player
-                    useController = false
-                    clipChildren = false
-                    clipToPadding = false
-                    setBackgroundColor(android.graphics.Color.BLACK)
-                    playerViewRef = this
-                    post { applyAspectRatio(this, player, resizeMode, channel) }
-                }
-            },
-            update = { view ->
-                playerViewRef = view
-                // Let the TV sleep / screensaver run on a user pause, an error or the replay-ended prompt.
-                view.keepScreenOn = keepScreenOn
-                if (!noVideo && view.player !== player) {
-                    view.player = player
-                }
-                applyAspectRatio(view, player, resizeMode, channel)
-            },
-            onRelease = { view ->
-                if (playerViewRef === view) playerViewRef = null
-                view.player = null
-            },
-            modifier = Modifier.fillMaxSize()
-        )
-        if (noVideo) {
-            // Screenshot stand-in for channel video: a frame from "Big Buck Bunny" (CC BY 3.0, Blender
-            // Foundation) placed in the app's files dir as novideo.jpg; plain dark if it's missing.
-            val frame: androidx.compose.ui.graphics.ImageBitmap? = remember {
-                runCatching {
-                    android.graphics.BitmapFactory.decodeFile(java.io.File(ctx0.getExternalFilesDir(null), "novideo.jpg").path)
-                        ?.asImageBitmap()
-                }.getOrNull()
-            }
-            if (frame != null) androidx.compose.foundation.Image(
-                frame, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().clipToBounds(),
-            ) else androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().drawBehind { drawRect(androidx.compose.ui.graphics.Color(0xFF17171A)) })
-        }
-    }
-}
-
-@androidx.annotation.OptIn(UnstableApi::class)
-private fun applyAspectRatio(view: PlayerView, player: ExoPlayer, resizeMode: Int, channel: Channel? = null) {
-    val contentFrame = view.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame) ?: return
-    val parentWidth = view.width.takeIf { it > 0 } ?: view.resources.displayMetrics.widthPixels
-    val parentHeight = view.height.takeIf { it > 0 } ?: view.resources.displayMetrics.heightPixels
-
-    val videoSize = player.videoSize
-    val rawW = videoSize.width
-    val rawH = videoSize.height
-    val streamAspect = correctedStreamAspect(rawW, rawH, videoSize.pixelWidthHeightRatio, channel?.aspectRatio)
-
-    val is43Stream = streamAspect < 1.5f
-    val isSdStream = (rawH in 1..576) || (rawW in 1..1024 && rawH in 1..600)
-    // FILL already stretches the decoded frame to the view. The extra 4:3 -> 16:9 widening is only for a
-    // wide frame carrying 4:3 picture with burned-in side bars (e.g. Zee Talkies 1024x576); on a frame
-    // that is itself 4:3 it pushed ~12.5% of the picture off each side.
-    val wideFrame = isWideFrame(rawW, rawH, videoSize.pixelWidthHeightRatio)
-    val fillWiden = (16.0f / 9.0f) / (4.0f / 3.0f) // ~1.3333334f
-
-    val pX = if (contentFrame.width > 0) contentFrame.width / 2f else parentWidth / 2f
-    val pY = if (contentFrame.height > 0) contentFrame.height / 2f else parentHeight / 2f
-    contentFrame.pivotX = pX
-    contentFrame.pivotY = pY
-    contentFrame.translationX = 0f
-    contentFrame.translationY = 0f
-
-    contentFrame.layoutParams = FrameLayout.LayoutParams(
-        FrameLayout.LayoutParams.MATCH_PARENT,
-        FrameLayout.LayoutParams.MATCH_PARENT,
-        Gravity.CENTER
-    )
-
-    when (resizeMode) {
-        0 -> { // Fit (Original view / Natural presentation)
-            contentFrame.setAspectRatio(streamAspect)
-            contentFrame.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT)
-            view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-            player.videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT
-            contentFrame.scaleX = 1.0f
-            contentFrame.scaleY = 1.0f
-        }
-        1, 3 -> { // Stretch / Fill (Full screen)
-            contentFrame.setAspectRatio(streamAspect)
-            contentFrame.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FILL)
-            view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
-            player.videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
-            if ((is43Stream || isSdStream) && wideFrame) {
-                // Stretch 4:3 broadcast content (pillarboxed in a 16:9 frame) horizontally to fill the screen
-                contentFrame.scaleX = fillWiden
-                contentFrame.scaleY = 1.0f
-            } else {
-                contentFrame.scaleX = 1.0f
-                contentFrame.scaleY = 1.0f
-            }
-        }
-        2, 4 -> { // Zoom (Crop black bars)
-            contentFrame.setAspectRatio(streamAspect)
-            contentFrame.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_ZOOM)
-            view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-            player.videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
-            if (is43Stream || isSdStream) {
-                // SD channels broadcasting in 16:9 windowbox/letterbox (like Zee Talkies 1024x576)
-                // Scaling both X and Y by 1.34x crops both pillarbox and letterbox black bars,
-                // displaying the widescreen movie full-screen with 100% natural proportions.
-                val zoomFactor = 1.34f
-                contentFrame.scaleX = zoomFactor
-                contentFrame.scaleY = zoomFactor
-            } else {
-                // HD stream zoom to crop cinema letterboxes (2.35:1)
-                contentFrame.scaleX = 1.15f
-                contentFrame.scaleY = 1.15f
-            }
-        }
-        5 -> { // 4:3 Forced (Classic television box format)
-            contentFrame.setAspectRatio(4.0f / 3.0f)
-            contentFrame.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT)
-            view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-            player.videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT
-            if (is43Stream) {
-                contentFrame.scaleX = 1.0f
-                contentFrame.scaleY = 1.0f
-            } else {
-                // Squeeze 16:9 wide frame to 4:3 (75% width centered)
-                contentFrame.scaleX = (4.0f / 3.0f) / (16.0f / 9.0f) // 0.75f
-                contentFrame.scaleY = 1.0f
-            }
-        }
-        6 -> { // 16:9 Forced (Widescreen format)
-            contentFrame.setAspectRatio(16.0f / 9.0f)
-            contentFrame.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FILL)
-            view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
-            player.videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
-            if (is43Stream && wideFrame) {
-                contentFrame.scaleX = fillWiden
-                contentFrame.scaleY = 1.0f
-            } else {
-                contentFrame.scaleX = 1.0f
-                contentFrame.scaleY = 1.0f
-            }
-        }
-        else -> {
-            contentFrame.setAspectRatio(streamAspect)
-            contentFrame.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT)
-            view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-            player.videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT
-            contentFrame.scaleX = 1.0f
-            contentFrame.scaleY = 1.0f
-        }
-    }
-
-    contentFrame.requestLayout()
-}
-
-private fun android.content.Context.findActivity(): ComponentActivity? {
-    var c: android.content.Context? = this
-    while (c is android.content.ContextWrapper) {
-        if (c is ComponentActivity) return c
-        c = c.baseContext
-    }
-    return null
-}
-
-/** AES-128 key URIs of Jio's non-DRM "Fallback" HLS (same rule the companion server uses). */
-private val JIO_KEY_HOST = Regex("(^|//)tv\\.media\\.jio\\.com/", RegexOption.IGNORE_CASE)
-
-private fun isHlsKeyUri(uri: String): Boolean =
-    uri.contains(".pkey", ignoreCase = true) || uri.contains("aes128.key", ignoreCase = true) ||
-        JIO_KEY_HOST.containsMatchIn(uri)
-
-/** TV: "Paused / Press OK to continue" once the controls layer has been closed while paused. */
-@Composable
-private fun TvPausedBadge(ui: PlayerUi, modifier: Modifier) {
-    val ov = ui.overlay
-    if (ov == PlayerOverlay.None || ov == PlayerOverlay.Banner) PausedBadge(touch = false, onPlay = {}, modifier = modifier)
-}
-
-/** Jio's recorded-schedule channels hand out a SonyLIV programme file instead of a live stream. */
-private fun isScheduleFileUrl(url: String): Boolean =
-    url.contains("slivcdn.com", ignoreCase = true) || url.contains("partner=jiotvvod", ignoreCase = true)
-
-/** A held zap loads the stream once no further zap came for this long. */
-private const val ZapHoldSettleMs = 300L
-
-/** The decoded frame is 16:9-shaped (unknown size counts as wide). Decides the FILL modes' 4:3 widening. */
-internal fun isWideFrame(rawW: Int, rawH: Int, pixelAspect: Float): Boolean {
-    if (rawW <= 0 || rawH <= 0) return true
-    val par = if (pixelAspect > 0f) pixelAspect else 1f
-    return rawW * par / rawH >= 1.5f
 }
