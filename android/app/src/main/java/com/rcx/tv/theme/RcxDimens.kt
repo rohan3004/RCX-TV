@@ -28,10 +28,6 @@ object RcxDimens {
     val radiusDialog = 24.dp
     val radiusPill = 999.dp
 
-    val tabBarHeight = 56.dp
-    /** Space a non-Home TV screen leaves for the tab bar (bar + its top margin). */
-    val tabBarReserve = 64.dp
-
     val shelfCardW = 288.dp
     val shelfCardH = 162.dp
     val shelfGap = 20.dp
@@ -39,7 +35,7 @@ object RcxDimens {
     /** Room around a shelf for the focus lift, scale and shadow (the lazy row clips to its bounds). */
     val shelfBleed = 24.dp
 
-    val heroHeight = 232.dp
+    val heroHeight = 296.dp
     val settingsRowHeight = 72.dp
     val settingsSidebarWidth = 360.dp
 }

@@ -102,6 +102,14 @@ fun formatTime(ms: Long): String = hhmm.get()!!.format(Date(ms))
 fun formatTimeShort(ms: Long): String = hm12.get()!!.format(Date(ms))
 fun formatAmPm(ms: Long): String = ampm.get()!!.format(Date(ms))
 fun formatDay(ms: Long): String = dayFormat().format(Date(ms))
+private val dayShortFmt = ThreadLocal<Pair<Locale, SimpleDateFormat>>()
+/** "3 Oct": the date in the narrow collapsed navigation rail. */
+fun formatDayShort(ms: Long): String {
+    val loc = Locale.getDefault().let { if (it.language == "en") Locale.UK else it }
+    val f = dayShortFmt.get()?.takeIf { it.first == loc }?.second
+        ?: SimpleDateFormat("d MMM", loc).also { dayShortFmt.set(loc to it) }
+    return f.format(Date(ms))
+}
 
 /** Now / next / later for one channel's guide at [now]. */
 @Immutable

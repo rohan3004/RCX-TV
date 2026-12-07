@@ -40,7 +40,14 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import kotlinx.coroutines.launch
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
@@ -142,11 +149,8 @@ fun HomeScreen(
     var restore by remember { mutableStateOf(box.v.row > 0) }
     val columnState = rememberLazyListState()
     val watchFocus = remember { FocusRequester() }
-    val shell = LocalShellChrome.current
-    LaunchedEffect(shell) {
-        snapshotFlow { tabBarHiddenForRow(columnState.firstVisibleItemIndex) }.collect { shell?.hidden = it }
-    }
-    DisposableEffect(shell) { onDispose { shell?.hidden = false } }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
 
     val ready = display.isNotEmpty()
     LaunchedEffect(ready) {
@@ -178,7 +182,20 @@ fun HomeScreen(
                 }
             } else LazyColumn(
                 state = columnState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize()
+                    // Up always finds something: a row scrolled out of the lazy list is not composed, so a plain
+                    // Up would dead-end. Try normally; if nothing is there, scroll one row up and try again.
+                    .onKeyEvent { e ->
+                        if (e.type != KeyEventType.KeyDown || e.key != Key.DirectionUp || box.v.row < 1) return@onKeyEvent false
+                        if (focusManager.moveFocus(FocusDirection.Up)) return@onKeyEvent true
+                        scope.launch {
+                            columnState.scrollToItem((box.v.row - 1).coerceAtLeast(0))
+                            withFrameNanos { }
+                            withFrameNanos { }
+                            focusManager.moveFocus(FocusDirection.Up)
+                        }
+                        true
+                    },
                 contentPadding = PaddingValues(bottom = RcxDimens.safeV + RcxDimens.s6),
                 verticalArrangement = Arrangement.spacedBy(RcxDimens.shelfVerticalGap - RcxDimens.shelfBleed),
             ) {
@@ -191,6 +208,8 @@ fun HomeScreen(
                         onBrowse = onBrowse,
                         onLanguages = { showLanguages = true },
                         watchFocus = watchFocus,
+                        // Focus on the hero brings the whole hero back into view.
+                        onFocused = { scope.launch { columnState.animateScrollToItem(0) } },
                     )
                 }
                 itemsIndexed(shelves, key = { _, s -> s.key }, contentType = { _, _ -> "shelf" }) { i, shelf ->
@@ -221,6 +240,7 @@ private fun HomeHero(
     onBrowse: () -> Unit,
     onLanguages: () -> Unit,
     watchFocus: FocusRequester,
+    onFocused: () -> Unit,
 ) {
     val c = Rcx.colors
     val ch = hero()
@@ -228,7 +248,7 @@ private fun HomeHero(
     // Pre-rendered scrims (one gradient object each, drawn as a rect: no blur, no extra pass).
     val sideScrim = remember(c.scrim) { Brush.horizontalGradient(listOf(c.scrim.copy(alpha = 0.85f), c.scrim.copy(alpha = 0.35f), Color.Transparent)) }
     val bottomScrim = remember(c.bg) { Brush.verticalGradient(0.55f to Color.Transparent, 1f to c.bg) }
-    Box(Modifier.fillMaxWidth().height(RcxDimens.heroHeight + RcxDimens.tabBarReserve)) {
+    Box(Modifier.fillMaxWidth().height(RcxDimens.heroHeight)) {
         // Backdrop: the show's picture if the guide has one, else a quiet gradient from the surface colour.
         Crossfade(targetState = prog?.posterUrl, animationSpec = tween(RcxMotion.HeroCrossfade), label = "heroArt", modifier = Modifier.fillMaxSize()) { url ->
             if (url != null) {
@@ -240,7 +260,7 @@ private fun HomeHero(
         }
         Box(Modifier.fillMaxSize().drawBehind { drawRect(sideScrim); drawRect(bottomScrim) })
         Column(
-            Modifier.align(Alignment.BottomStart).fillMaxHeight().padding(start = RcxDimens.safeH, bottom = RcxDimens.s5, top = RcxDimens.tabBarReserve)
+            Modifier.align(Alignment.BottomStart).fillMaxHeight().padding(start = RcxDimens.safeH, bottom = RcxDimens.s5, top = RcxDimens.s4)
                 .width(640.dp),
             verticalArrangement = Arrangement.Bottom,
         ) {
@@ -268,7 +288,7 @@ private fun HomeHero(
                 }
             }
             Spacer(Modifier.height(RcxDimens.s4))
-            Row(horizontalArrangement = Arrangement.spacedBy(RcxDimens.s3), modifier = Modifier.focusGroup()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(RcxDimens.s3), modifier = Modifier.onFocusChanged { if (it.hasFocus) onFocused() }.focusGroup()) {
                 RcxButton(
                     stringResource(R.string.home_watch), onClick = onWatch, icon = Icons.Filled.PlayArrow, primary = true,
                     modifier = Modifier.focusRequester(watchFocus), minHeight = 48.dp, fontSize = 18.sp,

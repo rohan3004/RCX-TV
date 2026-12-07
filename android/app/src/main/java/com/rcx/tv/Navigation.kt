@@ -69,7 +69,7 @@ private fun LoadingScreen() {
     }
 }
 
-/** A top-level screen inside the TV shell (tab bar on top). */
+/** A top-level screen inside the TV shell (navigation rail on the left). */
 @Composable
 private fun TopLevel(
     tvTab: TvTab,
@@ -81,7 +81,6 @@ private fun TopLevel(
         selected = tvTab,
         tabs = shellTabs(simple = com.rcx.tv.ui.main.LocalSimpleMode.current, hasFavorites = hasFavorites.value),
         onSelect = onTvTab,
-        overlay = tvTab == TvTab.Home,
     ) { m -> content(m.safeDrawingPadding()) }
 }
 
@@ -335,13 +334,10 @@ fun MainNavigation() {
                   TopLevel(tvTab, onTvTab, hasFavorites) { m ->
                     MainScreen(
                         onChannelClick = { index, group -> openPlayer(index, group) },
-                        onSettingsClick = {
-                            backStack.add(Settings)
-                        },
-                        onSearchClick = {
-                            backStack.add(Search)
-                        },
-                        onGuideClick = { backStack.add(Guide) },
+                        // Tab screens replace the stack above Home, so Back always returns to Home.
+                        onSettingsClick = { onTvTab(TvTab.Settings) },
+                        onSearchClick = { onTvTab(TvTab.Search) },
+                        onGuideClick = { onTvTab(TvTab.Guide) },
                         viewModel = mainViewModel,
                         modifier = m
                     )

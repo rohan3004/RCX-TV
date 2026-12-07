@@ -1,6 +1,6 @@
 package com.rcx.tv.ui.main
 
-/** TV top tabs. Order here is the order on screen. */
+/** TV navigation rail tabs. Order here is the order on screen. */
 enum class TvTab { Home, Live, Favorites, Guide, Search, Settings }
 
 /**
@@ -16,12 +16,9 @@ fun shellTabs(simple: Boolean, hasFavorites: Boolean): List<TvTab> = buildList {
     add(TvTab.Settings)
 }
 
-/** The tab to highlight: [wanted] if it is shown, else Live TV (e.g. Favorites after the last favourite was removed). */
+/** The tab to highlight: [wanted] if it is shown, else Live Channels (e.g. Favorites after the last favourite was removed). */
 fun effectiveTab(wanted: TvTab, tabs: List<TvTab>): TvTab =
     if (wanted in tabs) wanted else if (TvTab.Live in tabs) TvTab.Live else tabs.first()
-
-/** The tab bar stays on screen at first; it slides away only on a deep scroll (third row on) and returns on the way back up. */
-fun tabBarHiddenForRow(firstVisibleRow: Int): Boolean = firstVisibleRow >= 2
 
 /**
  * Where focus goes on the Home screen, kept across leaving to the player and coming back.

@@ -23,13 +23,6 @@ class ShellLogicTest {
         assertEquals(TvTab.Guide, effectiveTab(TvTab.Guide, tabs))
     }
 
-    @Test fun tabBarHidesPastFirstRow() {
-        assertFalse(tabBarHiddenForRow(0))
-        assertFalse(tabBarHiddenForRow(1))
-        assertTrue(tabBarHiddenForRow(2))
-        assertTrue(tabBarHiddenForRow(7))
-    }
-
     @Test fun homeFocusClampsWhenListsShrink() {
         val cols = { r: Int -> if (r == 0) 1 else 3 }
         assertEquals(HomeFocus(2, 2), HomeFocus(2, 9).clamped(4, cols))
