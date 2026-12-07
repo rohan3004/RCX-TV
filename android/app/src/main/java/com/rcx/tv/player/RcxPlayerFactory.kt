@@ -32,7 +32,7 @@ object RcxPlayerFactory {
      *                      never falls back to ffmpeg/software decode that would max out a weak CPU.
      *                      When false, software decoding is allowed as a fallback.
      */
-    @androidx.annotation.OptIn(UnstableApi::class)
+    @androidx.annotation.OptIn(UnstableApi::class, androidx.media3.common.util.ExperimentalApi::class)
     fun create(
         context: Context,
         preferredAudioLang: String,
