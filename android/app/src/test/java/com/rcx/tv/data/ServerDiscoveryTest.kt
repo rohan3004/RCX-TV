@@ -18,6 +18,18 @@ class ServerDiscoveryTest {
     }
 
     @Test
+    fun toServer_acceptsNewAndLegacyAppIds() {
+        assertEquals("http://10.0.0.2:8080", ServerDiscovery.toServer("10.0.0.2", "rcx-server", "full", "n", 8080, false)?.url)
+        assertEquals("http://10.0.0.2:8080", ServerDiscovery.toServer("10.0.0.2", "jtv-server", "full", "n", 8080, false)?.url)
+    }
+
+    @Test
+    fun nsdTypes_newPreferredLegacyKept() {
+        assertEquals("_rcx-server._tcp", ServerDiscovery.SERVICE_TYPE)
+        assertEquals("_jtv-server._tcp", ServerDiscovery.LEGACY_SERVICE_TYPE)
+    }
+
+    @Test
     fun toServer_rejectsOtherAppsAndBadPorts() {
         assertNull(ServerDiscovery.toServer("192.168.1.5", "something", "full", "x", 8080, false))
         assertNull(ServerDiscovery.toServer("192.168.1.5", "jtv-server", "full", "x", 0, false))

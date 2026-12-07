@@ -27,16 +27,21 @@ import java.net.Inet4Address
 import java.net.URL
 
 /**
- * Finds RCX-TV servers on the home network: probes `GET http://<ip>:29180/jtv-server` on every host of this
- * device's /24 and, in parallel, browses NSD for `_jtv-server._tcp`. Whole scan ends after ~4 s.
- *
- * TODO(rcx-server): the path, NSD type and `app` value below keep the old "jtv-server" names so the app still
- * finds servers built before the server rename. Switch to rcx-server (dual probe/browse) in the server task.
+ * Finds RCX-TV servers on the home network: probes `GET http://<ip>:29180/rcx-server` (then the old
+ * `/jtv-server`) on every host of this device's /24 and, in parallel, browses NSD for `_rcx-server._tcp`
+ * (and the old `_jtv-server._tcp`). Whole scan ends after ~4 s. The old names are kept for one release so
+ * servers built before the rename are still found.
  */
 object ServerDiscovery {
     const val PROBE_PORT = 29180
-    // TODO(rcx-server): old NSD type, see the class comment.
-    private const val SERVICE_TYPE = "_jtv-server._tcp"
+    const val SERVICE_TYPE = "_rcx-server._tcp"
+    const val LEGACY_SERVICE_TYPE = "_jtv-server._tcp"
+    private val SERVICE_TYPES = listOf(SERVICE_TYPE, LEGACY_SERVICE_TYPE)
+
+    const val APP_ID = "rcx-server"
+    const val LEGACY_APP_ID = "jtv-server"
+    /** Probe paths, new first. */
+    private val PROBE_PATHS = listOf("/rcx-server", "/jtv-server")
 
     data class Server(val name: String, val url: String, val lite: Boolean)
 
@@ -46,8 +51,7 @@ object ServerDiscovery {
 
     /** A probe reply (or NSD record) as a server entry, or null when it isn't an RCX-TV server. */
     fun toServer(ip: String, app: String, kind: String, name: String, port: Int, https: Boolean): Server? {
-        // TODO(rcx-server): also accept "rcx-server" once servers send it.
-        if (app != "jtv-server" || port !in 1..65535) return null
+        if ((app != APP_ID && app != LEGACY_APP_ID) || port !in 1..65535) return null
         return Server(name.trim().ifBlank { ip }, "${if (https) "https" else "http"}://$ip:$port", kind == "lite")
     }
 
@@ -90,9 +94,13 @@ object ServerDiscovery {
             .filter { LanAddress.isPrivate(it) && !it.isLoopbackAddress }
     }
 
-    private fun probe(ip: String): Server? = runCatching {
-        // TODO(rcx-server): probe /rcx-server first, then fall back to this old path.
-        val c = URL("http://$ip:$PROBE_PORT/jtv-server").openConnection() as HttpURLConnection
+    private fun probe(ip: String): Server? {
+        for (path in PROBE_PATHS) probeOne(ip, path)?.let { return it }
+        return null
+    }
+
+    private fun probeOne(ip: String, path: String): Server? = runCatching {
+        val c = URL("http://$ip:$PROBE_PORT$path").openConnection() as HttpURLConnection
         c.connectTimeout = 350
         c.readTimeout = 800
         try {
@@ -108,23 +116,31 @@ object ServerDiscovery {
         } finally { c.disconnect() }
     }.getOrNull()
 
-    /** Browses `_jtv-server._tcp` for 3 s. A found host is probed for its full info, else its TXT record is used. */
+    /** Browses `_rcx-server._tcp` and the old `_jtv-server._tcp` for 3 s. A found host is probed for its full info, else its TXT record is used. */
     private suspend fun browseNsd(ctx: Context, onFound: suspend (Server?) -> Unit) = coroutineScope {
         val mgr = ctx.getSystemService(NsdManager::class.java) ?: return@coroutineScope
         val mcast = runCatching {
             ctx.getSystemService(WifiManager::class.java)?.createMulticastLock("rcx-server-scan")?.apply { setReferenceCounted(false); acquire() }
         }.getOrNull()
         val queue = Channel<NsdServiceInfo>(Channel.UNLIMITED)
-        val listener = object : NsdManager.DiscoveryListener {
-            override fun onDiscoveryStarted(serviceType: String) {}
-            override fun onDiscoveryStopped(serviceType: String) {}
-            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) { queue.close() }
-            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
-            override fun onServiceFound(si: NsdServiceInfo) { queue.trySend(si) }
-            override fun onServiceLost(si: NsdServiceInfo) {}
+        // A failed browse of one type must not end the other: the queue closes only when all have failed.
+        var failed = 0
+        val listeners = SERVICE_TYPES.map {
+            object : NsdManager.DiscoveryListener {
+                override fun onDiscoveryStarted(serviceType: String) {}
+                override fun onDiscoveryStopped(serviceType: String) {}
+                override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
+                    if (synchronized(queue) { ++failed } >= SERVICE_TYPES.size) queue.close()
+                }
+                override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
+                override fun onServiceFound(si: NsdServiceInfo) { queue.trySend(si) }
+                override fun onServiceLost(si: NsdServiceInfo) {}
+            }
         }
         try {
-            runCatching { mgr.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener) }.onFailure { queue.close() }
+            SERVICE_TYPES.zip(listeners).forEach { (type, l) ->
+                runCatching { mgr.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, l) }.onFailure { l.onStartDiscoveryFailed(type, -1) }
+            }
             withTimeoutOrNull(3_000) {
                 for (si in queue) { // one resolve at a time: older Android fails parallel resolves
                     val r = withTimeoutOrNull(2_000) { LanSync.resolve(mgr, si) } ?: continue
@@ -132,7 +148,7 @@ object ServerDiscovery {
                 }
             }
         } finally {
-            runCatching { mgr.stopServiceDiscovery(listener) }
+            listeners.forEach { l -> runCatching { mgr.stopServiceDiscovery(l) } }
             runCatching { mcast?.release() }
         }
     }
@@ -144,6 +160,6 @@ object ServerDiscovery {
         if (!LanAddress.isPrivate(host)) return null
         val ip = host.hostAddress ?: return null
         val txt = si.attributes.mapValues { (_, v) -> v?.toString(Charsets.UTF_8).orEmpty() }
-        return probe(ip) ?: toServer(ip, "jtv-server", txt["kind"].orEmpty(), txt["name"].orEmpty(), si.port, false)
+        return probe(ip) ?: toServer(ip, APP_ID, txt["kind"].orEmpty(), txt["name"].orEmpty(), si.port, false)
     }
 }
