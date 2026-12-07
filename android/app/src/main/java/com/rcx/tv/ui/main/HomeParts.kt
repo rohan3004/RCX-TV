@@ -92,6 +92,7 @@ fun ChannelRow(
         modifier = modifier.fillMaxWidth().heightIn(min = m.height),
         container = if (isMoving) c.acc else Color.Transparent,
         focusedContainer = if (isMoving) c.acc else c.inv,
+        focusedScale = if (Rcx.isTv && !isMoving) 1.02f else 1f,
     ) { focused ->
         val inverted = focused || isMoving
         val fg = if (isMoving) c.accTx else if (focused) c.invTx else c.tx
@@ -165,6 +166,7 @@ fun CategoryRow(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().height(height),
         container = if (selected) c.s2 else Color.Transparent,
+        focusedScale = if (Rcx.isTv) 1.04f else 1f,
     ) { focused ->
         Row(
             Modifier.padding(horizontal = 12.dp).align(Alignment.CenterStart),

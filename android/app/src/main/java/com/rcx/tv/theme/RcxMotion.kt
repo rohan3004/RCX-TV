@@ -4,7 +4,12 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 
 /**
  * Motion tokens. Only transform and alpha are ever animated (graphicsLayer), never size, padding or blur.
@@ -37,3 +42,26 @@ object RcxMotion {
 }
 
 val LocalReduceMotion = staticCompositionLocalOf { false }
+
+/**
+ * Content arriving (tvOS style): fades in and settles up from [offset] whenever [key] changes, e.g. the channel
+ * list after a category switch or the preview pane after focus moves. Alpha and translation only, read inside the
+ * graphicsLayer lambda so the animation never recomposes the content. Instant with reduce motion.
+ */
+@androidx.compose.runtime.Composable
+fun Modifier.rcxEnter(key: Any?, offset: androidx.compose.ui.unit.Dp = 16.dp, durationMs: Int = RcxMotion.ScreenChange): Modifier {
+    val reduce = LocalReduceMotion.current
+    val p = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { offset.toPx() }
+    var first by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+    androidx.compose.runtime.LaunchedEffect(key, reduce) {
+        if (first || reduce) { first = false; p.snapTo(1f); return@LaunchedEffect }
+        p.snapTo(0f)
+        p.animateTo(1f, tween(durationMs, easing = RcxMotion.Decelerate))
+    }
+    return this.graphicsLayer {
+        val v = p.value
+        alpha = v
+        translationY = (1f - v) * px
+    }
+}

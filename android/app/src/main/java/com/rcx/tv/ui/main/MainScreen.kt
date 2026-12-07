@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import com.rcx.tv.theme.RcxMotion
+import com.rcx.tv.theme.rcxEnter
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -533,14 +535,14 @@ fun MainScreen(
                                 delay(250)
                                 nearPosters.forEach { coil.Coil.imageLoader(ctx).enqueue(posterRequest(ctx, it)) }
                             }
-                            PreviewPane(
+                            Box(Modifier.rcxEnter(ch.id, offset = 8.dp, durationMs = RcxMotion.HeroCrossfade)) { PreviewPane(
                                 ch, epgData[ch.id].orEmpty(), now,
                                 number = if (isFavoritesGroup) shown.indexOfFirst { it.id == ch.id } + 1 else ch.shownNo,
                                 isFavorite = favoriteChannels.contains(ch.id),
                                 onWatch = { play(ch) },
                                 onFavorite = { if (favoriteChannels.contains(ch.id)) confirmUnfav = ch else viewModel.toggleFavorite(ch.id) },
                                 onOptions = { menuChannel = ch },
-                            )
+                            ) }
                         }
                     },
                 )
@@ -672,12 +674,12 @@ private fun WideHome(
             if (grid) {
                 // Grid: the whole width for cards, the focused channel's details on a strip underneath.
                 Column(Modifier.weight(1f).fillMaxHeight()) {
-                    Box(Modifier.weight(1f).fillMaxWidth()) { list() }
+                    Box(Modifier.weight(1f).fillMaxWidth().rcxEnter(selected)) { list() }
                     Spacer(Modifier.height(8.dp))
                     info()
                 }
             } else {
-                Box(Modifier.weight(1f).fillMaxHeight()) { list() }
+                Box(Modifier.weight(1f).fillMaxHeight().rcxEnter(selected)) { list() }
                 Spacer(Modifier.width(24.dp))
                 Box(Modifier.width(if (tv) 270.dp else 340.dp).fillMaxHeight()) { preview() }
             }
