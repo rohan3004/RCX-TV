@@ -109,8 +109,11 @@ object RcxPlayerFactory {
             // refuse switches that would not be seamless: ABR holds its rendition instead of glitching.
             // For a LIVE TV app a rock-steady picture beats chasing the last rung of bitrate.
             .setAllowVideoNonSeamlessAdaptiveness(false)
-            // Quality bounds (min AND max) are applied per-selection in TvPlayerScreen so an explicit
-            // user choice is a FLOOR as well as a ceiling.
+            // Default = HIGHEST quality (QualityPolicy): no size/bitrate cap, no viewport limit, best
+            // decodable track. The per-selection bounds for a manual override or a recovery downshift are
+            // applied later with QualityPolicy.apply (see docs/PERF_NOTES.md).
+            .setViewportSizeToPhysicalDisplaySize(false)
+            .setForceHighestSupportedBitrate(true)
             .build()
 
         // Buffering tuned for smooth LIVE playback on a wired connection. Large buffers ride out CDN

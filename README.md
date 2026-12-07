@@ -4,7 +4,24 @@
 
 # RCX-TV — Live TV, made easy
 
-**Live TV that anyone at home can use: on the big TV with a plain remote, on your phone, and on your tablet.**
+**Live TV for the big screen, made for a plain TV remote.**
+
+## Supported devices
+
+RCX - Live TV+ installs and runs on **Fire TV, Android TV and Google TV only** (Android 7.0 / API 24 and up).
+The manifest requires `android.software.leanback`, so phones and tablets cannot install it from a store and
+get no launcher icon.
+
+| Device | OS | API | Supported |
+|---|---|---|---|
+| Fire TV Stick 3rd gen, Fire TV Cube 2nd gen | Fire OS 6 | 25 | yes (minSdk 24 covers it) |
+| Fire TV Stick Lite, Fire TV Stick 4K / 4K Max | Fire OS 7 / 8 | 28 / 28+ | yes |
+| Android TV, Google TV (incl. Chromecast with Google TV) | Android 7.0+ | 24+ | yes |
+| Fire TV Stick 1st/2nd gen, Fire TV 1st gen | Fire OS 5 | 22 | **no** (below API 24) |
+| Phones, tablets | any | any | **no** |
+
+Not verified on physical Fire TV hardware yet. Sideload with `adb install` (Fire TV: Settings, My Fire TV,
+Developer options, ADB debugging); the app appears under Your Apps & Channels.
 
 [![Stable](https://img.shields.io/github/v/release/rohan3004/RCX-TV?label=stable&color=success)](https://github.com/rohan3004/RCX-TV/releases/latest)
 [![Beta](https://img.shields.io/github/v/release/rohan3004/RCX-TV?include_prereleases&label=beta&color=F0A12E)](https://github.com/rohan3004/RCX-TV/releases)

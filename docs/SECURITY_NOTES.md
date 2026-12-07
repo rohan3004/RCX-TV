@@ -27,3 +27,13 @@ set `exported="false"`, test cold boot on Fire OS 7 and 8 with "Open when the TV
 Repo `rohan3004/RCX-TV`. https only, hosts `github.com`, `api.github.com`, `*.githubusercontent.com` (also after
 redirects). The APK is installed only if its SHA-256 matches the release's `<apk>.sha256` asset (published by CI
 and `release-beta.sh`) or GitHub's `digest` field, and the signing certificate matches the installed app.
+
+## TV-only manifest (permissions audit)
+
+The app declares `android.software.leanback` as required and only the `LEANBACK_LAUNCHER` category. Permissions kept:
+INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE (LAN sync), WAKE_LOCK (playback),
+REQUEST_INSTALL_PACKAGES (in-app update), RECEIVE_BOOT_COMPLETED, FOREGROUND_SERVICE(+_SPECIAL_USE) and
+SYSTEM_ALERT_WINDOW (all four for "open when the TV starts"; `AutoStart.allowed` checks `Settings.canDrawOverlays`
+on Android 10+), WRITE_EPG_DATA (Watch Next), WRITE_EXTERNAL_STORAGE (maxSdk 28, backup export).
+SYSTEM_ALERT_WINDOW is used, so it stays. Picture-in-picture stays (Android TV and Fire OS support it).
+`isGame=false` and `hasFragileUserData=false` are explicit. No permission was removed.
