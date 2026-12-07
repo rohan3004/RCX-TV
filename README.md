@@ -394,3 +394,7 @@ RCX-TV is an independent, unofficial client made for **educational purposes**. I
 ## 📄 License
 
 [Apache License 2.0](LICENSE). You're free to use, modify, fork or port RCX-TV, as long as you keep the copyright and licence notice ([NOTICE](NOTICE)).
+
+---
+
+<p align="center">Made with 💖 by Rohan Chakravarty</p>
