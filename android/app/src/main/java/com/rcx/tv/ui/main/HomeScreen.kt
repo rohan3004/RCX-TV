@@ -54,10 +54,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -153,6 +155,9 @@ fun HomeScreen(
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
 
     val ready = display.isNotEmpty()
+    // Entering Home (launch, tab switch, back from the player) always starts at item 0, offset 0 unless a deeper
+    // shelf is being restored below.
+    LaunchedEffect(ready) { if (ready && box.v.row <= 1) columnState.scrollToItem(0) }
     LaunchedEffect(ready) {
         if (!ready || restore) return@LaunchedEffect
         withFrameNanos { }
@@ -164,7 +169,8 @@ fun HomeScreen(
         val target = box.v.clamped(shelves.size + 1) { r -> if (r == 0) 1 else shelves[r - 1].channels.size }
         if (target.row == 0) { restore = false; withFrameNanos { }; runCatching { watchFocus.requestFocus() }; return@LaunchedEffect }
         box.v = target
-        columnState.scrollToItem(target.row)
+        // Row 1 (first shelf) fits under the hero: stay at the top so the hero is not chopped.
+        columnState.scrollToItem(if (target.row <= 1) 0 else target.row)
     }
 
     var showLanguages by rememberSaveable { mutableStateOf(false) }
@@ -248,7 +254,10 @@ private fun HomeHero(
     // Pre-rendered scrims (one gradient object each, drawn as a rect: no blur, no extra pass).
     val sideScrim = remember(c.scrim) { Brush.horizontalGradient(listOf(c.scrim.copy(alpha = 0.85f), c.scrim.copy(alpha = 0.35f), Color.Transparent)) }
     val bottomScrim = remember(c.bg) { Brush.verticalGradient(0.55f to Color.Transparent, 1f to c.bg) }
-    Box(Modifier.fillMaxWidth().height(RcxDimens.heroHeight)) {
+    // About 45% of the window height (min 240dp) so it is right at every density; the content below is
+    // sized to fit 240dp without clipping at the top.
+    val heroHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp.coerceAtLeast(240.dp)
+    Box(Modifier.fillMaxWidth().height(heroHeight)) {
         // Backdrop: the show's picture if the guide has one, else a quiet gradient from the surface colour.
         Crossfade(targetState = prog?.posterUrl, animationSpec = tween(RcxMotion.HeroCrossfade), label = "heroArt", modifier = Modifier.fillMaxSize()) { url ->
             if (url != null) {
@@ -260,7 +269,7 @@ private fun HomeHero(
         }
         Box(Modifier.fillMaxSize().drawBehind { drawRect(sideScrim); drawRect(bottomScrim) })
         Column(
-            Modifier.align(Alignment.BottomStart).fillMaxHeight().padding(start = RcxDimens.safeH, bottom = RcxDimens.s5, top = RcxDimens.s4)
+            Modifier.align(Alignment.BottomStart).fillMaxHeight().padding(start = RcxDimens.safeH, bottom = RcxDimens.s4, top = RcxDimens.s2)
                 .width(640.dp),
             verticalArrangement = Arrangement.Bottom,
         ) {
@@ -277,17 +286,16 @@ private fun HomeHero(
                             Spacer(Modifier.width(RcxDimens.s3))
                             Text(ch.name, style = Rcx.type.callout, color = c.t2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Spacer(Modifier.height(RcxDimens.s3))
-                        Text(prog?.title ?: ch.name, style = Rcx.type.title1, color = c.tx, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(RcxDimens.s2))
+                        Text(prog?.title ?: ch.name, style = Rcx.type.title1, color = c.tx, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (prog != null) {
-                            Spacer(Modifier.height(RcxDimens.s2))
                             Text("${formatTime(prog.startMs)} – ${formatTime(prog.stopMs)}", style = Rcx.type.callout, color = c.t2, maxLines = 1)
-                            RcxProgress(prog.progress(now), Modifier.padding(top = RcxDimens.s3).width(420.dp), height = 4.dp)
+                            RcxProgress(prog.progress(now), Modifier.padding(top = RcxDimens.s2).width(420.dp), height = 4.dp)
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(RcxDimens.s4))
+            Spacer(Modifier.height(RcxDimens.s3))
             Row(horizontalArrangement = Arrangement.spacedBy(RcxDimens.s3), modifier = Modifier.onFocusChanged { if (it.hasFocus) onFocused() }.focusGroup()) {
                 RcxButton(
                     stringResource(R.string.home_watch), onClick = onWatch, icon = Icons.Filled.PlayArrow, primary = true,

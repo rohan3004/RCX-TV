@@ -133,9 +133,11 @@ fun TvShell(
         }
     }
 
+    val numberPad = rememberChannelNumberPad() // Menu key: quick channel number pad (ChannelNumberPad.kt)
     Box(
         Modifier.fillMaxSize().background(Rcx.colors.bg)
             .onKeyEvent { e ->
+                if (numberPad.onKey(e)) return@onKeyEvent true
                 if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
                 when (e.key) {
                     Key.DirectionLeft -> {
