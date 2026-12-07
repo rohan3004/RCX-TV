@@ -33,10 +33,13 @@ test("Jio channel: proxy refuses a non-Jio host (no credentials leak)", async ()
 
 test("extra channel: proxy fetches its own third-party host with its own headers", async () => {
   const f = mockFetch(() => new Response("#EXTM3U\n", { status: 200 }));
-  const { initExtraChannels, getExtraChannelSync, stopExtraChannelsScheduler } = await import("../src/jio/extraChannels");
+  const { initExtraChannels, loadExtraChannels, getExtraChannelSync, stopExtraChannelsScheduler } = await import("../src/jio/extraChannels");
   const { proxyUpstream } = await import("../src/proxy/streamProxy");
   try {
     initExtraChannels();
+    // initExtraChannels starts a background playlist/token refresh that also goes through fetch;
+    // let it finish so it neither adds calls nor swaps the channel mid-test.
+    await loadExtraChannels();
     const ch = getExtraChannelSync("162");
     assert.ok(ch && !/(^|\.)jio\.com$/.test(new URL(ch.streamUrl).hostname));
     f.calls.length = 0;
