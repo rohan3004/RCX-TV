@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lang_filter_more">+%d</string>
+    <string name="tv_guide_title">टीवी गाइड</string>
+    <string name="guide_next_line">अगला %1$s · %2$s</string>
+    <string name="guide_coming_up">आगे आ रहा है</string>
+    <string name="guide_hint_hold_ok">OK दबाए रखें</string>
 </resources>
