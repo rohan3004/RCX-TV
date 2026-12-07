@@ -354,7 +354,7 @@ class EpgRepository(private val context: Context) {
                 return@withContext programs
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to fetch native EPG for $channelId", e)
+            Log.e(TAG, "Failed to fetch native EPG for $channelId: ${e.javaClass.simpleName}")
         } finally {
             connection?.disconnect()
         }

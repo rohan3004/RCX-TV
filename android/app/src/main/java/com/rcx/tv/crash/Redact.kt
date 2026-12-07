@@ -13,11 +13,13 @@ object Redact {
         "authorization", "proxy-authorization", "cookie", "set-cookie",
         "ssotoken", "accesstoken", "access_token", "authtoken", "refreshtoken", "refresh_token",
         "subscriberid", "crmid", "uniqueid", "userid", "deviceid", "lbcookie",
-        "token", "code", "accesscode", "password", "otp", "mobile", "x-api-key", "appkey",
+        "token", "code", "accesscode", "password", "username", "otp", "mobile", "x-api-key", "appkey",
     )
 
     private val HDNEA = Regex("(__hdnea__=)[^\\s\"'&;,]+", RegexOption.IGNORE_CASE)
     private val BEARER = Regex("(\\bBearer\\s+)[A-Za-z0-9._~+/=-]+")
+    /** `scheme://user:pass@host`: credentials embedded in a URL (Xtream/M3U links). */
+    private val USERINFO = Regex("(?i)(\\b[a-z][a-z0-9+.-]*://)[^/\\s:@]+:[^/\\s@]+@")
     private val JWT = Regex("\\beyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}(?:\\.[A-Za-z0-9_-]+)?")
     private val KEYS = Regex(
         "([\"']?\\b(?:" + SECRET_KEYS.joinToString("|") +
@@ -27,6 +29,7 @@ object Redact {
     private val PHONE = Regex("(?<![\\d.])(?:\\+?91[- ]?)?[6-9]\\d{9}(?![\\d.])")
 
     fun secrets(text: String): String = text
+        .replace(USERINFO, "$1[redacted]@")
         .replace(HDNEA, "$1[redacted]")
         .replace(BEARER, "$1[redacted]")
         .replace(JWT, "[redacted-jwt]")

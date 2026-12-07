@@ -305,7 +305,7 @@ object JioApiClient {
                 Result.success(Unit)
             } else {
                 val errorText = readResponseBody(connection, isError = true)
-                Log.e(TAG, "sendOTP failed: $responseCode - $errorText")
+                Log.e(TAG, "sendOTP failed: $responseCode - ${com.rcx.tv.crash.Redact.secrets(errorText).take(300)}")
                 Result.failure(Exception("Failed to send OTP: $responseCode"))
             }
         } catch (e: Exception) {
@@ -371,7 +371,7 @@ object JioApiClient {
                 }
             } else {
                 val errorText = readResponseBody(connection, isError = true)
-                Log.e(TAG, "verifyOTP failed: $responseCode - $errorText")
+                Log.e(TAG, "verifyOTP failed: $responseCode - ${com.rcx.tv.crash.Redact.secrets(errorText).take(300)}")
                 Result.failure(Exception("Failed to verify OTP: $responseCode"))
             }
         } catch (e: Exception) {
@@ -441,7 +441,7 @@ object JioApiClient {
             }
             val code = connection.responseCode
             val errText = readResponseBody(connection, isError = true)
-            Log.e(TAG, "Refresh failed $code: $errText")
+            Log.e(TAG, "Refresh failed $code: ${com.rcx.tv.crash.Redact.secrets(errText).take(300)}")
             val jioMessage = runCatching { JSONObject(errText).optString("message") }.getOrNull().orEmpty()
             if (code in 400..499) Result.failure(RefreshRejectedException("Refresh rejected ($code): $jioMessage"))
             else Result.failure(Exception("Refresh failed with code $code"))
@@ -548,7 +548,7 @@ object JioApiClient {
             val body = JSONObject().put("number", Base64.encodeToString(formatted.toByteArray(), Base64.NO_WRAP)).toString()
             OutputStreamWriter(conn.outputStream).use { it.write(body) }
             if (conn.responseCode !in 200..299) {
-                Log.w(TAG, "Session recovery rejected: ${conn.responseCode} ${readResponseBody(conn, isError = true).take(120)}")
+                Log.w(TAG, "Session recovery rejected: ${conn.responseCode} ${com.rcx.tv.crash.Redact.secrets(readResponseBody(conn, isError = true)).take(120)}")
                 conn.disconnect()
                 return null
             }
@@ -805,7 +805,7 @@ object JioApiClient {
                         return true
                     }
                 } catch (e: Exception) {
-                    Log.e(TAG, "Failed to fetch channels from $urlStr", e)
+                    Log.e(TAG, "Failed to fetch channels: ${e.javaClass.simpleName}")
                 }
                 return false
             }

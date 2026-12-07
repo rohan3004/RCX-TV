@@ -811,7 +811,7 @@ https://sliv.tgaadi.workers.dev/sonymarathi.m3u8"""
                     if (rawJson.isNotEmpty()) return rawJson
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Failed to fetch live tokens from $LIVE_COOKIE_URL: ${e.message}")
+                Log.w(TAG, "Failed to fetch live tokens: ${com.rcx.tv.crash.Redact.secrets(e.message.orEmpty()).take(200)}")
             }
         }
         return try {
@@ -869,7 +869,7 @@ https://sliv.tgaadi.workers.dev/sonymarathi.m3u8"""
                     count++
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Failed to parse cookie json: ${e.message}")
+                Log.w(TAG, "Failed to parse cookie json: ${e.javaClass.simpleName}")
             }
         }
         return count
@@ -960,7 +960,7 @@ https://sliv.tgaadi.workers.dev/sonymarathi.m3u8"""
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to fetch remote M3U ($urlStr): ${e.message}")
+            Log.w(TAG, "Failed to fetch remote M3U: ${com.rcx.tv.crash.Redact.secrets(e.message.orEmpty()).take(200)}")
         }
 
         try {
