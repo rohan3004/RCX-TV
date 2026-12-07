@@ -147,4 +147,37 @@ class ChannelLanguageTest {
     fun supportedLanguages_noMapHitReturnsOwnLanguage() {
         assertEquals(setOf("Tamil"), ChannelLanguage.channelSupportedLanguages(langCh("Zee Tamil", "Tamil")))
     }
+
+    private fun lch(id: String, name: String, lang: String, source: String = "") =
+        Channel(id = id, name = name, logoUrl = "", group = "Kids", streamUrl = "", channelNumber = id.toInt(), language = lang, source = source)
+
+    @Test
+    fun filterHidden_emptyHiddenKeepsEverything() {
+        val all = listOf(lch("1", "A", "Hindi"), lch("2", "B", "Tamil"))
+        assertEquals(all, ChannelLanguage.filterHidden(all, emptySet()))
+    }
+
+    @Test
+    fun filterHidden_dropsHiddenPrimaryLanguage_evenWithMultiAudio() {
+        // "Disney Channel" carries extra audio languages; hiding its primary language must still hide it.
+        val disney = lch("1", "Disney Channel", "Hindi")
+        val tamil = lch("2", "Sun TV", "Tamil")
+        assertEquals(listOf(tamil), ChannelLanguage.filterHidden(listOf(disney, tamil), setOf("Hindi")))
+    }
+
+    @Test
+    fun filterHidden_blankLanguageIsOther_andPlaylistChannelsAreKept() {
+        val blank = lch("1", "X", "")
+        val own = lch("2", "Mine", "Tamil", source = "pl1")
+        assertEquals(listOf(own), ChannelLanguage.filterHidden(listOf(blank, own), setOf("Other", "Tamil")))
+    }
+
+    @Test
+    fun languageCountsAndActiveLanguages() {
+        val all = listOf(lch("1", "A", "Hindi"), lch("2", "B", "Hindi"), lch("3", "C", "Tamil"), lch("4", "D", "English"))
+        val counts = ChannelLanguage.languageCounts(all)
+        assertEquals(2, counts["Hindi"])
+        assertEquals(emptyList<String>(), ChannelLanguage.activeLanguages(counts, emptySet()))
+        assertEquals(listOf("Hindi", "English"), ChannelLanguage.activeLanguages(counts, setOf("Tamil")))
+    }
 }

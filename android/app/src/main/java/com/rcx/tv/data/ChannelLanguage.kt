@@ -166,6 +166,30 @@ object ChannelLanguage {
         "sony yay" to setOf("Hindi", "Tamil", "Telugu", "Bengali", "Malayalam")
     )
 
+    /** The language a channel is filed under in the Channel Languages filter (blank -> "Other"). */
+    fun filterKey(channel: Channel): String = channel.language.trim().ifBlank { "Other" }
+
+    /**
+     * Applies the Channel Languages filter. [hidden] holds the languages the user switched off; an empty
+     * set means "all languages". Only the channel's primary language counts: in-stream multi-audio
+     * extras ([channelSupportedLanguages]) used to keep a hidden-language channel visible. Channels from
+     * the user's own playlists (non-empty source) are never filtered.
+     */
+    fun filterHidden(channels: List<Channel>, hidden: Set<String>): List<Channel> =
+        if (hidden.isEmpty()) channels else channels.filter { it.source.isNotEmpty() || filterKey(it) !in hidden }
+
+    /** Channel count per language as listed in the filter screen (primary language only). */
+    fun languageCounts(channels: List<Channel>): Map<String, Int> =
+        channels.groupingBy { filterKey(it) }.eachCount()
+
+    /**
+     * Languages still shown, most channels first (alphabetical on ties), for the active-filter chip.
+     * Empty list = nothing hidden (all languages).
+     */
+    fun activeLanguages(counts: Map<String, Int>, hidden: Set<String>): List<String> =
+        if (hidden.isEmpty()) emptyList()
+        else counts.keys.filter { it !in hidden }.sortedWith(compareByDescending<String> { counts[it] ?: 0 }.thenBy { it })
+
     /**
      * Returns all languages offered by [channel], combining its primary catalog language,
      * any in-stream multi-audio languages, and languages from sibling variants if provided.

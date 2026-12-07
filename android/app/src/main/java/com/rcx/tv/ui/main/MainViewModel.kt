@@ -141,12 +141,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val hiddenLanguages: StateFlow<Set<String>> = settingsManager.hiddenLanguagesFlow
         .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptySet())
 
-    fun getAllLanguagesWithCounts(): Map<String, Int> {
-        val all = _allChannels.value
-        return if (all.isEmpty()) emptyMap()
-        else all.flatMap { ch -> com.rcx.tv.data.ChannelLanguage.channelSupportedLanguages(ch).map { it.ifBlank { "Other" } } }
-            .groupingBy { it }.eachCount()
-    }
+    fun getAllLanguagesWithCounts(): Map<String, Int> =
+        com.rcx.tv.data.ChannelLanguage.languageCounts(_allChannels.value)
 
     fun setHiddenLanguages(hidden: Set<String>) {
         viewModelScope.launch { settingsManager.setHiddenLanguages(hidden) }
@@ -171,9 +167,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 combine(settingsManager.hideNotInPlanFlow, settingsManager.notInPlanIdsFlow) { on, ids -> if (on) ids else null }
             ) { all, groupOn, hiddenLangs, notInPlan ->
                 // Own-playlist channels skip both filters: they're the user's own pick (and often carry no language).
-                val langFiltered = if (hiddenLangs.isEmpty()) all else all.filter { ch ->
-                    ch.source.isNotEmpty() || com.rcx.tv.data.ChannelLanguage.channelSupportedLanguages(ch).any { it !in hiddenLangs }
-                }
+                val langFiltered = com.rcx.tv.data.ChannelLanguage.filterHidden(all, hiddenLangs)
                 // null = switch off. Hides Jio's paid add-ons and the channels Jio said aren't in the plan.
                 val filtered = if (notInPlan == null) langFiltered
                     else langFiltered.filterNot { it.source.isEmpty() && (it.businessType == "premium" || it.id in notInPlan) }
