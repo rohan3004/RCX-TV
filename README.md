@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="screenshot/rcx-mark.svg" width="120" alt="RCX-TV" />
+<img src="screenshot/rcx-logo.webp" width="120" alt="RCX-TV" />
 
 # RCX-TV — Live TV, made easy
 
