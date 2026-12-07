@@ -2,7 +2,12 @@ package com.rcx.tv.ui.main
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
+import com.rcx.tv.theme.rcxGlass
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -136,9 +141,11 @@ private fun TabBar(
             .focusProperties { canFocus = !hidden }
             .focusGroup(),
     ) {
-        Text(
-            stringResource(R.string.app_name), color = c.tx, style = Rcx.type.headline,
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = RcxDimens.safeH, top = 8.dp),
+        // The owner's seal, drawn in the theme's text colour (the PNG is black ink on transparent).
+        Image(
+            painterResource(R.drawable.rcx_mark), contentDescription = stringResource(R.string.app_name),
+            colorFilter = ColorFilter.tint(c.tx),
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = RcxDimens.safeH, top = 8.dp).size(64.dp),
         )
         Text(
             "${formatTimeShort(now)} ${formatAmPm(now)}", color = c.t2, style = Rcx.type.callout,
@@ -148,7 +155,7 @@ private fun TabBar(
             Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 16.dp)
-                .background(c.glass, RoundedCornerShape(50))
+                .rcxGlass(RoundedCornerShape(50), c.tx)
                 .padding(4.dp)
                 .onFocusChanged { onBarFocus(it.hasFocus) }
                 .focusProperties { enter = { selectedFocus } }
@@ -161,7 +168,7 @@ private fun TabBar(
                     onClick = { if (!sel) onSelect(tab) },
                     modifier = Modifier.height(44.dp).then(if (sel) Modifier.focusRequester(selectedFocus) else Modifier),
                     shape = RoundedCornerShape(50),
-                    container = if (sel) c.s2 else Color.Transparent,
+                    container = if (sel) c.tx.copy(alpha = 0.18f) else Color.Transparent,
                     focusedScale = 1.06f,
                 ) { focused ->
                     Text(
