@@ -8,6 +8,7 @@
     <string name="settings_section_backup">बैकअप</string>
     <string name="settings_section_devices">डिवाइस</string>
     <string name="settings_section_problems">अगर पिक्चर में दिक्कत हो</string>
+    <string name="settings_group_problems">समस्या समाधान</string>
     <string name="settings_section_account">अकाउंट</string>
     <string name="settings_section_about">ऐप के बारे में</string>
 

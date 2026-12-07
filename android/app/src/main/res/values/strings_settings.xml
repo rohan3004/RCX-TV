@@ -8,6 +8,7 @@
     <string name="settings_section_backup">Backup</string>
     <string name="settings_section_devices">Devices</string>
     <string name="settings_section_problems">If the picture has problems</string>
+    <string name="settings_group_problems">Troubleshooting</string>
     <string name="settings_section_account">Account</string>
     <string name="settings_section_about">About</string>
 

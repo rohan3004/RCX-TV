@@ -439,6 +439,22 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
         return
     }
 
+    val twoPane = !Rcx.isPhonePortrait
+    val toggles = mapOf(
+        "jiotv" to jioEnabled, "pip" to pipOnLeave, "epg" to epgMode, "variants" to groupLanguageVariants,
+        "notInPlan" to hideNotInPlan, "devAuto" to autoSync, "hw" to hwDecoder, "tunnel" to tunneling,
+    )
+    val segments = mapOf(
+        "uiMode" to Seg(listOf(SettingsManager.UI_SIMPLE to stringResource(R.string.mode_simple), SettingsManager.UI_ADVANCED to stringResource(R.string.mode_advanced)),
+            if (simple) SettingsManager.UI_SIMPLE else SettingsManager.UI_ADVANCED) { v -> scope.launch { settingsManager.setUiMode(v) } },
+        "theme" to Seg(themes, themeValue) { v -> scope.launch { settingsManager.setThemeMode(v) } },
+        "channelView" to Seg(listOf("list" to stringResource(R.string.home_view_list), "grid" to stringResource(R.string.home_view_grid)),
+            if (channelGrid) "grid" else "list") { v -> scope.launch { if (simple) settingsManager.setSimpleGrid(v == "grid") else settingsManager.setChannelGrid(v == "grid") } },
+        "start" to Seg(startOptions, if (autoplayLastChannel) "last" else "list") { v -> scope.launch { settingsManager.setAutoplayLastChannel(v == "last") } },
+        "browser" to Seg(listOf("panel" to stringResource(R.string.settings_browser_panel), "strip" to stringResource(R.string.settings_browser_strip)),
+            if (browserPanel) "panel" else "strip") { v -> scope.launch { settingsManager.setPlayerBrowserPanel(v == "panel") } },
+    )
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -455,41 +471,46 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
             // Tablet: left-aligned under the title (the nav rail sits on the left); TV/phone fill anyway.
             horizontalAlignment = Alignment.Start,
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                // No Back button: phone has the bottom tab bar, tablet the navigation rail, TV the tabs.
-                JText(stringResource(R.string.common_settings), if (isTv) 28.sp else 24.sp, Modifier.weight(1f), weight = FontWeight.Bold)
-                if (form == FormFactor.Tablet) RcxClock(now, size = if (isTv) 22.sp else 20.sp)
-            }
-            Spacer(Modifier.height(8.dp))
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .focusRestorer(),
-                state = listState,
-                contentPadding = PaddingValues(bottom = 16.dp),
-            ) {
-                itemsIndexed(rows, key = { _, r -> r.key }, contentType = { _, r -> r::class }) { _, r ->
-                    when (r) {
-                        is SRow.Section -> SettingsSection(r.title)
-                        is SRow.Item -> SettingsRow(
-                            label = r.label,
-                            value = r.value,
-                            description = r.description,
-                            destructive = r.key == "signout",
-                            modifier = when (r.key) {
-                                "theme" -> Modifier.focusRequester(firstItemFocus)
-                                "remote" -> Modifier.focusRequester(remoteRowFocus)
-                                else -> Modifier
-                            },
-                            onClick = r.onClick,
-                        )
+            if (twoPane) {
+                SettingsTwoPane(rows, toggles, segments, now, firstItemFocus, mapOf("remote" to remoteRowFocus))
+            } else {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    // No Back button: phone has the bottom tab bar, tablet the navigation rail, TV the tabs.
+                    JText(stringResource(R.string.common_settings), if (isTv) 28.sp else 24.sp, Modifier.weight(1f), weight = FontWeight.Bold)
+                    if (form == FormFactor.Tablet) RcxClock(now, size = if (isTv) 22.sp else 20.sp)
+                }
+                Spacer(Modifier.height(8.dp))
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .focusRestorer(),
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                ) {
+                    itemsIndexed(rows, key = { _, r -> r.key }, contentType = { _, r -> r::class }) { _, r ->
+                        when (r) {
+                            is SRow.Section -> SettingsSection(r.title)
+                            is SRow.Item -> SettingsRow(
+                                label = r.label,
+                                value = r.value,
+                                description = r.description,
+                                destructive = r.key == "signout",
+                                modifier = when (r.key) {
+                                    "theme" -> Modifier.focusRequester(firstItemFocus)
+                                    "remote" -> Modifier.focusRequester(remoteRowFocus)
+                                    else -> Modifier
+                                },
+                                onClick = r.onClick,
+                            )
+                        }
                     }
                 }
-            }
-            if (isTv) {
-                Spacer(Modifier.height(6.dp))
-                KeyHint(listOf(stringResource(R.string.settings_hint_ok_key) to stringResource(R.string.settings_hint_change), stringResource(R.string.common_back) to stringResource(R.string.settings_hint_close)))
+                if (isTv) {
+                    Spacer(Modifier.height(6.dp))
+                    KeyHint(listOf(stringResource(R.string.settings_hint_ok_key) to stringResource(R.string.settings_hint_change), stringResource(R.string.common_back) to stringResource(R.string.settings_hint_close)))
+                }
+
             }
         }
 
@@ -663,22 +684,6 @@ private val SIMPLE_ROWS = setOf(
     "favSave", "favRestore", "number", "method", "refresh", "signout", "version", "update",
     "jiotv", "plAdd", "plWeb", // + every playlist row ("pl_<id>")
 )
-
-private sealed interface SRow {
-    val key: String
-
-    data class Section(val title: String) : SRow {
-        override val key get() = "section:$title"
-    }
-
-    class Item(
-        override val key: String,
-        val label: String,
-        val value: String,
-        val description: String? = null,
-        val onClick: () -> Unit,
-    ) : SRow
-}
 
 @Composable
 internal fun SettingsSection(title: String) {
