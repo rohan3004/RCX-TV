@@ -120,6 +120,7 @@ fun CategoryColumn(
 ) {
     val c = Rcx.colors
     val scope = rememberCoroutineScope()
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val state = rememberLazyListState()
     val currentSelected by rememberUpdatedState(selected)
     val currentOnSelect by rememberUpdatedState(onSelect)
@@ -146,10 +147,13 @@ fun CategoryColumn(
         val enter = currentEnter ?: return
         scope.launch {
             if (changed) { androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { } }
-            repeat(12) {
+            // The target may be one item that is not composed (e.g. the last channel far down All channels, or no
+            // guide entry cell on screen): then fall back to a plain focus move right so Right never dead-ends.
+            repeat(if (changed) 12 else 1) {
                 androidx.compose.runtime.withFrameNanos { }
                 if (runCatching { enter() }.getOrDefault(false)) return@launch
             }
+            runCatching { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Right) }
         }
     }
 
