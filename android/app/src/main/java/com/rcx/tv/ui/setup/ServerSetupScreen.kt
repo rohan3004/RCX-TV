@@ -32,7 +32,7 @@ import com.rcx.tv.i18n.UiText
 import com.rcx.tv.i18n.text
 import com.rcx.tv.data.userText
 import com.rcx.tv.theme.Rcx
-import com.rcx.tv.theme.rcxGlass
+import com.rcx.tv.theme.rcxPanel
 import com.rcx.tv.theme.rcxEnter
 import com.rcx.tv.ui.components.RcxButton
 import com.rcx.tv.ui.components.textStyle
@@ -154,9 +154,9 @@ fun ServerSetupScreen(
             // the empty lower area and NOTHING shifts when it opens.
             verticalArrangement = Arrangement.Top
         ) {
-          // Same centred glass card as Welcome and Sign in.
+          // Same centred solid card as Welcome and Sign in.
           Column(
-            modifier = Modifier.rcxGlass(RoundedCornerShape(28.dp), c.tx, 0.6f).padding(horizontal = 56.dp, vertical = 28.dp),
+            modifier = Modifier.rcxPanel(RoundedCornerShape(28.dp), c.s1).padding(horizontal = 56.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
           ) {
             Text(

@@ -20,7 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rcx.tv.theme.rcxEnter
-import com.rcx.tv.theme.rcxGlass
+import com.rcx.tv.theme.rcxPanel
 import androidx.tv.material3.Text
 import com.rcx.tv.data.JioApiClient
 import com.rcx.tv.data.SettingsManager
@@ -298,7 +298,7 @@ fun LoginScreen(
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     Row(
                         modifier = Modifier.widthIn(max = 1100.dp).fillMaxWidth()
-                            .rcxGlass(RoundedCornerShape(28.dp), c.tx, 0.6f).padding(horizontal = 44.dp, vertical = 32.dp),
+                            .rcxPanel(RoundedCornerShape(28.dp), c.s1).padding(horizontal = 44.dp, vertical = 32.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -322,7 +322,7 @@ private fun InputDisplay(value: String, label: String, placeholder: String) {
             modifier = Modifier
                 .widthIn(min = 320.dp)
                 .background(c.s1, RoundedCornerShape(8.dp))
-                .border(2.dp, c.acc.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                .border(2.dp, c.acc, RoundedCornerShape(8.dp))
                 .padding(horizontal = 18.dp, vertical = 14.dp)
         ) {
             Text(

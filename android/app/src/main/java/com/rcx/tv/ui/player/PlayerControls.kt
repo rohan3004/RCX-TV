@@ -563,6 +563,6 @@ internal fun ControlsTitle(ch: com.rcx.tv.data.Channel?, size: androidx.compose.
     JText(
         listOfNotNull(shownNumber(ch).takeIf { it > 0 }?.toString(), ch.name).joinToString("  "),
         size, color = Rcx.colors.tx, weight = FontWeight.SemiBold,
-        modifier = modifier.widthIn(max = maxWidth).playerGlass(RoundedCornerShape(12.dp), 0.8f).padding(horizontal = 14.dp, vertical = 7.dp),
+        modifier = modifier.widthIn(max = maxWidth).playerPanel(RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 7.dp),
     )
 }

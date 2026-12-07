@@ -291,7 +291,7 @@ internal fun QuickMenu(
     }
     Column(
         modifier.width(540.dp)
-            .playerGlass(RoundedCornerShape(26.dp))
+            .playerPanel(RoundedCornerShape(26.dp))
             .padding(18.dp)
             .verticalScroll(rememberScrollState()),
     ) {

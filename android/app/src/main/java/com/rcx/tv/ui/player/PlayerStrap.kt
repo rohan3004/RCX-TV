@@ -179,7 +179,7 @@ internal fun InfoStrap(
     val c = Rcx.colors
     val cur = nn?.now
     Column(
-        modifier.fillMaxWidth().playerGlass(RoundedCornerShape(22.dp)).padding(horizontal = 24.dp, vertical = 18.dp),
+        modifier.fillMaxWidth().playerPanel(RoundedCornerShape(22.dp)).padding(horizontal = 24.dp, vertical = 18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ChannelPlate(channel.logoUrl, s.plateW, s.plateH)
@@ -337,7 +337,7 @@ private fun RailTile(
 /** A small solid background so text stays readable over bright video (never a full-screen scrim). */
 @Composable
 internal fun Plaque(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.playerGlass(RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 9.dp)) {
+    Box(modifier.playerPanel(RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 9.dp)) {
         content()
     }
 }
@@ -362,7 +362,7 @@ internal fun BrowseHeader(label: String, count: Int, prev: String?, next: String
 }
 
 /**
- * Channel-number toast, top-right: the digits large on a glass card with a short amber underline, and
+ * Channel-number toast, top-right: the digits large on a solid card with a short amber underline, and
  * under them the channel it will tune to (logo + name) or "no channel N". Also carries the one-line
  * messages (favourite added, sound off, ...) when no digits are being typed.
  */
@@ -370,7 +370,7 @@ internal fun BrowseHeader(label: String, count: Int, prev: String?, next: String
 internal fun NumberEntry(digits: String, match: Channel?, miss: String?, modifier: Modifier = Modifier) {
     val c = Rcx.colors
     Column(
-        modifier.playerGlass(RoundedCornerShape(22.dp)).padding(horizontal = 28.dp, vertical = 16.dp),
+        modifier.playerPanel(RoundedCornerShape(22.dp)).padding(horizontal = 28.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.End,
     ) {
         if (digits.isNotEmpty()) {
@@ -397,7 +397,7 @@ internal fun NumberEntry(digits: String, match: Channel?, miss: String?, modifie
 // ───────────────────────── Status: buffering, paused, error ─────────────────────────
 
 /**
- * "Reconnecting…" glass chip, shown while PlaybackRecovery is retrying. Fades and settles in/out with alpha and
+ * "Reconnecting…" solid chip, shown while PlaybackRecovery is retrying. Fades and settles in/out with alpha and
  * translation only; stays out of composition once it has faded away. Instant with reduce motion.
  */
 @Composable
@@ -413,7 +413,7 @@ internal fun ReconnectingChip(visible: Boolean, modifier: Modifier = Modifier) {
     Row(
         modifier
             .graphicsLayer { alpha = p.value; translationY = (1f - p.value) * -rise }
-            .playerGlass(CircleShape)
+            .playerPanel(CircleShape)
             .padding(horizontal = 18.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -437,7 +437,7 @@ internal fun BufferingIndicator(name: String?, modifier: Modifier = Modifier) {
 internal fun PausedBadge(modifier: Modifier = Modifier) {
     val c = Rcx.colors
     Column(
-        modifier.playerGlass(RoundedCornerShape(20.dp)).padding(horizontal = 32.dp, vertical = 20.dp),
+        modifier.playerPanel(RoundedCornerShape(20.dp)).padding(horizontal = 32.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         JText(stringResource(R.string.player_paused), 22.sp, weight = FontWeight.Bold)
@@ -469,7 +469,7 @@ internal fun ErrorPanel(
     val c = Rcx.colors
     val h = 44.dp
     Column(
-        modifier.widthIn(max = 520.dp).playerGlass(RoundedCornerShape(22.dp))
+        modifier.widthIn(max = 520.dp).playerPanel(RoundedCornerShape(22.dp))
             .padding(horizontal = 28.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

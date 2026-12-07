@@ -23,7 +23,7 @@ import androidx.compose.ui.res.stringResource
 import com.rcx.tv.R
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.theme.rcxEnter
-import com.rcx.tv.theme.rcxGlass
+import com.rcx.tv.theme.rcxPanel
 import com.rcx.tv.ui.components.RcxClickable
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.textStyle
@@ -64,7 +64,7 @@ fun SetupScreen(
                 .fillMaxSize()
                 .padding(horizontal = 48.dp, vertical = 27.dp)
                 .wrapContentSize(Alignment.Center).widthIn(max = 1000.dp).rcxEnter(Unit, offset = 14.dp)
-                .rcxGlass(androidx.compose.foundation.shape.RoundedCornerShape(28.dp), c.tx, 0.6f).padding(horizontal = 36.dp, vertical = 20.dp),
+                .rcxPanel(androidx.compose.foundation.shape.RoundedCornerShape(28.dp), c.s1).padding(horizontal = 36.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {

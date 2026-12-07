@@ -83,7 +83,7 @@ val PhoneCard = CardMetrics(128.dp, 10.dp, 16.sp, 48.dp, 28.dp, 16.sp, 14.sp, 15
 
 /**
  * One channel as a grid card: big number + logo, name (2 lines), and at the bottom what's on now with a
- * thin progress bar (guide on) or the category (guide off). Focus = lift + 1.05 scale + shadow + sheen.
+ * thin progress bar (guide on) or the category (guide off). Focus = lift + 1.05 scale + shadow + flat tint.
  */
 @Composable
 fun ChannelCard(
@@ -101,7 +101,7 @@ fun ChannelCard(
 ) {
     val c = Rcx.colors
     // tvOS card: focus lifts + scales it (1.05 here: the grid is dense) and adds a soft shadow and a
-    // specular sheen, with no colour swap, so text colours never depend on focus.
+    // flat tint, with no colour swap, so text colours never depend on focus.
     RcxCard(
         onClick = onClick,
         onLongClick = onLongClick,

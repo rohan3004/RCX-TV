@@ -343,7 +343,7 @@ private fun TvControls(ui: PlayerUi, d: OverlayData) {
 private fun BottomHint(items: List<Pair<String, String>>) {
     val c = Rcx.colors
     Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.playerGlass(RoundedCornerShape(10.dp), 0.8f).padding(horizontal = 14.dp, vertical = 5.dp)) {
+        Box(Modifier.playerPanel(RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 5.dp)) {
             KeyHint(items, keyColor = c.t2, color = c.t3)
         }
     }
@@ -429,7 +429,7 @@ internal fun OptionsAndMenu(ui: PlayerUi, d: OverlayData, panelWidth: Dp) {
                 onPage = { ui.optionsPage = it },
                 onClose = { ui.overlay = PlayerOverlay.None },
                 modifier = Modifier.padding(end = 32.dp, top = 24.dp, bottom = 24.dp).width(panelWidth).fillMaxHeight()
-                    .playerGlass(RoundedCornerShape(28.dp))
+                    .playerPanel(RoundedCornerShape(28.dp))
                     .padding(horizontal = 28.dp, vertical = 28.dp),
             )
         }

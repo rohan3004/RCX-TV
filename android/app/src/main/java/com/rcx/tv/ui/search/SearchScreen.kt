@@ -14,7 +14,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.rcx.tv.theme.LocalReduceMotion
 import com.rcx.tv.theme.rcxEnter
-import com.rcx.tv.theme.rcxGlass
+import com.rcx.tv.theme.rcxPanel
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -218,7 +218,7 @@ fun SearchScreen(
         Text(stringResource(R.string.search_title), style = Rcx.type.title2, color = c.tx, maxLines = 1)
         Spacer(Modifier.height(16.dp))
 
-        // ─── Search field: one large glass pill, amber ring while it has focus ───
+        // ─── Search field: one large solid pill, amber ring while it has focus ───
         val fieldShape = RoundedCornerShape(percent = 50)
         val ring by animateColorAsState(if (fieldFocused) c.acc else Color.Transparent, tween(if (reduceMotion) 0 else 160), label = "searchRing")
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -228,7 +228,7 @@ fun SearchScreen(
                     .widthIn(max = 880.dp)
                     .fillMaxWidth()
                     .heightIn(min = 72.dp)
-                    .rcxGlass(fieldShape, c.tx)
+                    .rcxPanel(fieldShape, c.s2)
                     .border(2.dp, ring, fieldShape)
                     .padding(horizontal = 28.dp),
                 verticalAlignment = Alignment.CenterVertically

@@ -28,17 +28,17 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.rcx.tv.R
 import com.rcx.tv.theme.Rcx
-import com.rcx.tv.theme.rcxGlass
 import com.rcx.tv.ui.components.textStyle
 
 /**
- * Glass surface for the on-video overlays: a warm dark translucent fill (readable over bright video, the
- * picture still shows through) plus the shared thin light rim from [rcxGlass]. No blur, no glow.
+ * Solid dark panel for the on-video overlays (option sheets, menus, toasts, chips): near-opaque s1 with
+ * rounded corners, no gradient and no rim.
  */
-internal fun Modifier.playerGlass(shape: Shape, strength: Float = 1f): Modifier = this
+internal val PlayerPanelColor = Color(0xF519191C)
+
+internal fun Modifier.playerPanel(shape: Shape): Modifier = this
     .clip(shape)
-    .background(Brush.verticalGradient(listOf(Color(0xCC1E1E22), Color(0xC4141416))), shape)
-    .rcxGlass(shape, Color.White, 0.5f * strength)
+    .background(PlayerPanelColor, shape)
 
 /** Soft dark gradient behind the bottom info panel / controls so text never sits on raw picture. */
 @Composable
@@ -64,12 +64,12 @@ internal fun PlayerTopScrim(modifier: Modifier = Modifier) {
     )
 }
 
-/** Small "● LIVE" chip: a red dot and spaced capitals on a faint glass pill. */
+/** Small "● LIVE" chip: a red dot and spaced capitals on a solid pill. */
 @Composable
 internal fun LiveBadge(size: TextUnit, modifier: Modifier = Modifier) {
     val c = Rcx.colors
     Row(
-        modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 3.dp),
+        modifier.clip(CircleShape).background(Rcx.colors.s2).padding(horizontal = 10.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(c.live))

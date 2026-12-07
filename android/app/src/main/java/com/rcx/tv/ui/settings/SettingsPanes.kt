@@ -48,7 +48,7 @@ import com.rcx.tv.theme.LocalReduceMotion
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.theme.RcxMotion
 import com.rcx.tv.theme.rcxEnter
-import com.rcx.tv.theme.rcxGlass
+import com.rcx.tv.theme.rcxPanel
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.RcxClickable
 import com.rcx.tv.ui.components.RcxClock
@@ -91,7 +91,7 @@ private val DetailShape = RoundedCornerShape(16.dp)
 private val SidebarShape = RoundedCornerShape(24.dp)
 
 /**
- * Settings for TV, tablet and landscape phone: a glass sidebar of groups and a detail pane of large rows.
+ * Settings for TV, tablet and landscape phone: a solid sidebar of groups and a detail pane of large rows.
  * Focus on a group shows its rows at once (content fades and settles in); OK or D-pad right moves into them.
  */
 @Composable
@@ -117,7 +117,7 @@ internal fun SettingsTwoPane(
     Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
         // Sidebar
         Column(
-            Modifier.width(340.dp).fillMaxHeight().rcxGlass(SidebarShape, c.tx).padding(horizontal = 14.dp, vertical = 20.dp),
+            Modifier.width(340.dp).fillMaxHeight().rcxPanel(SidebarShape, c.s1).padding(horizontal = 14.dp, vertical = 20.dp),
         ) {
             Text(
                 stringResource(R.string.common_settings), style = Rcx.type.title2, color = c.tx,
@@ -141,7 +141,7 @@ internal fun SettingsTwoPane(
                         interactionSource = src,
                     ) { f ->
                         Box(
-                            Modifier.matchParentSize().graphicsLayer { alpha = if (f) 0f else bar }.background(c.tx.copy(alpha = 0.10f), RoundedCornerShape(14.dp)),
+                            Modifier.matchParentSize().graphicsLayer { alpha = if (f) 0f else bar }.background(c.s2, RoundedCornerShape(14.dp)),
                         )
                         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -202,7 +202,7 @@ private fun PaneRow(r: SRow.Item, on: Boolean?, destructive: Boolean, modifier: 
         onClick = r.onClick,
         modifier = modifier.fillMaxWidth().heightIn(min = 76.dp),
         shape = DetailShape,
-        container = c.tx.copy(alpha = 0.06f),
+        container = c.s1,
         focusedScale = 1.02f,
     ) { f ->
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
@@ -260,7 +260,7 @@ internal fun RcxSwitch(on: Boolean, rowFocused: Boolean) {
 private fun SegmentedRow(label: String, description: String?, seg: Seg) {
     val c = Rcx.colors
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 76.dp).background(c.tx.copy(alpha = 0.06f), DetailShape)
+        Modifier.fillMaxWidth().heightIn(min = 76.dp).background(c.s1, DetailShape)
             .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -270,7 +270,7 @@ private fun SegmentedRow(label: String, description: String?, seg: Seg) {
         }
         Spacer(Modifier.width(20.dp))
         Row(
-            Modifier.background(c.tx.copy(alpha = 0.08f), RoundedCornerShape(14.dp)).padding(4.dp),
+            Modifier.background(c.s2, RoundedCornerShape(14.dp)).padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             seg.options.forEach { (value, text) ->

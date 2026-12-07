@@ -13,7 +13,7 @@ import com.rcx.tv.R
 
 /**
  * Colour tokens. Field names are the v2 short names (bg, s1, s2 ...) kept so existing screens compile; the
- * tvOS-style design system adds [glass], [scrimTop]/[scrimBottom], [live], [success] and [focusHighlight].
+ * tvOS-style design system adds [scrimTop]/[scrimBottom], [live], [success] and [focusHighlight].
  * Mapping to the design doc: s1 = bgElevated, s2 = bgElevated2, tx/t2/t3 = textPrimary/Secondary/Tertiary,
  * acc = accent, inv = the solid fill a focused button/row takes (tvOS "white pill").
  */
@@ -33,8 +33,6 @@ data class RcxColors(
     val accTx: Color,
     val plate: Color,
     val error: Color,
-    /** Translucent panel fill (settings sidebar, tab bar pill, bottom sheets). No blur, see [RcxMotion]/glass notes. */
-    val glass: Color = s1.copy(alpha = 0.72f),
     /** Specular highlight painted over a focused card (white 14 % on dark). */
     val focusHighlight: Color = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.06f),
     val live: Color = if (isDark) Color(0xFFFF453A) else Color(0xFFD70015),

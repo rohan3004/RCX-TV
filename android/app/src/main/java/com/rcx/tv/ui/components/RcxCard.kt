@@ -96,9 +96,8 @@ fun RcxCard(
     val shadowDrop = remember(density) { with(density) { 28.dp.toPx() } }
     val shadowBleed = remember(density) { with(density) { 6.dp.toPx() } }
     val shadowBrush = remember { Brush.verticalGradient(listOf(Color.Black, Color.Transparent)) }
-    val specBrush = remember(c.focusHighlight) {
-        Brush.linearGradient(0f to c.focusHighlight.copy(alpha = 0.18f), 0.6f to Color.Transparent)
-    }
+    // Flat focus tint (no gradient / sheen): the card brightens evenly while focused.
+    val focusTint = c.focusHighlight
     val focusFn = remember(focus) { { focus.value } }
     val surfaceColors = ClickableSurfaceDefaults.colors(
         containerColor = container, focusedContainerColor = container, pressedContainerColor = container,
@@ -138,7 +137,7 @@ fun RcxCard(
             Modifier.drawWithContent {
                 drawContent()
                 val f = focus.value
-                if (RcxFocusMath.visible(f)) drawRect(specBrush, alpha = f)
+                if (RcxFocusMath.visible(f)) drawRect(focusTint, alpha = f)
             },
         ) { content(focusFn) }
     }

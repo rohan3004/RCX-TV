@@ -265,7 +265,7 @@ fun TvPlayerScreen(
     val retryReset = remember { object { var job: kotlinx.coroutines.Job? = null } }
     var streamRefreshTrigger by remember { mutableIntStateOf(0) }
     // PlaybackRecovery (player/PlaybackRecovery.kt) decides what to do after an error or a stall; this is
-    // the executor. `reconnecting` drives the glass chip while a recovery is pending or loading. The decoder
+    // the executor. `reconnecting` drives the solid chip while a recovery is pending or loading. The decoder
     // fallback is held here, not saved: it only lasts for this player screen.
     val recovery = remember { com.rcx.tv.player.PlaybackRecovery(clock = android.os.SystemClock::elapsedRealtime) }
     val recoveryRun = remember { object { var job: kotlinx.coroutines.Job? = null } }
