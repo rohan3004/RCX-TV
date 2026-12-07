@@ -157,4 +157,6 @@
     <string name="home_hero_live">लाइव</string>
     <string name="home_hero_browse">सभी चैनल देखें</string>
     <string name="home_hero_empty">आपके चैनल यहां दिखेंगे</string>
+    <string name="guide_prev_day">पिछला दिन</string>
+    <string name="guide_next_day">अगला दिन</string>
 </resources>

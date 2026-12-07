@@ -166,4 +166,6 @@
     <string name="home_hero_live">LIVE</string>
     <string name="home_hero_browse">Browse all channels</string>
     <string name="home_hero_empty">Your channels will appear here</string>
+    <string name="guide_prev_day">Earlier day</string>
+    <string name="guide_next_day">Later day</string>
 </resources>

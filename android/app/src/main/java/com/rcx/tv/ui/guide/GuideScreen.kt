@@ -32,6 +32,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import com.rcx.tv.ui.player.shownNumber
 import androidx.compose.runtime.LaunchedEffect
@@ -82,7 +83,6 @@ import com.rcx.tv.data.Channel
 import com.rcx.tv.data.EpgProgram
 import com.rcx.tv.data.SettingsManager
 import com.rcx.tv.theme.Rcx
-import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.ui.components.closeOnOutsideTap
 import com.rcx.tv.ui.components.keepTapsInside
 import com.rcx.tv.ui.components.ChannelPlate
@@ -134,7 +134,6 @@ fun GuideScreen(
     onPlay: (displayIndex: Int, group: String?) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    onTab: ((com.rcx.tv.ui.main.PhoneTab) -> Unit)? = null,
     /** Replay a past (or the airing) programme from its start: Jio catch-up. */
     onReplay: (displayIndex: Int, group: String?, request: CatchupRequest) -> Unit = { _, _, _ -> },
 ) {
@@ -142,9 +141,7 @@ fun GuideScreen(
     val settings = remember { SettingsManager(context) }
     val scope = rememberCoroutineScope()
     val c = Rcx.colors
-    val form = Rcx.form
-    val isTv = form == FormFactor.Tv
-    val isPhone = form == FormFactor.Phone
+    val isTv = true
 
     val epgMode by settings.epgModeFlow.collectAsState(initial = null)
     val allChannels by viewModel.displayChannels.collectAsState()
@@ -192,8 +189,10 @@ fun GuideScreen(
     val gridFocus = remember { FocusRequester() }
     val chipFocus = remember { FocusRequester() }
 
-    val gutter = if (isTv) 48.dp else 16.dp
-    val topPad = if (isTv) 27.dp else 12.dp
+    val gutter = 48.dp
+    val topPad = 27.dp
+    // Set by the grid below (it owns the time window); the chips row above calls it: -1 / +1 day, 0 = now.
+    val timeNav = remember { arrayOf<(Int) -> Unit>({}) }
 
     // In Favourites the numbers are positions 1, 2, 3, as on Home and in the player (issue #7).
     val favNumbers = remember(category, channels) {
@@ -209,14 +208,12 @@ fun GuideScreen(
         // ── Header: title · day · category · clock ──
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                JText(stringResource(R.string.guide_title), if (isTv) Rcx.type.title2.fontSize else Rcx.type.title3.fontSize, weight = FontWeight.Bold)
+                JText(stringResource(R.string.guide_title), Rcx.type.title2.fontSize, weight = FontWeight.Bold)
                 JText(
                     stringResource(R.string.guide_header_line, dayLabel(viewStart + HALF_HOUR, now), categoryLabel(category)),
-                    if (isTv) Rcx.type.caption.fontSize else Rcx.type.caption.fontSize, color = c.t2,
+                    Rcx.type.caption.fontSize, color = c.t2,
                 )
             }
-            // Phones show the time in the status bar.
-            if (Rcx.form == com.rcx.tv.theme.FormFactor.Tablet) RcxClock(now, size = if (isTv) Rcx.type.headline.fontSize else Rcx.type.body.fontSize)
         }
 
         if (epgMode == null) return@Column // setting still loading; draw nothing rather than flash
@@ -228,7 +225,7 @@ fun GuideScreen(
             return@Column
         }
 
-        Spacer(Modifier.height(if (isTv) 10.dp else 8.dp))
+        Spacer(Modifier.height(6.dp))
         CategoryChips(
             categories = categories,
             selected = category,
@@ -241,18 +238,32 @@ fun GuideScreen(
             },
             selectedFocus = chipFocus,
             downTarget = gridFocus,
+            onTime = { timeNav[0](it) },
         )
 
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            val frozen = if (isPhone) 104.dp else 200.dp
+            val frozen = 128.dp
             val timelineDp = (maxWidth - frozen).coerceAtLeast(120.dp)
             val span = remember(timelineDp, isTv) { windowSpan(timelineDp, isTv) }
             val density = LocalDensity.current
             val timelinePx = with(density) { timelineDp.toPx() }
             val pxPerMs = timelinePx / span
-            val rowH = if (isPhone) 64.dp else if (isTv) 56.dp else 64.dp
+            val rowH = 64.dp
 
             fun clampStart(t: Long): Long = t.coerceIn(now - maxBack, now + MAX_AHEAD - span)
+
+            // Day paging (-1 / +1) and jump to now (0), shared by the chips above and the remote keys.
+            val pageTime: (Int) -> Unit = { dir ->
+                if (dir == 0) {
+                    viewStart = clampStart(initialWindowStart(System.currentTimeMillis()))
+                    anchor = System.currentTimeMillis()
+                } else {
+                    val shift = dir * DAY
+                    viewStart = clampStart(viewStart + shift)
+                    anchor = (anchor + shift).coerceIn(viewStart, viewStart + span - 1)
+                }
+            }
+            SideEffect { timeNav[0] = pageTime }
 
             // Keep the anchor inside the window when the window is dragged (touch) or paged.
             fun showTime(t: Long) {
@@ -307,19 +318,6 @@ fun GuideScreen(
             }
 
             Column(Modifier.fillMaxSize()) {
-                // ── Focused programme line ── TV/tablet only. On touch the grid is the UI: drag the
-                // timeline to move in time, tap a show for its details (owner: no extra header/buttons).
-                if (Rcx.form != com.rcx.tv.theme.FormFactor.Phone) {
-                    FocusLine(
-                        channel = focusedChannel,
-                        prog = focusedProg,
-                        now = now,
-                        showButtons = false,
-                        onWatch = { activate(focusRow, focusedProg?.takeIf { it.startMs <= now }) },
-                        onDetails = { details = DetailsRequest(focusRow, focusedProg) },
-                    )
-                }
-
                 // ── Time ruler ──
                 TimeRuler(viewStart, span, now, frozen, timelineDp)
 
@@ -459,6 +457,9 @@ fun GuideScreen(
                                     }
                                     true
                                 }
+                                Key.MediaFastForward, Key.PageDown -> { if (down) pageTime(1); true }
+                                Key.MediaRewind, Key.PageUp -> { if (down) pageTime(-1); true }
+                                Key.Guide, Key.MediaPlayPause -> { if (down) pageTime(0); true }
                                 Key.Menu -> {
                                     if (down) details = DetailsRequest(focusRow, programAt(rowPrograms(focusRow), anchor))
                                     true
@@ -483,8 +484,8 @@ fun GuideScreen(
                                 rowFocused = isRowFocused,
                                 frozen = frozen,
                                 rowHeight = rowH,
-                                compact = isPhone,
-                                onTapChannel = {
+                                alternate = row % 2 == 1,
+                                                                onTapChannel = {
                                     focusRow = row
                                     activate(row, null)
                                 },
@@ -504,17 +505,7 @@ fun GuideScreen(
                     }
                 }
 
-                if (isTv) {
-                    Spacer(Modifier.height(6.dp))
-                    KeyHint(
-                        listOf(
-                            stringResource(R.string.nav_key_ok) to stringResource(R.string.nav_hint_watch),
-                            stringResource(R.string.nav_key_hold_ok) to stringResource(R.string.nav_hint_details),
-                            stringResource(R.string.nav_key_up) to stringResource(R.string.nav_hint_categories),
-                            stringResource(R.string.nav_key_back) to stringResource(R.string.nav_hint_close_guide),
-                        ),
-                    )
-                }
+                DetailStrip(channel = focusedChannel, prog = focusedProg, now = now)
 
                 LaunchedEffect(Unit) { if (isTv) runCatching { gridFocus.requestFocus() } }
             }
@@ -611,13 +602,7 @@ private fun GuideOff(onTurnOn: () -> Unit, onOpenSettings: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(24.dp))
-            if (Rcx.form == com.rcx.tv.theme.FormFactor.Phone) {
-                // Narrow screen: stack full-width so neither label is cut off.
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    RcxButton(stringResource(R.string.guide_turn_on), onTurnOn, Modifier.fillMaxWidth().focusRequester(first), primary = true, fontSize = Rcx.type.callout.fontSize)
-                    RcxButton(stringResource(R.string.guide_open_settings), onOpenSettings, Modifier.fillMaxWidth(), fontSize = Rcx.type.callout.fontSize)
-                }
-            } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 RcxButton(stringResource(R.string.guide_turn_on), onTurnOn, Modifier.focusRequester(first), primary = true, fontSize = Rcx.type.callout.fontSize)
                 RcxButton(stringResource(R.string.guide_open_settings), onOpenSettings, fontSize = Rcx.type.callout.fontSize)
             }
@@ -632,22 +617,24 @@ private fun CategoryChips(
     onSelect: (String) -> Unit,
     selectedFocus: FocusRequester,
     downTarget: FocusRequester,
+    /** -1 / +1 = a day earlier / later, 0 = jump to now. */
+    onTime: (Int) -> Unit,
 ) {
     val c = Rcx.colors
-    val isTv = Rcx.isTv
     Row(
         Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         categories.forEach { cat ->
             val isSel = cat == selected
             RcxClickable(
                 onClick = { onSelect(cat) },
                 modifier = Modifier
-                    .heightIn(min = if (isTv) 40.dp else 56.dp)
+                    .heightIn(min = 40.dp)
                     .then(if (isSel) Modifier.focusRequester(selectedFocus) else Modifier)
                     .focusProperties { down = downTarget },
                 container = if (isSel) c.s2 else androidx.compose.ui.graphics.Color.Transparent,
@@ -666,72 +653,70 @@ private fun CategoryChips(
                 )
             }
         }
+        Spacer(Modifier.width(16.dp))
+        // Time: a day back, jump to now, a day forward.
+        listOf(-1 to R.string.guide_prev_day, 0 to R.string.guide_now, 1 to R.string.guide_next_day).forEach { (dir, label) ->
+            RcxClickable(
+                onClick = { onTime(dir) },
+                modifier = Modifier.heightIn(min = 40.dp).focusProperties { down = downTarget },
+                container = c.s1,
+                focusedScale = 1.03f,
+            ) { focused ->
+                Text(
+                    stringResource(label),
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 14.dp, vertical = 6.dp),
+                    style = textStyle(Rcx.type.caption.fontSize, FontWeight.SemiBold),
+                    color = if (focused) c.invTx else if (dir == 0) c.acc else c.t2,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 
+/**
+ * The focused programme in full, under the grid: title, time and channel, then the description. The
+ * cells themselves only carry the title, so nothing in the grid competes with the focused show.
+ */
 @Composable
-private fun FocusLine(
-    channel: Channel?,
-    prog: EpgProgram?,
-    now: Long,
-    showButtons: Boolean,
-    onWatch: () -> Unit,
-    onDetails: () -> Unit,
-) {
+private fun DetailStrip(channel: Channel?, prog: EpgProgram?, now: Long) {
     val c = Rcx.colors
-    val isPhone = Rcx.form == FormFactor.Phone
     val okToReplay = stringResource(R.string.guide_ok_to_replay)
     val notReplayable = stringResource(R.string.guide_not_replayable)
     val noGuide = stringResource(R.string.guide_no_guide_for_channel)
+    val onNowLabel = stringResource(R.string.guide_on_now)
     val meta = buildString {
+        if (prog != null) {
+            append("${formatTime(prog.startMs)} – ${formatTime(prog.stopMs)}")
+            val state = when {
+                channel != null && prog.stopMs <= now -> if (Catchup.isReplayable(channel, prog, now)) okToReplay else notReplayable
+                prog.startMs <= now -> onNowLabel
+                else -> null
+            }
+            if (state != null) append(" · $state")
+        }
         if (channel != null) {
+            if (isNotEmpty()) append(" · ")
             shownNumber(channel).let { if (it > 0) append("$it ") }
             append(channel.name)
         }
-        if (prog != null) {
-            append(" · ${formatTime(prog.startMs)} – ${formatTime(prog.stopMs)}")
-            if (channel != null && prog.stopMs <= now) {
-                append(" · "); append(if (Catchup.isReplayable(channel, prog, now)) okToReplay else notReplayable)
-            }
-        }
     }
-    val title = prog?.title ?: if (channel != null) noGuide else ""
-    if (isPhone) {
-        Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)) {
-            JText(title, Rcx.type.body.fontSize, weight = FontWeight.Bold)
-            JText(meta, Rcx.type.caption.fontSize, color = c.t2)
-            if (showButtons) {
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RcxButton(stringResource(R.string.guide_watch), onWatch, primary = true)
-                    RcxButton(stringResource(R.string.guide_details), onDetails)
-                }
-            }
-        }
-    } else {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(title, style = textStyle(Rcx.type.headline.fontSize, FontWeight.Bold), color = c.tx, maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                JText(meta, Rcx.type.caption.fontSize, color = c.t2)
-            }
-            if (showButtons) {
-                RcxButton(stringResource(R.string.guide_watch), onWatch, primary = true)
-                RcxButton(stringResource(R.string.guide_details), onDetails)
-            }
-        }
-    }
-}
-
-@Composable
-private fun TimeButtons(onEarlier: () -> Unit, onNow: () -> Unit, onLater: () -> Unit) {
-    Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        RcxButton(stringResource(R.string.guide_earlier), onEarlier, minHeight = 56.dp)
-        RcxButton(stringResource(R.string.guide_now), onNow, minHeight = 56.dp)
-        RcxButton(stringResource(R.string.guide_later), onLater, minHeight = 56.dp)
+    Column(
+        Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 84.dp)
+            .background(c.s1.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+    ) {
+        Text(
+            prog?.title ?: if (channel != null) noGuide else "",
+            style = textStyle(Rcx.type.headline.fontSize, FontWeight.Bold), color = c.tx, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        Text(meta, style = textStyle(Rcx.type.caption.fontSize), color = c.t2, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        val desc = prog?.description?.takeIf { it.isNotBlank() }
+        if (desc != null) Text(
+            desc, style = textStyle(Rcx.type.caption.fontSize), color = c.t3, maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
+        )
     }
 }
 
@@ -789,7 +774,7 @@ private fun GuideRow(
     rowFocused: Boolean,
     frozen: Dp,
     rowHeight: Dp,
-    compact: Boolean,
+    alternate: Boolean,
     onTapChannel: () -> Unit,
     onTapTime: (t: Long, long: Boolean) -> Unit,
 ) {
@@ -800,34 +785,32 @@ private fun GuideRow(
     val tapChannel by rememberUpdatedState(onTapChannel)
     val toTime by rememberUpdatedState { x: Float -> viewStart + (x / pxPerMs).toLong() }
 
-    Row(Modifier.fillMaxWidth().height(rowHeight), verticalAlignment = Alignment.CenterVertically) {
-        // ── Frozen channel column ──
+    // Alternate rows get a faint fill instead of dividers; a focused row is slightly lighter.
+    val rowBg = when {
+        rowFocused -> c.s1.copy(alpha = 0.55f)
+        alternate -> c.s1.copy(alpha = 0.28f)
+        else -> androidx.compose.ui.graphics.Color.Transparent
+    }
+    Row(Modifier.fillMaxWidth().height(rowHeight).background(rowBg, RoundedCornerShape(10.dp)), verticalAlignment = Alignment.CenterVertically) {
+        // ── Frozen channel column: number and logo only ──
         Row(
             Modifier
                 .width(frozen)
                 .fillMaxHeight()
+                .padding(start = 8.dp)
                 .pointerInput(Unit) { detectTapGestures(onTap = { tapChannel() }) },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
                 shownNumber(channel).let { if (it > 0) it.toString() else "" },
-                modifier = Modifier.width(if (compact) 40.dp else 44.dp),
-                style = numberStyle(if (compact) Rcx.type.caption.fontSize else Rcx.type.callout.fontSize),
-                color = c.tx,
+                modifier = Modifier.width(44.dp),
+                style = numberStyle(Rcx.type.callout.fontSize),
+                color = if (rowFocused) c.tx else c.t2,
                 textAlign = TextAlign.End,
                 maxLines = 1,
             )
-            ChannelPlate(channel.logoUrl, if (compact) 48.dp else 46.dp, if (compact) 28.dp else 27.dp)
-            if (!compact) {
-                JText(channel.name, Rcx.type.caption.fontSize, color = if (rowFocused) c.tx else c.t2, weight = if (rowFocused) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier.weight(1f, fill = false))
-                // Channels Jio lets you replay carry the replay mark, so it's clear where catch-up exists.
-                if (channel.isCatchup) androidx.tv.material3.Icon(
-                    com.rcx.tv.ui.player.PlayerIcons.Replay, contentDescription = stringResource(R.string.guide_replay_available),
-                    tint = c.acc, modifier = Modifier.padding(start = 4.dp).size(14.dp),
-                )
-            }
+            ChannelPlate(channel.logoUrl, 56.dp, 32.dp)
         }
 
         // ── Programme cells (absolute offsets, only inside the window) ──
@@ -868,7 +851,7 @@ private fun GuideRow(
                     Cell(
                         title = p.title,
                         // The focused finished show that can't be replayed says so (dimmed cells don't).
-                        time = if (isFocused && past && !replayable) stringResource(R.string.guide_not_replayable) else formatTime(p.startMs),
+                        time = if (isFocused) formatTime(p.startMs) else null,
                         xDp = x,
                         widthDp = w,
                         focused = isFocused,
@@ -876,7 +859,6 @@ private fun GuideRow(
                         // Finished shows Jio can replay stay at full strength, with a small replay mark.
                         past = past && !replayable,
                         muted = false,
-                        replay = replayable,
                     )
                 }
             }
@@ -887,6 +869,7 @@ private fun GuideRow(
 @Composable
 private fun Cell(
     title: String,
+    /** Shown only while the cell is focused (the detail strip below has the rest). */
     time: String?,
     xDp: Dp,
     widthDp: Dp,
@@ -894,11 +877,9 @@ private fun Cell(
     onNow: Boolean,
     past: Boolean,
     muted: Boolean,
-    /** Can be watched again (catch-up): a small replay mark before the time. */
-    replay: Boolean = false,
 ) {
     val c = Rcx.colors
-    val w = (widthDp - 3.dp).coerceAtLeast(2.dp)
+    val w = (widthDp - 4.dp).coerceAtLeast(2.dp)
     val bg = when {
         focused -> c.inv
         onNow -> c.s2
@@ -908,35 +889,28 @@ private fun Cell(
     // Focus lift: the cell grows a little (transform only) and its fill turns solid.
     val reduce = com.rcx.tv.theme.LocalReduceMotion.current
     val lift by androidx.compose.animation.core.animateFloatAsState(
-        if (focused) 1.04f else 1f, com.rcx.tv.theme.RcxMotion.focusSpec(focused, reduce), label = "guideLift",
+        if (focused) 1.03f else 1f, com.rcx.tv.theme.RcxMotion.focusSpec(focused, reduce), label = "guideLift",
     )
     Box(
         Modifier
             .offset(x = xDp)
             .width(w)
             .fillMaxHeight()
-            .padding(vertical = 3.dp)
+            .padding(vertical = 6.dp)
             .then(if (past && !focused) Modifier.alpha(0.5f) else Modifier)
             .graphicsLayer { scaleX = lift; scaleY = lift }
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(bg)
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = 12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         if (w > 36.dp) {
-            Column {
-                JText(title, Rcx.type.caption.fontSize, color = fg, weight = if (muted) FontWeight.Normal else FontWeight.SemiBold)
-                if (time != null) {
-                    val tc = if (focused) c.invTx.copy(alpha = 0.75f) else c.t2
-                    if (replay) Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.tv.material3.Icon(
-                            com.rcx.tv.ui.player.PlayerIcons.Replay, contentDescription = stringResource(R.string.guide_can_be_replayed),
-                            tint = if (focused) c.invTx else c.acc,
-                            modifier = Modifier.padding(end = 4.dp).size(16.dp),
-                        )
-                        JText(time, Rcx.type.caption.fontSize, color = tc)
-                    } else JText(time, Rcx.type.caption.fontSize, color = tc)
-                }
+            Column(verticalArrangement = Arrangement.Center) {
+                Text(
+                    title, style = textStyle(Rcx.type.caption.fontSize, if (muted) FontWeight.Normal else FontWeight.SemiBold),
+                    color = fg, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                if (time != null) Text(time, style = textStyle(Rcx.type.caption.fontSize), color = c.invTx.copy(alpha = 0.7f), maxLines = 1)
             }
         }
     }
@@ -954,7 +928,6 @@ private fun GuideDetails(
     onClose: () -> Unit,
 ) {
     val c = Rcx.colors
-    val isPhone = Rcx.form == FormFactor.Phone
     val watchFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { watchFocus.requestFocus() } }
     // Opened by holding OK: the release of that same press must not "click" Watch. Swallow OK events
@@ -971,14 +944,12 @@ private fun GuideDetails(
                     } else false
                 }
                 .background(c.bg.copy(alpha = 0.8f))
-                .then(if (Rcx.isTv) Modifier else Modifier.closeOnOutsideTap(onClose))
                 .padding(16.dp),
             contentAlignment = Alignment.Center,
         ) {
             Column(
                 Modifier
-                    .then(if (Rcx.isTv) Modifier else Modifier.keepTapsInside())
-                    .then(if (isPhone) Modifier.fillMaxWidth() else Modifier.width(600.dp))
+                    .width(600.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(c.s1)
                     .padding(24.dp),
