@@ -458,8 +458,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // No Back button: phone has the bottom tab bar, tablet the navigation rail, TV the tabs.
                 JText(stringResource(R.string.common_settings), if (isTv) 28.sp else 24.sp, Modifier.weight(1f), weight = FontWeight.Bold)
-                if (isTv && onTab != null) com.rcx.tv.ui.main.TvTabs(com.rcx.tv.ui.main.PhoneTab.Settings, onTab, Modifier.padding(end = 20.dp))
-                if (form != FormFactor.Phone) RcxClock(now, size = if (isTv) 22.sp else 20.sp)
+                if (form == FormFactor.Tablet) RcxClock(now, size = if (isTv) 22.sp else 20.sp)
             }
             Spacer(Modifier.height(8.dp))
             LazyColumn(

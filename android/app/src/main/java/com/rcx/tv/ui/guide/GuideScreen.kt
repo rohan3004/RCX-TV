@@ -214,9 +214,8 @@ fun GuideScreen(
                     if (isTv) 16.sp else 14.sp, color = c.t2,
                 )
             }
-            if (isTv && onTab != null) com.rcx.tv.ui.main.TvTabs(com.rcx.tv.ui.main.PhoneTab.Guide, onTab, Modifier.padding(end = 20.dp, top = 2.dp))
             // Phones show the time in the status bar.
-            if (Rcx.form != com.rcx.tv.theme.FormFactor.Phone) RcxClock(now, size = if (isTv) 22.sp else 20.sp)
+            if (Rcx.form == com.rcx.tv.theme.FormFactor.Tablet) RcxClock(now, size = if (isTv) 22.sp else 20.sp)
         }
 
         if (epgMode == null) return@Column // setting still loading; draw nothing rather than flash

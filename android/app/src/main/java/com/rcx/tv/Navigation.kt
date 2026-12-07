@@ -47,6 +47,9 @@ import com.rcx.tv.ui.login.LoginScreen
 import com.rcx.tv.ui.main.MainScreen
 import com.rcx.tv.ui.main.MainViewModel
 import com.rcx.tv.ui.main.PhoneTab
+import com.rcx.tv.ui.main.TvShell
+import com.rcx.tv.ui.main.TvTab
+import com.rcx.tv.ui.main.shellTabs
 import com.rcx.tv.ui.settings.SettingsScreen
 import com.rcx.tv.ui.player.TvPlayerScreen
 import kotlinx.coroutines.flow.collectLatest
@@ -64,7 +67,7 @@ private fun LoadingScreen() {
         modifier = Modifier.fillMaxSize().background(com.rcx.tv.theme.Rcx.colors.bg),
         contentAlignment = Alignment.Center
     ) {
-        androidx.compose.material3.CircularProgressIndicator(color = com.rcx.tv.theme.Rcx.colors.acc)
+        com.rcx.tv.ui.components.RcxSpinner()
     }
 }
 
@@ -114,6 +117,9 @@ val LocalMiniBarInset = staticCompositionLocalOf<State<Dp>> { mutableStateOf(0.d
 private fun TopLevel(
     tab: PhoneTab,
     onTab: (PhoneTab) -> Unit,
+    tvTab: TvTab,
+    onTvTab: (TvTab) -> Unit,
+    hasFavorites: State<Boolean>,
     content: @Composable (Modifier) -> Unit,
 ) {
     when (if (Rcx.isPhoneLandscape) FormFactor.Tablet else Rcx.form) {
@@ -129,7 +135,12 @@ private fun TopLevel(
             com.rcx.tv.ui.main.TabletNavRail(tab, onTab)
             Box(Modifier.weight(1f)) { content(Modifier) }
         }
-        FormFactor.Tv -> content(Modifier.safeDrawingPadding())
+        FormFactor.Tv -> TvShell(
+            selected = tvTab,
+            tabs = shellTabs(simple = com.rcx.tv.ui.main.LocalSimpleMode.current, hasFavorites = hasFavorites.value),
+            onSelect = onTvTab,
+            overlay = tvTab == TvTab.Home,
+        ) { m -> content(m.safeDrawingPadding()) }
     }
 }
 
@@ -148,7 +159,8 @@ fun MainNavigation() {
     // JioTV as a source (Settings → Playlists); off = own playlists only, no sign-in needed.
     val jioEnabled by settingsManager.jioEnabledFlow.collectAsState(initial = null)
 
-    val backStack = rememberNavBackStack(Main)
+    // TV starts on Home (hero + shelves); phone and tablet start on Live TV as before.
+    val backStack = rememberNavBackStack(if (Rcx.isTv) Home else Main)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val mainViewModel: MainViewModel = viewModel()
     // Never pop the root: a double Back on a slow box (the fading-out screen still gets the key) used to
@@ -163,6 +175,27 @@ fun MainNavigation() {
             PhoneTab.Search -> backStack.add(Search)
             PhoneTab.Settings -> backStack.add(Settings)
         }
+    }
+
+    // TV tab bar: Favourites tab only exists once there is a favourite. A State, read only inside TopLevel.
+    val favState = mainViewModel.favoriteChannels.collectAsState()
+    val hasFavorites = remember { derivedStateOf { favState.value.isNotEmpty() } }
+    val onTvTab: (TvTab) -> Unit = { tab ->
+        val sel = mainViewModel.selectedGroup.value
+        when (tab) {
+            TvTab.Favorites -> mainViewModel.setSelectedGroup(MainViewModel.GROUP_FAVORITES)
+            TvTab.Live -> if (sel == MainViewModel.GROUP_FAVORITES) mainViewModel.setSelectedGroup(MainViewModel.GROUP_ALL)
+            else -> {}
+        }
+        val key: androidx.navigation3.runtime.NavKey = when (tab) {
+            TvTab.Home -> Home
+            TvTab.Live, TvTab.Favorites -> Main
+            TvTab.Guide -> Guide
+            TvTab.Search -> Search
+            TvTab.Settings -> Settings
+        }
+        while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+        if (backStack.firstOrNull() != key) backStack.add(key)
     }
 
     // Phone/tablet player session (null = no player). Held as a State and never read here, so opening,
@@ -374,8 +407,30 @@ fun MainNavigation() {
             modifier = Modifier.fillMaxSize().drawWithContent { if (session.value?.mini != false) drawContent() },
             entryProvider =
                 entryProvider {
+                entry<Home> {
+                  if (isTv) TopLevel(PhoneTab.Live, onTab, TvTab.Home, onTvTab, hasFavorites) { m ->
+                    com.rcx.tv.ui.main.HomeScreen(
+                        onPlay = { index, group -> openPlayer(index, group) },
+                        onBrowse = { onTvTab(TvTab.Live) },
+                        viewModel = mainViewModel,
+                        modifier = m,
+                    )
+                  } else TopLevel(PhoneTab.Live, onTab, TvTab.Live, onTvTab, hasFavorites) { m ->
+                    // Home only exists on TV; an old saved stack on a phone shows Live TV.
+                    MainScreen(
+                        onChannelClick = { index, group -> openPlayer(index, group) },
+                        onSettingsClick = { backStack.add(Settings) },
+                        onSearchClick = { backStack.add(Search) },
+                        onGuideClick = { backStack.add(Guide) },
+                        viewModel = mainViewModel,
+                        modifier = m
+                    )
+                  }
+                }
                 entry<Main> {
-                  TopLevel(PhoneTab.Live, onTab) { m ->
+                  val selGroup by mainViewModel.selectedGroup.collectAsState()
+                  val tvTab = if (selGroup == MainViewModel.GROUP_FAVORITES) TvTab.Favorites else TvTab.Live
+                  TopLevel(PhoneTab.Live, onTab, tvTab, onTvTab, hasFavorites) { m ->
                     MainScreen(
                         onChannelClick = { index, group -> openPlayer(index, group) },
                         onSettingsClick = {
@@ -391,7 +446,7 @@ fun MainNavigation() {
                   }
                 }
                 entry<Guide> {
-                  TopLevel(PhoneTab.Guide, onTab) { m ->
+                  TopLevel(PhoneTab.Guide, onTab, TvTab.Guide, onTvTab, hasFavorites) { m ->
                     com.rcx.tv.ui.guide.GuideScreen(
                         viewModel = mainViewModel,
                         onPlay = { index, group -> openPlayer(index, group) },
@@ -403,7 +458,7 @@ fun MainNavigation() {
                   }
                 }
                 entry<Search> {
-                  TopLevel(PhoneTab.Search, onTab) { m ->
+                  TopLevel(PhoneTab.Search, onTab, TvTab.Search, onTvTab, hasFavorites) { m ->
                     com.rcx.tv.ui.search.SearchScreen(
                         viewModel = mainViewModel,
                         onTab = onTab,
@@ -413,7 +468,7 @@ fun MainNavigation() {
                   }
                 }
                 entry<Settings> {
-                  TopLevel(PhoneTab.Settings, onTab) { m ->
+                  TopLevel(PhoneTab.Settings, onTab, TvTab.Settings, onTvTab, hasFavorites) { m ->
                     SettingsScreen(
                         modifier = m,
                         mainViewModel = mainViewModel,

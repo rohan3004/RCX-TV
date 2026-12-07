@@ -1,0 +1,373 @@
+package com.rcx.tv.ui.main
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.tv.material3.Text
+import coil.compose.AsyncImage
+import com.rcx.tv.R
+import com.rcx.tv.data.Channel
+import com.rcx.tv.data.EpgProgram
+import com.rcx.tv.data.FavoriteOrder
+import com.rcx.tv.data.SettingsManager
+import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.RcxDimens
+import com.rcx.tv.theme.RcxMotion
+import com.rcx.tv.ui.components.ChannelPlate
+import com.rcx.tv.ui.components.LocalNow
+import com.rcx.tv.ui.components.RcxButton
+import com.rcx.tv.ui.components.RcxCard
+import com.rcx.tv.ui.components.RcxProgress
+import com.rcx.tv.ui.components.RcxSpinner
+import com.rcx.tv.ui.components.formatTime
+import com.rcx.tv.ui.components.nowNext
+import com.rcx.tv.ui.components.progress
+import com.rcx.tv.ui.components.rememberMinuteClock
+import com.rcx.tv.ui.components.rememberRcxImageRequest
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+
+/**
+ * TV Home: a hero for the channel you were watching (or the one you rest on), then shelves of channel
+ * cards: Continue watching, Favourites and the categories. OK on a card plays it, hold OK is not used here
+ * (channel options live in Live TV). Returning from the player puts focus back on the same card.
+ */
+@OptIn(FlowPreview::class)
+@Composable
+fun HomeScreen(
+    onPlay: (index: Int, group: String?) -> Unit,
+    onBrowse: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: MainViewModel = viewModel(),
+) {
+    val context = LocalContext.current
+    val settings = remember { SettingsManager(context) }
+    val display by viewModel.displayChannels.collectAsStateWithLifecycle()
+    val allChannels by viewModel.allChannels.collectAsStateWithLifecycle()
+    val favOrder by viewModel.favoriteOrder.collectAsStateWithLifecycle()
+    val recentIds by viewModel.recentIds.collectAsStateWithLifecycle()
+    val groups by viewModel.groups.collectAsStateWithLifecycle()
+    val catPrefs by viewModel.categoryPrefs.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val epgData by viewModel.epgData.collectAsStateWithLifecycle()
+    val lastId by settings.lastChannelIdFlow.collectAsStateWithLifecycle(initialValue = null)
+    val epgMode by settings.epgModeFlow.collectAsStateWithLifecycle(initialValue = false)
+    val now = rememberMinuteClock()
+
+    LaunchedEffect(Unit) { viewModel.fetchChannels() }
+
+    val favourites = remember(allChannels, display, favOrder) {
+        FavoriteOrder.sortedFavorites(if (allChannels.isNotEmpty()) allChannels else display, favOrder) { it.id }
+    }
+    val shelves = remember(display, favourites, recentIds, groups, catPrefs) {
+        buildShelves(display, favourites, recentIds, catPrefs.arrange(groups, MainViewModel.GROUP_ALL))
+    }
+    val restChannel = remember(lastId, favourites, display) { heroChannel(lastId, favourites, display) }
+
+    // Hero follows focus only after it rests 400 ms; null = show the resting channel.
+    var focusedId by remember { mutableStateOf<String?>(null) }
+    val heroId = remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { snapshotFlow { focusedId }.debounce(RcxMotion.HeroDebounce).collect { heroId.value = it } }
+    val byId = remember(display, favourites) { (display + favourites).associateBy { it.id } }
+    val hero by remember(restChannel, byId) { derivedStateOf { heroId.value?.let { byId[it] } ?: restChannel } }
+    // Pre-resolve what is on for the hero (one small guide request, even with the guide setting off).
+    LaunchedEffect(Unit) { snapshotFlow { hero?.id }.collect { id -> if (id != null) viewModel.fetchNativeEpgIfMissing(id) } }
+
+    fun play(ch: Channel, shelf: Shelf?, index: Int) {
+        if (shelf != null) onPlay(index, shelf.group)
+        else {
+            val i = display.indexOfFirst { it.id == ch.id }
+            if (i >= 0) onPlay(i, null)
+            else favourites.indexOfFirst { it.id == ch.id }.takeIf { it >= 0 }?.let { onPlay(it, MainViewModel.GROUP_FAVORITES) }
+        }
+    }
+
+    // Focus memory survives leaving to the player and coming back (saved with the nav entry).
+    // A plain holder, not State: focus moves write it constantly and nothing may recompose because of that.
+    val box = rememberSaveable(saver = androidx.compose.runtime.saveable.Saver<FocusBox, List<Int>>(
+        save = { it.v.toList() }, restore = { FocusBox(HomeFocus.fromList(it)) },
+    )) { FocusBox(HomeFocus()) }
+    var restore by remember { mutableStateOf(box.v.row > 0) }
+    val columnState = rememberLazyListState()
+    val watchFocus = remember { FocusRequester() }
+    val shell = LocalShellChrome.current
+    LaunchedEffect(shell) {
+        snapshotFlow { tabBarHiddenForRow(columnState.firstVisibleItemIndex) }.collect { shell?.hidden = it }
+    }
+    DisposableEffect(shell) { onDispose { shell?.hidden = false } }
+
+    val ready = display.isNotEmpty()
+    LaunchedEffect(ready) {
+        if (!ready || restore) return@LaunchedEffect
+        withFrameNanos { }
+        runCatching { watchFocus.requestFocus() }
+    }
+    // Restore: scroll the column to the remembered shelf; the shelf then focuses its card (below).
+    LaunchedEffect(ready, shelves.size) {
+        if (!ready || !restore) return@LaunchedEffect
+        val target = box.v.clamped(shelves.size + 1) { r -> if (r == 0) 1 else shelves[r - 1].channels.size }
+        if (target.row == 0) { restore = false; withFrameNanos { }; runCatching { watchFocus.requestFocus() }; return@LaunchedEffect }
+        box.v = target
+        columnState.scrollToItem(target.row)
+    }
+
+    androidx.compose.runtime.CompositionLocalProvider(LocalNow provides now) {
+        Box(modifier.fillMaxSize().background(Rcx.colors.bg)) {
+            if (!ready) {
+                Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (isLoading) RcxSpinner()
+                    else Text(stringResource(R.string.home_hero_empty), style = Rcx.type.body, color = Rcx.colors.t2)
+                    Spacer(Modifier.height(RcxDimens.s5))
+                    RcxButton(stringResource(R.string.home_hero_browse), onClick = onBrowse, modifier = Modifier.focusRequester(watchFocus), primary = true)
+                }
+            } else LazyColumn(
+                state = columnState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = RcxDimens.safeV + RcxDimens.s6),
+                verticalArrangement = Arrangement.spacedBy(RcxDimens.shelfVerticalGap - RcxDimens.shelfBleed),
+            ) {
+                item(key = "hero", contentType = "hero") {
+                    HomeHero(
+                        hero = { hero },
+                        program = { hero?.let { epgData[it.id] }?.let { p -> nowNext(p, now).now } },
+                        now = now,
+                        onWatch = { hero?.let { play(it, null, 0) } },
+                        onBrowse = onBrowse,
+                        watchFocus = watchFocus,
+                    )
+                }
+                itemsIndexed(shelves, key = { _, s -> s.key }, contentType = { _, _ -> "shelf" }) { i, shelf ->
+                    val row = i + 1
+                    ShelfRow(
+                        shelf = shelf, now = now, epgData = { epgData }, fetchEpg = epgMode,
+                        onFetch = viewModel::fetchNativeEpgIfMissing,
+                        restoreCol = if (restore && box.v.row == row) box.v.col else -1,
+                        onRestored = { restore = false },
+                        onFocused = { col, ch -> box.v = HomeFocus(row, col); focusedId = ch.id },
+                        onClick = { col, ch -> play(ch, shelf, shelf.indices[col]) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ───────────────────────── Hero ─────────────────────────
+
+@Composable
+private fun HomeHero(
+    hero: () -> Channel?,
+    program: () -> EpgProgram?,
+    now: Long,
+    onWatch: () -> Unit,
+    onBrowse: () -> Unit,
+    watchFocus: FocusRequester,
+) {
+    val c = Rcx.colors
+    val ch = hero()
+    val prog = program()
+    // Pre-rendered scrims (one gradient object each, drawn as a rect: no blur, no extra pass).
+    val sideScrim = remember(c.scrim) { Brush.horizontalGradient(listOf(c.scrim.copy(alpha = 0.85f), c.scrim.copy(alpha = 0.35f), Color.Transparent)) }
+    val bottomScrim = remember(c.bg) { Brush.verticalGradient(0.55f to Color.Transparent, 1f to c.bg) }
+    Box(Modifier.fillMaxWidth().height(RcxDimens.heroHeight + RcxDimens.tabBarReserve)) {
+        // Backdrop: the show's picture if the guide has one, else a quiet gradient from the surface colour.
+        Crossfade(targetState = prog?.posterUrl, animationSpec = tween(RcxMotion.HeroCrossfade), label = "heroArt", modifier = Modifier.fillMaxSize()) { url ->
+            if (url != null) {
+                AsyncImage(
+                    model = rememberRcxImageRequest(url, 960.dp, 540.dp, opaque = false, crossfadeMs = 150),
+                    contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                )
+            } else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(c.s2, c.bg))))
+        }
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(sideScrim); drawRect(bottomScrim) })
+        Column(
+            Modifier.align(Alignment.BottomStart).fillMaxHeight().padding(start = RcxDimens.safeH, bottom = RcxDimens.s5, top = RcxDimens.tabBarReserve)
+                .width(640.dp),
+            verticalArrangement = Arrangement.Bottom,
+        ) {
+            Crossfade(targetState = ch?.id to prog?.title, animationSpec = tween(RcxMotion.HeroCrossfade), label = "heroText") { _ ->
+                Column {
+                    if (ch != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.background(c.live, RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 3.dp)) {
+                                Text(stringResource(R.string.home_hero_live), style = Rcx.type.caption, color = Color.White, maxLines = 1)
+                            }
+                            Spacer(Modifier.width(RcxDimens.s3))
+                            ChannelPlate(ch.logoUrl, 80.dp, 44.dp)
+                            Spacer(Modifier.width(RcxDimens.s3))
+                            Text(ch.name, style = Rcx.type.callout, color = c.t2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Spacer(Modifier.height(RcxDimens.s3))
+                        Text(prog?.title ?: ch.name, style = Rcx.type.display, color = c.tx, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (prog != null) {
+                            Spacer(Modifier.height(RcxDimens.s2))
+                            Text("${formatTime(prog.startMs)} – ${formatTime(prog.stopMs)}", style = Rcx.type.callout, color = c.t2, maxLines = 1)
+                            RcxProgress(prog.progress(now), Modifier.padding(top = RcxDimens.s3).width(420.dp), height = 4.dp)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(RcxDimens.s4))
+            Row(horizontalArrangement = Arrangement.spacedBy(RcxDimens.s3), modifier = Modifier.focusGroup()) {
+                RcxButton(
+                    stringResource(R.string.home_watch), onClick = onWatch, icon = Icons.Filled.PlayArrow, primary = true,
+                    modifier = Modifier.focusRequester(watchFocus), minHeight = 48.dp, fontSize = 18.sp,
+                )
+                RcxButton(stringResource(R.string.home_hero_browse), onClick = onBrowse, minHeight = 48.dp, fontSize = 18.sp)
+            }
+        }
+    }
+}
+
+// ───────────────────────── Shelves ─────────────────────────
+
+@Composable
+private fun ShelfRow(
+    shelf: Shelf,
+    now: Long,
+    epgData: () -> Map<String, List<EpgProgram>>,
+    fetchEpg: Boolean,
+    onFetch: (String) -> Unit,
+    restoreCol: Int,
+    onRestored: () -> Unit,
+    onFocused: (Int, Channel) -> Unit,
+    onClick: (Int, Channel) -> Unit,
+) {
+    val state = rememberLazyListState()
+    val target = remember { FocusRequester() }
+    if (restoreCol >= 0) {
+        LaunchedEffect(restoreCol) {
+            state.scrollToItem(restoreCol)
+            withFrameNanos { }
+            runCatching { target.requestFocus() }
+            onRestored()
+        }
+    }
+    Column {
+        Text(
+            shelfTitle(shelf), style = Rcx.type.title2, color = Rcx.colors.tx, maxLines = 1,
+            modifier = Modifier.padding(start = RcxDimens.safeH, bottom = RcxDimens.s1),
+        )
+        LazyRow(
+            state = state,
+            modifier = Modifier.fillMaxWidth().focusRestorer().focusGroup(),
+            // Bleed room above and below: the focused card lifts, scales and casts a shadow, the row clips.
+            contentPadding = PaddingValues(horizontal = RcxDimens.safeH, vertical = RcxDimens.shelfBleed),
+            horizontalArrangement = Arrangement.spacedBy(RcxDimens.shelfGap),
+        ) {
+            itemsIndexed(shelf.channels, key = { _, ch -> ch.id }, contentType = { _, _ -> "channelCard" }) { col, ch ->
+                if (fetchEpg) LaunchedEffect(ch.id) { if (epgData()[ch.id].isNullOrEmpty()) onFetch(ch.id) }
+                val prog = epgData()[ch.id]?.firstOrNull { it.startMs <= now && now < it.stopMs }
+                ChannelShelfCard(
+                    channel = ch, program = prog, now = now,
+                    modifier = Modifier
+                        .then(if (col == restoreCol) Modifier.focusRequester(target) else Modifier)
+                        .onFocusChanged { if (it.hasFocus) onFocused(col, ch) },
+                    onClick = { onClick(col, ch) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun shelfTitle(shelf: Shelf): String = when (shelf.kind) {
+    ShelfKind.Recent -> stringResource(R.string.home_continue_watching)
+    ShelfKind.Favourites -> stringResource(R.string.home_cat_favourites)
+    ShelfKind.Category -> groupLabel(shelf.group)
+}
+
+/** A 16:9 channel card: the show's picture (or the logo on a plate), name and what is on over a bottom scrim. */
+@Composable
+private fun ChannelShelfCard(
+    channel: Channel,
+    program: EpgProgram?,
+    now: Long,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = Rcx.colors
+    val scrim = remember { Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))) }
+    RcxCard(
+        onClick = onClick,
+        modifier = modifier.size(RcxDimens.shelfCardW, RcxDimens.shelfCardH),
+        container = c.plate,
+    ) { _ ->
+        val poster = program?.posterUrl
+        if (poster != null) {
+            AsyncImage(
+                model = rememberRcxImageRequest(poster, 480.dp, 270.dp, opaque = true),
+                contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            ChannelPlate(channel.logoUrl, 120.dp, 68.dp, Modifier.align(Alignment.Center).padding(bottom = 24.dp))
+        }
+        Column(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().drawBehind { drawRect(scrim) }
+                .padding(start = RcxDimens.s3, end = RcxDimens.s3, top = RcxDimens.s5, bottom = RcxDimens.s3),
+        ) {
+            Text(channel.name, style = Rcx.type.callout.copy(fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                program?.title ?: groupLabel(channel.group), style = Rcx.type.caption, color = Color.White.copy(alpha = 0.72f),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (program != null) {
+            RcxProgress(program.progress(now), Modifier.align(Alignment.BottomStart), color = Color.White, track = Color.White.copy(alpha = 0.25f), height = 3.dp)
+        }
+    }
+}
+
+private class FocusBox(var v: HomeFocus)

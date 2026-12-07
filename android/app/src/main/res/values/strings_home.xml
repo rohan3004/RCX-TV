@@ -160,4 +160,11 @@
     <string name="search_favourites">Favourites</string>
     <string name="search_scope_global">All 1000+ Channels</string>
     <string name="search_scope_filtered">Filtered Languages</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_favourites">Favourites</string>
+    <string name="home_continue_watching">Continue watching</string>
+    <string name="home_hero_live">LIVE</string>
+    <string name="home_hero_browse">Browse all channels</string>
+    <string name="home_hero_empty">Your channels will appear here</string>
+    <string name="home_tab_hint_back">Back for the menu</string>
 </resources>

@@ -1,0 +1,190 @@
+package com.rcx.tv.ui.main
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Text
+import com.rcx.tv.R
+import com.rcx.tv.theme.LocalReduceMotion
+import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.RcxDimens
+import com.rcx.tv.theme.RcxMotion
+import com.rcx.tv.ui.components.RcxClickable
+import com.rcx.tv.ui.components.formatAmPm
+import com.rcx.tv.ui.components.formatTimeShort
+import com.rcx.tv.ui.components.rememberMinuteClock
+
+/**
+ * Shared state between the TV shell and the screen inside it. A screen sets [hidden] when it has scrolled
+ * past its first row; the bar reads it and slides away (transform + alpha only).
+ */
+@Stable
+class ShellChrome {
+    var hidden by mutableStateOf(false)
+}
+
+/** Null outside the TV shell (phone, tablet, player). */
+val LocalShellChrome = staticCompositionLocalOf<ShellChrome?> { null }
+
+/**
+ * TV shell: the tvOS-style top tab bar (centred pill) over the screen. Home draws full-bleed underneath the
+ * bar ([overlay] = true); other screens get [RcxDimens.tabBarReserve] of space above them.
+ *
+ * Back: from the content the first Back moves focus to the current tab (and brings the bar back if it slid
+ * away); Back on the tab bar then falls through to the normal navigation (pop, or leave the app at the root).
+ * Screens that handle Back themselves (sub-pages, dialogs, reorder mode) register later and win.
+ */
+@Composable
+fun TvShell(
+    selected: TvTab,
+    tabs: List<TvTab>,
+    onSelect: (TvTab) -> Unit,
+    overlay: Boolean,
+    content: @Composable (Modifier) -> Unit,
+) {
+    val chrome = remember { ShellChrome() }
+    val current = effectiveTab(selected, tabs)
+    val selectedFocus = remember { FocusRequester() }
+    var barHasFocus by remember { mutableStateOf(false) }
+    var focusTick by remember { mutableIntStateOf(0) }
+    BackHandler(enabled = !barHasFocus) { chrome.hidden = false; focusTick++ }
+    LaunchedEffect(focusTick) {
+        if (focusTick == 0) return@LaunchedEffect
+        withFrameNanos { }
+        runCatching { selectedFocus.requestFocus() }
+    }
+    Box(Modifier.fillMaxSize().background(Rcx.colors.bg)) {
+        CompositionLocalProvider(LocalShellChrome provides chrome) {
+            content(if (overlay) Modifier else Modifier.padding(top = RcxDimens.tabBarReserve))
+        }
+        TabBar(
+            current, tabs, onSelect, chrome, scrim = overlay, selectedFocus = selectedFocus,
+            onBarFocus = { barHasFocus = it },
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
+    }
+}
+
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+private fun TabBar(
+    selected: TvTab,
+    tabs: List<TvTab>,
+    onSelect: (TvTab) -> Unit,
+    chrome: ShellChrome,
+    scrim: Boolean,
+    selectedFocus: FocusRequester,
+    onBarFocus: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = Rcx.colors
+    val reduce = LocalReduceMotion.current
+    val hide = remember { Animatable(0f) }
+    LaunchedEffect(reduce) {
+        snapshotFlow { chrome.hidden }.collect { h -> hide.animateTo(if (h) 1f else 0f, RcxMotion.slideSpec(reduce)) }
+    }
+    val slidePx = with(LocalDensity.current) { (RcxDimens.tabBarReserve + 8.dp).toPx() }
+    val scrimBrush = remember(c.scrim) { Brush.verticalGradient(listOf(c.scrim.copy(alpha = 0.6f), Color.Transparent)) }
+    val hidden = chrome.hidden
+    val now = rememberMinuteClock()
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(RcxDimens.tabBarReserve + 24.dp)
+            .graphicsLayer {
+                val h = hide.value
+                translationY = -slidePx * h
+                alpha = 1f - h
+            }
+            .then(if (scrim) Modifier.drawBehind { drawRect(scrimBrush) } else Modifier)
+            // A hidden bar must not take focus (its bounds still sit at the top of the screen).
+            .focusProperties { canFocus = !hidden }
+            .focusGroup(),
+    ) {
+        Text(
+            stringResource(R.string.app_name), color = c.tx, style = Rcx.type.headline,
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = RcxDimens.safeH, top = 8.dp),
+        )
+        Text(
+            "${formatTimeShort(now)} ${formatAmPm(now)}", color = c.t2, style = Rcx.type.callout,
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = RcxDimens.safeH, top = 8.dp),
+        )
+        Row(
+            Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 16.dp)
+                .background(c.glass, RoundedCornerShape(50))
+                .padding(4.dp)
+                .onFocusChanged { onBarFocus(it.hasFocus) }
+                .focusProperties { enter = { selectedFocus } }
+                .focusGroup(),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            tabs.forEach { tab ->
+                val sel = tab == selected
+                RcxClickable(
+                    onClick = { if (!sel) onSelect(tab) },
+                    modifier = Modifier.height(44.dp).then(if (sel) Modifier.focusRequester(selectedFocus) else Modifier),
+                    shape = RoundedCornerShape(50),
+                    container = if (sel) c.s2 else Color.Transparent,
+                    focusedScale = 1.06f,
+                ) { focused ->
+                    Text(
+                        tabLabel(tab),
+                        style = Rcx.type.callout.copy(fontWeight = if (sel || focused) FontWeight.SemiBold else FontWeight.Medium),
+                        color = if (focused) c.invTx else if (sel) c.tx else c.t2,
+                        maxLines = 1,
+                        modifier = Modifier.align(Alignment.Center).padding(horizontal = 20.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun tabLabel(tab: TvTab): String = stringResource(
+    when (tab) {
+        TvTab.Home -> R.string.nav_home
+        TvTab.Live -> R.string.nav_live_tv
+        TvTab.Favorites -> R.string.nav_favourites
+        TvTab.Guide -> R.string.nav_guide
+        TvTab.Search -> R.string.nav_search
+        TvTab.Settings -> R.string.nav_settings
+    },
+)
