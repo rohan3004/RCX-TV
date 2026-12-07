@@ -2,6 +2,22 @@
 
 This document provides a comprehensive overview of the application's architecture, authentication flow, stream extraction (plugin) logic, and UI structure. It is intended to help developers (and AI assistants) easily maintain and update the application if JioTV's APIs or IPTV mechanisms change.
 
+## 0. Target devices and manifest
+
+TV only: Fire TV, Android TV, Google TV. `AndroidManifest.xml` requires `android.software.leanback`, sets
+`touchscreen` to not required, locks the activity to `sensorLandscape`, and exposes only the
+`LEANBACK_LAUNCHER` category (Fire TV's launcher and Android TV's home both use it; a `LAUNCHER` entry would
+only add an icon on phones). `minSdk = 24` covers Fire OS 6 (API 25) and 7/8 (API 28+). Fire OS 5 (API 22) is
+unsupported. `adb shell am start -n com.rcx.tv/.MainActivity` still launches it; Android Studio's run
+configuration also works on TV images.
+
+## 0.1 Playback quality
+
+`player/QualityPolicy` is the single place that decides video constraints. Default ("auto"/"highest"): no caps,
+no viewport limit, `forceHighestSupportedBitrate`, best track the device decoders report as playable.
+Manual "high"/"medium"/"low" keep their old bounds. A stall steps the cap down one rung (1080, 720, 480, 360)
+and sustained playing steps it back up. Wiring for the player screen: docs/PERF_NOTES.md.
+
 ## 1. Project Structure
 
 The project is structured around the modern Android recommended architecture using Kotlin, Jetpack Compose, and Material 3 for Android TV. The base package is `com.rcx.tv`.

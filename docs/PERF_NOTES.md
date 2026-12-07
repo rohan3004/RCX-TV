@@ -99,3 +99,22 @@ Nothing in the playback path is CPU-bound in our code:
 
 Revisit only if a device profile (Perfetto/simpleperf) shows `DialogueAudioProcessor.queueInput` above ~5 % of
 one core on the weakest box.
+
+## Highest quality by default (`player/QualityPolicy`)
+
+`RcxPlayerFactory` now builds the track selector with `forceHighestSupportedBitrate(true)` and the viewport
+limit off, so a new player picks the best track the device decoders can play (ExoPlayer filters by
+`RendererCapabilities`; it never prefers a track the codec reports unsupported). Jio's `geturl` request has no
+quality parameter (`stream_type=Live&channel_id=…`); the quality tier is chosen from the manifest, and DASH is
+already preferred over HLS. HLS master selection is left to ExoPlayer.
+
+UI integration (ui/player, 3 lines; owned by Dev B). Replace the `when (quality)` block in `TvPlayerScreen`
+(`LaunchedEffect(exoPlayer, language, quality)`) and add a stall hook:
+```kotlin
+val qp = remember { QualityPolicy(clock = SystemClock::elapsedRealtime) }                  // 1
+QualityPolicy.apply(builder, qp.paramsFor(QualityPolicy.parse(quality)))                   // 2: replaces the when block; re-run when qp.recoveryStep changes
+// where recovery.checkStall() returns non-null: qp.onStall(); on READY ticks: qp.onPlaying(); on buffering/idle: qp.onNotPlaying(); on zap: qp.reset()   // 3
+```
+Until that lands, "auto" still caps at 1080p in the screen (`else -> setMaxVideoSize(1920,1080)`), so Highest is
+not fully effective. Labels: the "auto" option should read "Highest" in the settings UI (key stays `auto`; the
+default in `SettingsManager` is already `auto`).
