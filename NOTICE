@@ -11,3 +11,7 @@ or Reliance. "JioTV" and related marks belong to their respective owners.
 This product bundles the Inter typeface (Copyright The Inter Project Authors, https://github.com/rsms/inter) and the
 Anek Devanagari typeface (Copyright 2021 The Anek Project Authors, https://github.com/EkType/Anek)
 (subsets, merged per weight), both licensed under the SIL Open Font License 1.1. See third_party/fonts/.
+
+The launcher icon, TV banner and home logo use the "tv" icon from SVG Repo (tv-svgrepo-com.svg). SVG Repo icons carry
+their own licences set by each author; the licence of this icon has not been confirmed (the source file was not
+available when it was converted). Confirm it on the icon's SVG Repo page and update this line before a public release.

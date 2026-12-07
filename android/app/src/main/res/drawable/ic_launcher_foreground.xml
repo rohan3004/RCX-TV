@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TV mark (SVG Repo tv-svgrepo-com, see NOTICE) in amber, centred in the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="3.1"
+        android:scaleY="3.1"
+        android:translateX="16.8"
+        android:translateY="16.8">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M15,7V21M18,11H18.01M18,14H18.01M18,17H18.01M17,3L12,7L7,3M7.8,21H16.2C17.88,21 18.72,21 19.362,20.673C19.927,20.385 20.385,19.927 20.673,19.362C21,18.72 21,17.88 21,16.2V11.8C21,10.12 21,9.28 20.673,8.638C20.385,8.074 19.927,7.615 19.362,7.327C18.72,7 17.88,7 16.2,7H7.8C6.12,7 5.28,7 4.638,7.327C4.074,7.615 3.615,8.074 3.327,8.638C3,9.28 3,10.12 3,11.8V16.2C3,17.88 3,18.72 3.327,19.362C3.615,19.927 4.074,20.385 4.638,20.673C5.28,21 6.12,21 7.8,21Z"
+            android:strokeWidth="2.2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="12"
+                    android:startY="2"
+                    android:endX="12"
+                    android:endY="22"
+                    android:startColor="#F5AE3F"
+                    android:endColor="#E28E0B" />
+            </aapt:attr>
+        </path>
+    </group>
+</vector>
