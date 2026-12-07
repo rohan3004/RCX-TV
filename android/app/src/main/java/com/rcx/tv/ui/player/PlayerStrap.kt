@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -169,55 +170,62 @@ internal fun positions(list: List<Channel>): Map<String, Int> = list.withIndex()
 @Composable
 internal fun InfoStrap(
     channel: Channel, nn: NowNext?, now: Long, s: StrapSizes, modifier: Modifier = Modifier,
-    /** The playing channel's timeshift: "Behind live −02:35" next to the name while behind. */
+    /** The playing channel's timeshift: the LIVE chip / "Behind live −02:35" next to the name. */
     timeshift: Timeshift? = null,
 ) {
     val c = Rcx.colors
     val cur = nn?.now
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(StrapBg).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        modifier.fillMaxWidth().playerGlass(RoundedCornerShape(22.dp)).padding(horizontal = 24.dp, vertical = 18.dp),
     ) {
-        ChannelPlate(channel.logoUrl, s.plateW, s.plateH)
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val num = shownNumber(channel)
-                if (num > 0) {
-                    JText("$num", s.nameSize, color = c.acc, weight = FontWeight.Bold)
-                    Spacer(Modifier.width(8.dp))
-                }
-                JText(channel.name, s.nameSize, color = if (cur != null) c.t2 else c.tx, weight = FontWeight.SemiBold)
-                if (timeshift != null) BehindLiveTag(timeshift, s.metaSize, Modifier.padding(start = 12.dp))
-            }
-            JText(
-                cur?.title ?: channelSubtitle(channel), if (cur != null) s.titleSize else s.metaSize,
-                weight = if (cur != null) FontWeight.Bold else FontWeight.Normal,
-                color = if (cur != null) c.tx else c.t2, modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-        if (cur != null) {
-            Spacer(Modifier.width(24.dp))
-            Column(Modifier.width(s.maxW)) {
-                if (isReplaying(cur)) {
-                    JText(replayStatus(cur), s.metaSize, color = c.tx, weight = FontWeight.SemiBold)
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        JText("${formatTime(cur.startMs)} – ${formatTime(cur.stopMs)}", s.metaSize, color = c.t2, modifier = Modifier.weight(1f, fill = false))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ChannelPlate(channel.logoUrl, s.plateW, s.plateH)
+            Spacer(Modifier.width(20.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val num = shownNumber(channel)
+                    if (num > 0) {
+                        JText("$num", s.nameSize, color = c.acc, weight = FontWeight.Bold)
                         Spacer(Modifier.width(10.dp))
-                        val left = cur.minutesLeft(now)
-                        if (left <= 10) EndsSoonPill(cur.stopMs, fontSize = s.metaSize)
-                        else JText(pluralStringResource(R.plurals.player_min_left, left, left), s.metaSize, color = c.t2)
                     }
-                    RcxProgress(cur.progress(now), Modifier.fillMaxWidth().padding(vertical = 6.dp))
+                    JText(channel.name, s.nameSize, color = if (cur != null) c.t2 else c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
+                    if (timeshift != null) LiveStatus(timeshift, s.metaSize, Modifier.padding(start = 14.dp))
                 }
-                nn.later.firstOrNull()?.let { p ->
-                    JText(
-                        "${stringResource(R.string.player_next_label)}  ${formatTime(p.startMs)}  ${p.title}",
-                        s.metaSize, color = c.t2,
-                    )
+                JText(
+                    cur?.title ?: channelSubtitle(channel), if (cur != null) s.titleSize else s.metaSize,
+                    weight = if (cur != null) FontWeight.Bold else FontWeight.Normal,
+                    color = if (cur != null) c.tx else c.t2, modifier = Modifier.padding(top = 3.dp),
+                )
+            }
+            if (cur != null) {
+                Spacer(Modifier.width(28.dp))
+                Column(Modifier.width(s.maxW)) {
+                    if (isReplaying(cur)) {
+                        JText(replayStatus(cur), s.metaSize, color = c.tx, weight = FontWeight.SemiBold)
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            JText("${formatTime(cur.startMs)} – ${formatTime(cur.stopMs)}", s.metaSize, color = c.t2, modifier = Modifier.weight(1f, fill = false))
+                            Spacer(Modifier.width(10.dp))
+                            val left = cur.minutesLeft(now)
+                            if (left <= 10) EndsSoonPill(cur.stopMs, fontSize = s.metaSize)
+                            else JText(pluralStringResource(R.plurals.player_min_left, left, left), s.metaSize, color = c.t2)
+                        }
+                    }
+                    nn.later.firstOrNull()?.let { p ->
+                        JText(
+                            "${stringResource(R.string.player_next_label)}  ${formatTime(p.startMs)}  ${p.title}",
+                            s.metaSize, color = c.t2, modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
                 }
             }
+        }
+        if (cur != null && !isReplaying(cur)) {
+            // Programme progress: moves once a minute (LocalNow), so it is cheap to keep in this composable.
+            RcxProgress(
+                cur.progress(now), Modifier.padding(top = 14.dp),
+                track = Color.White.copy(alpha = 0.18f), height = 4.dp,
+            )
         }
     }
 }
@@ -326,7 +334,7 @@ private fun RailTile(
 /** A small solid background so text stays readable over bright video (never a full-screen scrim). */
 @Composable
 internal fun Plaque(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.clip(RoundedCornerShape(6.dp)).background(StrapBg).padding(horizontal = 14.dp, vertical = 8.dp)) {
+    Box(modifier.playerGlass(RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 9.dp)) {
         content()
     }
 }
@@ -350,17 +358,21 @@ internal fun BrowseHeader(label: String, count: Int, prev: String?, next: String
     }
 }
 
-/** Big amber number while typing a channel number, top-right, with the channel it will tune to. */
+/**
+ * Channel-number toast, top-right: the digits large on a glass card with a short amber underline, and
+ * under them the channel it will tune to (logo + name) or "no channel N". Also carries the one-line
+ * messages (favourite added, sound off, ...) when no digits are being typed.
+ */
 @Composable
 internal fun NumberEntry(digits: String, match: Channel?, miss: String?, modifier: Modifier = Modifier) {
     val c = Rcx.colors
-    Column(modifier, horizontalAlignment = Alignment.End) {
+    Column(
+        modifier.playerGlass(RoundedCornerShape(22.dp)).padding(horizontal = 28.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.End,
+    ) {
         if (digits.isNotEmpty()) {
-            Box(
-                Modifier.clip(RoundedCornerShape(8.dp)).background(c.acc).padding(horizontal = 24.dp, vertical = 10.dp),
-            ) {
-                Text(digits, style = numberStyle(64.sp), color = c.accTx, maxLines = 1)
-            }
+            Text(digits, style = numberStyle(64.sp), color = c.tx, maxLines = 1)
+            Box(Modifier.padding(top = 4.dp).width(48.dp).height(3.dp).clip(CircleShape).background(c.acc))
         }
         val line = when {
             miss != null -> miss
@@ -368,8 +380,13 @@ internal fun NumberEntry(digits: String, match: Channel?, miss: String?, modifie
             else -> null
         }
         if (line != null) {
-            Spacer(Modifier.height(8.dp))
-            Plaque { JText(line, 18.sp, weight = FontWeight.SemiBold) }
+            Row(Modifier.padding(top = if (digits.isNotEmpty()) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (match != null && digits.isNotEmpty() && miss == null) {
+                    ChannelPlate(match.logoUrl, 48.dp, 32.dp)
+                    Spacer(Modifier.width(12.dp))
+                }
+                JText(line, 20.sp, weight = FontWeight.SemiBold, color = if (digits.isNotEmpty() && match == null && miss == null) c.t2 else c.tx)
+            }
         }
     }
 }
@@ -390,7 +407,7 @@ internal fun BufferingIndicator(name: String?, modifier: Modifier = Modifier) {
 internal fun PausedBadge(touch: Boolean, onPlay: () -> Unit, modifier: Modifier = Modifier) {
     val c = Rcx.colors
     Column(
-        modifier.clip(RoundedCornerShape(8.dp)).background(StrapBg).padding(horizontal = 28.dp, vertical = 18.dp),
+        modifier.playerGlass(RoundedCornerShape(20.dp)).padding(horizontal = 32.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         JText(stringResource(R.string.player_paused), 22.sp, weight = FontWeight.Bold)
@@ -427,8 +444,8 @@ internal fun ErrorPanel(
     val c = Rcx.colors
     val h = if (touch) 48.dp else 44.dp
     Column(
-        modifier.widthIn(max = 480.dp).clip(RoundedCornerShape(12.dp)).background(StrapBg)
-            .padding(horizontal = 24.dp, vertical = 20.dp),
+        modifier.widthIn(max = 520.dp).playerGlass(RoundedCornerShape(22.dp))
+            .padding(horizontal = 28.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (channel != null) {

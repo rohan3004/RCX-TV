@@ -113,7 +113,7 @@ internal fun OptionsPanel(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val rowH = if (touch) 60.dp else 52.dp
+    val rowH = if (touch) 60.dp else 64.dp
     val first = remember { FocusRequester() }
     val current = remember { FocusRequester() }
     var lastSub by remember { mutableStateOf<OptionsPage?>(null) }
@@ -145,7 +145,7 @@ internal fun OptionsPanel(
             OptionsPage.Voice -> stringResource(R.string.player_voice_boost)
             OptionsPage.Sleep -> stringResource(R.string.player_sleep_timer)
         }
-        JText(title, 22.sp, weight = FontWeight.Bold)
+        JText(title, if (touch) 22.sp else 28.sp, weight = FontWeight.Bold)
         if (channel != null) {
             JText(
                 shownNumber(channel).let { if (it > 0) "$it  ${channel.name}" else channel.name },
@@ -156,7 +156,7 @@ internal fun OptionsPanel(
             JText(stringResource(R.string.player_voice_boost_hint), 14.sp, color = Rcx.colors.t2, maxLines = 2,
                 modifier = Modifier.padding(top = 6.dp))
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(if (touch) 16.dp else 20.dp))
 
         when (page) {
             OptionsPage.Main -> {
@@ -238,10 +238,14 @@ internal fun OptionsPanel(
 @Composable
 private fun OptionRow(label: String, value: String, h: Dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = Rcx.colors
-    RcxClickable(onClick = onClick, modifier = modifier.fillMaxWidth().height(h)) { focused ->
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
-            JText(label, 18.sp, color = if (focused) c.invTx else c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            if (value.isNotEmpty()) JText(value, 16.sp, color = if (focused) c.invTx else c.t2)
+    val big = h >= 64.dp // TV sheet rows: larger type, rounder focus pill
+    RcxClickable(
+        onClick = onClick, modifier = modifier.fillMaxWidth().height(h),
+        shape = RoundedCornerShape(if (big) 16.dp else 10.dp),
+    ) { focused ->
+        Row(Modifier.fillMaxWidth().padding(horizontal = if (big) 20.dp else 16.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
+            JText(label, if (big) 22.sp else 18.sp, color = if (focused) c.invTx else c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if (value.isNotEmpty()) JText(value, if (big) 20.sp else 16.sp, color = if (focused) c.invTx else c.t2)
         }
     }
 }
@@ -250,19 +254,24 @@ private fun OptionRow(label: String, value: String, h: Dp, modifier: Modifier = 
 @Composable
 private fun InfoRow(label: String, value: String, h: Dp) {
     val c = Rcx.colors
-    Row(Modifier.fillMaxWidth().height(h).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        JText(label, 18.sp, color = c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        JText(value, 16.sp, color = c.t2)
+    val big = h >= 64.dp
+    Row(Modifier.fillMaxWidth().height(h).padding(horizontal = if (big) 20.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        JText(label, if (big) 22.sp else 18.sp, color = c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        JText(value, if (big) 20.sp else 16.sp, color = c.t2)
     }
 }
 
 @Composable
 private fun ChoiceRow(label: String, selected: Boolean, h: Dp, modifier: Modifier, onClick: () -> Unit) {
     val c = Rcx.colors
-    RcxClickable(onClick = onClick, modifier = modifier.fillMaxWidth().height(h)) { focused ->
+    val big = h >= 64.dp
+    RcxClickable(
+        onClick = onClick, modifier = modifier.fillMaxWidth().height(h),
+        shape = RoundedCornerShape(if (big) 16.dp else 10.dp),
+    ) { focused ->
         val fg = if (focused) c.invTx else c.tx
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
-            JText(label, 18.sp, color = fg, weight = if (selected) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().padding(horizontal = if (big) 20.dp else 16.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
+            JText(label, if (big) 22.sp else 18.sp, color = fg, weight = if (selected) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
             if (selected) {
                 Icon(Icons.Default.Check, contentDescription = null, tint = if (focused) c.invTx else c.acc, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
@@ -284,7 +293,7 @@ internal fun QuickMenu(
     modifier: Modifier = Modifier,
 ) {
     val c = Rcx.colors
-    val rowH = if (touch) 56.dp else 48.dp
+    val rowH = if (touch) 56.dp else 64.dp
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         if (touch) return@LaunchedEffect
@@ -292,7 +301,9 @@ internal fun QuickMenu(
         runCatching { first.requestFocus() }
     }
     Column(
-        modifier.width(380.dp).clip(RoundedCornerShape(8.dp)).background(c.s1).padding(14.dp)
+        modifier.width(if (touch) 380.dp else 440.dp)
+            .then(if (touch) Modifier.clip(RoundedCornerShape(8.dp)).background(c.s1) else Modifier.playerGlass(RoundedCornerShape(26.dp)))
+            .padding(if (touch) 14.dp else 18.dp)
             .verticalScroll(rememberScrollState()),
     ) {
         if (channel != null) {

@@ -165,6 +165,15 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
         Box(Modifier.fillMaxSize()) {
             BannerAutoHide(ui, 4_000, paused = d.model.paused, ts = d.timeshift)
             val ov = ui.overlay
+            // Gradient scrims: text on the picture never sits on raw video.
+            AnimatedVisibility(
+                visible = ov == PlayerOverlay.Banner || ov == PlayerOverlay.Controls || ov == PlayerOverlay.Browse,
+                enter = fadeIn(tween(220)), exit = fadeOut(tween(180)), modifier = Modifier.align(Alignment.BottomStart),
+            ) { PlayerBottomScrim() }
+            AnimatedVisibility(
+                visible = ov == PlayerOverlay.Controls || (ov == PlayerOverlay.Banner && ui.pointerChrome),
+                enter = fadeIn(tween(220)), exit = fadeOut(tween(180)), modifier = Modifier.align(Alignment.TopStart),
+            ) { PlayerTopScrim() }
             val browsing = ov == PlayerOverlay.Browse
             val panel = browsing && d.browserPanel
             val strip = browsing && !d.browserPanel
@@ -242,7 +251,7 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
                 TvControls(ui, d)
             }
 
-            OptionsAndMenu(ui, d, touch = false, panelWidth = 420.dp, edge = 48.dp)
+            OptionsAndMenu(ui, d, touch = false, panelWidth = 520.dp, edge = 48.dp)
         }
     }
 }
@@ -323,7 +332,7 @@ private fun TvControls(ui: PlayerUi, d: OverlayData) {
 private fun BottomHint(items: List<Pair<String, String>>) {
     val c = Rcx.colors
     Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.clip(RoundedCornerShape(6.dp)).background(StrapBg).padding(horizontal = 12.dp, vertical = 4.dp)) {
+        Box(Modifier.playerGlass(RoundedCornerShape(10.dp), 0.8f).padding(horizontal = 14.dp, vertical = 5.dp)) {
             KeyHint(items, keyColor = c.t2, color = c.t3)
         }
     }
@@ -416,8 +425,11 @@ internal fun OptionsAndMenu(ui: PlayerUi, d: OverlayData, touch: Boolean, panelW
                 touch = touch,
                 onPage = { ui.optionsPage = it },
                 onClose = { ui.overlay = PlayerOverlay.None },
-                modifier = Modifier.width(panelWidth).fillMaxHeight().background(c.s1.copy(alpha = 0.92f))
-                    .padding(start = 24.dp, end = edge, top = 27.dp, bottom = 27.dp),
+                modifier = if (touch) Modifier.width(panelWidth).fillMaxHeight().background(c.s1.copy(alpha = 0.92f))
+                    .padding(start = 24.dp, end = edge, top = 27.dp, bottom = 27.dp)
+                else Modifier.padding(end = 32.dp, top = 24.dp, bottom = 24.dp).width(panelWidth).fillMaxHeight()
+                    .playerGlass(RoundedCornerShape(28.dp))
+                    .padding(horizontal = 28.dp, vertical = 28.dp),
             )
         }
         AnimatedVisibility(

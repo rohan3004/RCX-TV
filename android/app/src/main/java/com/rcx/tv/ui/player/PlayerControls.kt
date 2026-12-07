@@ -481,7 +481,9 @@ internal fun SeekRow(
     var barFocused by remember { mutableStateOf(false) }
     // TV: a quiet bar stays focusable (Down still reaches it) but invisible until focused.
     // Touch: a quiet bar isn't there at all, so a stray tap can't seek.
-    val quiet = ts.barQuiet && !barFocused
+    // Derived: barQuiet reads the playback position, which must not recompose this whole row each tick.
+    val barQuiet by remember(ts) { derivedStateOf { ts.barQuiet } }
+    val quiet = barQuiet && !barFocused
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (ts.seekable && !(quiet && !Rcx.isTv)) {
             LiveSeekBar(
@@ -562,7 +564,6 @@ internal fun ControlsTitle(ch: com.rcx.tv.data.Channel?, size: androidx.compose.
     JText(
         listOfNotNull(shownNumber(ch).takeIf { it > 0 }?.toString(), ch.name).joinToString("  "),
         size, color = Rcx.colors.tx, weight = FontWeight.SemiBold,
-        modifier = modifier.widthIn(max = maxWidth).clip(RoundedCornerShape(6.dp))
-            .background(StrapBg).padding(horizontal = 10.dp, vertical = 6.dp),
+        modifier = modifier.widthIn(max = maxWidth).playerGlass(RoundedCornerShape(12.dp), 0.8f).padding(horizontal = 14.dp, vertical = 7.dp),
     )
 }
