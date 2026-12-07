@@ -639,6 +639,7 @@ private fun WideHome(
         }
         Spacer(Modifier.height(14.dp))
         val catFocus = remember { FocusRequester() }
+        val contentGroup = remember { FocusRequester() } // fallback target for Right: first focusable channel
         var contentFocused by remember { mutableStateOf(false) }
         // Back from the channels returns to the selected category; from there the shell takes it to the rail.
         androidx.activity.compose.BackHandler(enabled = !simple && contentFocused && movingName == null) { runCatching { catFocus.requestFocus() } }
@@ -652,12 +653,12 @@ private fun WideHome(
                 primaryFocus = !channelPrimary && selected != MainViewModel.GROUP_FAVORITES,
                 selectOnFocus = selectOnFocus,
                 contentAvailable = total > 0,
-                enterContent = enterContent,
+                enterContent = { enterContent() || runCatching { contentGroup.requestFocus() }.getOrDefault(false) },
                 sources = sources, source = source, sourceCounts = sourceCounts, onSource = onSource,
             )
             Spacer(Modifier.width(20.dp))
           }
-          Row(Modifier.weight(1f).fillMaxHeight().onFocusChanged { contentFocused = it.hasFocus }) {
+          Row(Modifier.weight(1f).fillMaxHeight().onFocusChanged { contentFocused = it.hasFocus }.focusRequester(contentGroup).focusGroup()) {
             if (grid) {
                 // Grid: the whole width for cards, the focused channel's details on a strip underneath.
                 Column(Modifier.weight(1f).fillMaxHeight()) {

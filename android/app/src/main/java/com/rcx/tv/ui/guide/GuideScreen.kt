@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
@@ -243,6 +244,7 @@ fun GuideScreen(
     // ── Focus ──
     val catFocus = remember { FocusRequester() }   // on the selected category
     val entryFocus = remember { FocusRequester() } // on the entry cell (see EntryTarget)
+    val gridGroup = remember { FocusRequester() } // fallback for Right: first focusable cell on screen
     var entry by remember { mutableStateOf<EntryTarget?>(null) }
     val focusState = remember { mutableStateOf<GuideFocus?>(null) }
     var gridFocused by remember { mutableStateOf(false) }
@@ -399,7 +401,10 @@ fun GuideScreen(
                         selectedFocus = catFocus,
                         primaryFocus = primaryChannelId == null,
                         contentAvailable = channels.isNotEmpty(),
-                        enterContent = { runCatching { entryFocus.requestFocus() }.getOrDefault(false) },
+                        enterContent = {
+                            runCatching { entryFocus.requestFocus() }.getOrDefault(false) ||
+                                runCatching { gridGroup.requestFocus() }.getOrDefault(false)
+                        },
                     )
 
                     // ── Main area ──
@@ -430,6 +435,8 @@ fun GuideScreen(
                                 LazyColumn(
                                     state = listState,
                                     modifier = Modifier.fillMaxSize()
+                                        .focusRequester(gridGroup)
+                                        .focusGroup()
                                         .onFocusChanged { gridFocused = it.hasFocus }
                                         .onPreviewKeyEvent { e ->
                                             val f = focusState.value
