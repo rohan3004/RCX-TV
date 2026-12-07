@@ -10,7 +10,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Client for the optional JTV companion/proxy server (see `server/`).
+ * Client for the optional RCX-TV companion/proxy server (see `server/`).
  *
  * In "Server mode" the app does not log in with an OTP itself; instead it pulls the shared, centrally
  * refreshed [JioApiClient.AuthData] from the server's `GET /api/credentials` endpoint (protected by a
@@ -31,14 +31,15 @@ object ServerClient {
     private const val TAG = "ServerClient"
 
     /**
-     * The official "JTV Server" endpoints, tried in order: the LAN address first (fast when the TV is on
-     * the home network) then the public HTTPS address (works from anywhere). Used by "jtv" setup mode so
+     * The official "RCX-TV Server" endpoints, tried in order: the LAN address first (fast when the TV is on
+     * the home network) then the public HTTPS address (works from anywhere). Used by [SetupMode.CODE] so
      * the user only enters a code — no URL typing. People running their own box still use the manual
      * URL + code path ("server" mode).
      */
-    val JTV_SERVER_URLS: List<String> = listOf(
+    val ACCESS_CODE_SERVER_URLS: List<String> = listOf(
         "http://192.168.10.10:8080",
         "http://192.168.10.10:5001",
+        // TODO(rcx-server): third-party host of the previous owner; the plan (S6) empties or replaces this list.
         "https://jtv.ayushsoni.eu.org"
     )
 
@@ -52,11 +53,11 @@ object ServerClient {
     fun hasHost(raw: String): Boolean =
         !runCatching { java.net.URI(normalizeBaseUrl(raw)).host }.getOrNull().isNullOrBlank()
 
-    /** Base URLs to try for the current sign-in mode: the hardcoded JTV list for "jtv", the user's
-     *  saved URL for a self-hosted "server", empty for phone/none. "jtv" first tries servers the last LAN scan found. */
+    /** Base URLs to try for the current sign-in mode: the built-in list for [SetupMode.CODE], the user's
+     *  saved URL for a self-hosted [SetupMode.SERVER], empty for phone/none. Code mode first tries servers the last LAN scan found. */
     fun candidateUrls(setupMode: String?, savedServerUrl: String): List<String> = when (setupMode) {
-        "jtv" -> ServerDiscovery.lastFound + JTV_SERVER_URLS
-        "server" -> listOf(savedServerUrl)
+        SetupMode.CODE -> ServerDiscovery.lastFound + ACCESS_CODE_SERVER_URLS
+        SetupMode.SERVER -> listOf(savedServerUrl)
         else -> emptyList()
     }
 
@@ -110,7 +111,7 @@ object ServerClient {
             val url = URL("${normalizeBaseUrl(baseUrl)}$path")
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = method
-                // Short CONNECT timeout so an unreachable candidate (e.g. the JTV LAN box when the TV is
+                // Short CONNECT timeout so an unreachable candidate (e.g. the RCX-TV LAN box when the TV is
                 // on a different subnet) fails fast and we fall through to the next URL, instead of
                 // stalling ~10s per credential fetch. Read timeout stays generous for slow responses.
                 connectTimeout = 4000

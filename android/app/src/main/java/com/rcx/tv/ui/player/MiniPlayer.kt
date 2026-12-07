@@ -44,11 +44,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import com.rcx.tv.data.Channel
-import com.rcx.tv.theme.JtvColors
-import com.rcx.tv.theme.LocalJtvColors
+import com.rcx.tv.theme.RcxColors
+import com.rcx.tv.theme.LocalRcxColors
 import com.rcx.tv.ui.components.JText
-import com.rcx.tv.ui.components.JtvClickable
-import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.RcxClickable
+import com.rcx.tv.ui.components.RcxProgress
 import com.rcx.tv.ui.components.LocalNow
 import com.rcx.tv.ui.components.progress
 import com.rcx.tv.ui.components.rememberMinuteClock
@@ -99,7 +99,7 @@ internal class MiniDrag {
  */
 @Composable
 internal fun MiniPlayerContent(
-    appColors: JtvColors,
+    appColors: RcxColors,
     card: Boolean,
     channel: Channel?,
     epg: EpgSource,
@@ -114,7 +114,7 @@ internal fun MiniPlayerContent(
     val now = rememberMinuteClock()
     val miniDescription = stringResource(R.string.player_mini_description)
     val openLabel = stringResource(R.string.player_open_player)
-    CompositionLocalProvider(LocalJtvColors provides appColors, LocalNow provides now) {
+    CompositionLocalProvider(LocalRcxColors provides appColors, LocalNow provides now) {
         val c = appColors
         val expand by rememberUpdatedState(onExpand)
         val close by rememberUpdatedState(onClose)
@@ -173,7 +173,7 @@ internal fun MiniPlayerContent(
             }
             // The show's progress (2dp); an empty line keeps the bar height steady without a guide.
             Box(Modifier.fillMaxWidth().height(2.dp)) {
-                if (cur != null && !isReplaying(cur)) JtvProgress(cur.progress(now), height = 2.dp, color = c.acc, track = c.line)
+                if (cur != null && !isReplaying(cur)) RcxProgress(cur.progress(now), height = 2.dp, color = c.acc, track = c.line)
             }
         }
     }
@@ -182,13 +182,13 @@ internal fun MiniPlayerContent(
 @Composable
 private fun Spinner(modifier: Modifier, sizeDp: Int) {
     CircularProgressIndicator(
-        color = LocalJtvColors.current.acc, strokeWidth = 2.dp, modifier = modifier.size(sizeDp.dp),
+        color = LocalRcxColors.current.acc, strokeWidth = 2.dp, modifier = modifier.size(sizeDp.dp),
     )
 }
 
 @Composable
-private fun MiniIcon(icon: ImageVector, description: String, c: JtvColors, onClick: () -> Unit) {
-    JtvClickable(
+private fun MiniIcon(icon: ImageVector, description: String, c: RcxColors, onClick: () -> Unit) {
+    RcxClickable(
         onClick = onClick,
         modifier = Modifier.size(48.dp).semantics { contentDescription = description; role = Role.Button },
         shape = CircleShape,

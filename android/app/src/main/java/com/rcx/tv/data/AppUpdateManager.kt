@@ -83,7 +83,7 @@ object AppUpdateManager {
             connection.requestMethod = "GET"
             connection.connectTimeout = 10000
             connection.readTimeout = 15000
-            connection.setRequestProperty("User-Agent", "JTV-AndroidTV/${getCurrentVersionName(context)}")
+            connection.setRequestProperty("User-Agent", "RCX-TV/${getCurrentVersionName(context)}")
             connection.setRequestProperty("Accept", "application/vnd.github.v3+json")
 
             if (connection.responseCode in 200..299) {
@@ -153,10 +153,10 @@ object AppUpdateManager {
     ): Result<File> = withContext(Dispatchers.IO) {
         // Private cache (file_paths.xml cache-path): on Android 9 and older, any app with storage
         // permission could swap an APK in external app storage before the installer reads it.
-        val targetFile = File(context.cacheDir, "JTV_update.apk")
+        val targetFile = File(context.cacheDir, "RCX-TV_update.apk")
         if (targetFile.exists()) targetFile.delete()
         // Older versions saved it in external app storage; don't leave that copy behind.
-        context.getExternalFilesDir(null)?.let { File(it, "JTV_update.apk").delete() }
+        context.getExternalFilesDir(null)?.let { File(it, "RCX-TV_update.apk").delete() }
 
         var connection: HttpURLConnection? = null
         var inputStream: InputStream? = null
@@ -173,7 +173,7 @@ object AppUpdateManager {
                 conn.instanceFollowRedirects = false
                 conn.connectTimeout = 15000
                 conn.readTimeout = 30000
-                conn.setRequestProperty("User-Agent", "JTV-AndroidTV/${getCurrentVersionName(context)}")
+                conn.setRequestProperty("User-Agent", "RCX-TV/${getCurrentVersionName(context)}")
 
                 val status = conn.responseCode
                 if (status in 300..399) {

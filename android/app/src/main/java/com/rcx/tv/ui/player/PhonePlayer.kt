@@ -70,13 +70,13 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import com.rcx.tv.data.Channel
 import com.rcx.tv.data.EpgProgram
-import com.rcx.tv.theme.Jtv
-import com.rcx.tv.theme.JtvDarkOnly
+import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.RcxDarkOnly
 import com.rcx.tv.ui.components.ChannelPlate
 import com.rcx.tv.ui.components.EndsSoonPill
 import com.rcx.tv.ui.components.JText
-import com.rcx.tv.ui.components.JtvClickable
-import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.RcxClickable
+import com.rcx.tv.ui.components.RcxProgress
 import com.rcx.tv.ui.components.LocalNow
 import com.rcx.tv.ui.components.formatTime
 import com.rcx.tv.ui.components.minutesLeft
@@ -177,7 +177,7 @@ internal fun LazyListScope.channelsSection(
 ) {
     val playingId = d.playing?.id
     stickyHeader(key = "channels-h", contentType = "chips") {
-        Column(Modifier.fillMaxWidth().background(Jtv.colors.bg)) {
+        Column(Modifier.fillMaxWidth().background(Rcx.colors.bg)) {
             SectionHeader(stringResource(R.string.player_channels))
             CategoryChips(
                 d.browseGroups, bGroup, onPick = { ui.browseGroup = it },
@@ -202,7 +202,7 @@ internal fun LazyListScope.channelsSection(
 /** Options as a bottom sheet, the quick menu in the centre; a tap outside closes either. */
 @Composable
 internal fun BoxScope.PlayerSheets(ui: PlayerUi, d: OverlayData, sheetMaxWidth: Dp = Dp.Unspecified) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val ov = ui.overlay
     if (ov == PlayerOverlay.Options || ov == PlayerOverlay.Menu) {
         Box(
@@ -246,9 +246,9 @@ internal fun PhoneVideo(
     d: OverlayData,
     actionsState: State<PlayerActions>,
     buffering: Boolean,
-) = JtvDarkOnly {
+) = RcxDarkOnly {
     // The controls sit on the picture, so they keep the player's dark plates whatever the page theme.
-    val c = Jtv.colors
+    val c = Rcx.colors
     val act by actionsState
     val playing = d.playing
     val paused = d.model.paused
@@ -326,7 +326,7 @@ internal fun PhoneVideo(
 
 @Composable
 internal fun NowCard(ch: Channel, cur: EpgProgram?, language: String?) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val now = LocalNow.current
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
         // Channel number + name are already on the amber tag over the video, so the card starts with the show.
@@ -359,7 +359,7 @@ internal fun NowCard(ch: Channel, cur: EpgProgram?, language: String?) {
                 if (left <= 10) EndsSoonPill(cur.stopMs, fontSize = 14.sp)
                 else JText("· " + pluralStringResource(R.plurals.player_min_left, left, left), 14.sp, color = c.t2)
             }
-            JtvProgress(cur.progress(now), Modifier.padding(top = 8.dp))
+            RcxProgress(cur.progress(now), Modifier.padding(top = 8.dp))
         }
 
         // Description: two lines, "More" opens everything the guide has.
@@ -386,7 +386,7 @@ internal fun NowCard(ch: Channel, cur: EpgProgram?, language: String?) {
             cur.director?.let { JText(stringResource(R.string.player_director, it), 14.sp, color = t2, maxLines = 2, modifier = Modifier.padding(top = 6.dp)) }
         }
         if (clipped || hasExtras || expanded) {
-            JtvClickable(
+            RcxClickable(
                 onClick = { expanded = !expanded },
                 modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 64.dp),
             ) { focused ->
@@ -407,7 +407,7 @@ internal fun NowCard(ch: Channel, cur: EpgProgram?, language: String?) {
 /** One compact row of labelled icons (no boxes). Language only when there is a real choice. */
 @Composable
 internal fun ActionRow(m: OptionsModel, onFavourite: () -> Unit, onOpen: (OptionsPage) -> Unit) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     // Held together on wide pages (tablet) instead of spreading across the whole column.
     Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 8.dp)) {
         val fav = m.favourite
@@ -430,11 +430,11 @@ internal fun ActionRow(m: OptionsModel, onFavourite: () -> Unit, onOpen: (Option
 private fun androidx.compose.foundation.layout.RowScope.ActionIcon(
     icon: ImageVector,
     label: String,
-    tint: Color = Jtv.colors.tx,
+    tint: Color = Rcx.colors.tx,
     onClick: () -> Unit,
 ) {
-    val c = Jtv.colors
-    JtvClickable(
+    val c = Rcx.colors
+    RcxClickable(
         onClick = onClick,
         modifier = Modifier.weight(1f).widthIn(min = 48.dp).heightIn(min = 56.dp)
             .semantics(mergeDescendants = true) { role = Role.Button },
@@ -456,7 +456,7 @@ private fun androidx.compose.foundation.layout.RowScope.ActionIcon(
 @Composable
 internal fun SectionHeader(text: String) {
     JText(
-        text, 14.sp, color = Jtv.colors.t2, weight = FontWeight.SemiBold,
+        text, 14.sp, color = Rcx.colors.t2, weight = FontWeight.SemiBold,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     )
 }
@@ -464,7 +464,7 @@ internal fun SectionHeader(text: String) {
 /** Information only: time, title, category. */
 @Composable
 internal fun NextRow(p: EpgProgram) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -483,11 +483,11 @@ internal fun NextRow(p: EpgProgram) {
 /** 64dp row. The playing one is marked by its "Playing" label (no inverted fill, no side stripe). */
 @Composable
 internal fun PhoneChannelRow(ch: Channel, playing: Boolean, epg: EpgSource, onClick: () -> Unit, onLongClick: () -> Unit, number: Int = ch.shownNo) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val now = LocalNow.current
     val nn = rememberNowNext(epg, ch.id, always = playing)
     val cur = nn?.now
-    JtvClickable(
+    RcxClickable(
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = Modifier.fillMaxWidth().height(64.dp),
@@ -506,7 +506,7 @@ internal fun PhoneChannelRow(ch: Channel, playing: Boolean, epg: EpgSource, onCl
                 JText(ch.name, 16.sp, color = fg, weight = FontWeight.SemiBold)
                 JText(cur?.title ?: ch.group.takeIf { it.isNotBlank() }?.let { com.rcx.tv.ui.main.groupLabel(it) } ?: com.rcx.tv.ui.main.languageLabel(ch.language), 14.sp, color = fg2)
                 if (cur != null) {
-                    JtvProgress(
+                    RcxProgress(
                         cur.progress(now), Modifier.padding(top = 4.dp),
                         color = if (focused) c.invTx else c.t3, track = if (focused) c.invTx.copy(alpha = 0.22f) else c.line,
                     )

@@ -23,34 +23,34 @@ import androidx.tv.material3.Text
 import androidx.compose.ui.res.stringResource
 import com.rcx.tv.R
 import com.rcx.tv.theme.FormFactor
-import com.rcx.tv.theme.Jtv
-import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.theme.Rcx
+import com.rcx.tv.ui.components.RcxClickable
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.textStyle
 
 /**
  * First-boot setup chooser. Presents the ways to sign in as large, focusable, labelled cards:
- *  - **Access code** — JTV Server, no URL needed.
+ *  - **Access code** — RCX-TV Server, no URL needed.
  *  - **Phone** — the existing OTP login on this device.
- *  - **Server** — pull shared credentials from a self-hosted JTV proxy server (log in once, every TV).
+ *  - **Server** — pull shared credentials from a self-hosted RCX-TV proxy server (log in once, every TV).
  */
 @Composable
 fun SetupScreen(
     onChoosePhone: () -> Unit,
     onChooseServer: () -> Unit,
-    onChooseJtv: () -> Unit = {},
+    onChooseCode: () -> Unit = {},
     /** Skip JioTV and use only the user's own playlists (JioTV is turned off; Settings turns it back on). */
     onSkip: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val c = Jtv.colors
-    val isTv = Jtv.isTv
-    val isPhone = Jtv.form == FormFactor.Phone
+    val c = Rcx.colors
+    val isTv = Rcx.isTv
+    val isPhone = Rcx.form == FormFactor.Phone
     val firstCard = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { firstCard.requestFocus() } }
 
     val options = listOf(
-        Triple(stringResource(R.string.setup_code_title), stringResource(R.string.setup_code_card_subtitle), Icons.Default.Lock) to onChooseJtv,
+        Triple(stringResource(R.string.setup_code_title), stringResource(R.string.setup_code_card_subtitle), Icons.Default.Lock) to onChooseCode,
         Triple(stringResource(R.string.setup_phone_title), stringResource(R.string.setup_phone_card_subtitle), Icons.Default.Phone) to onChoosePhone,
         Triple(stringResource(R.string.setup_own_server_title), stringResource(R.string.setup_server_subtitle), Icons.Default.Build) to onChooseServer,
     )
@@ -88,7 +88,7 @@ fun SetupScreen(
             }
             if (onSkip != null) {
                 Spacer(Modifier.height(if (isPhone) 20.dp else 28.dp))
-                com.rcx.tv.ui.components.JtvButton(stringResource(R.string.setup_skip_playlists), onSkip, fontSize = 18.sp)
+                com.rcx.tv.ui.components.RcxButton(stringResource(R.string.setup_skip_playlists), onSkip, fontSize = 18.sp)
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.setup_skip_playlists_desc), style = textStyle(15.sp), color = c.t3)
             }
@@ -109,8 +109,8 @@ private fun SetupCard(
     modifier: Modifier,
     compact: Boolean,
 ) {
-    val c = Jtv.colors
-    JtvClickable(
+    val c = Rcx.colors
+    RcxClickable(
         onClick = onClick,
         modifier = modifier.then(if (compact) Modifier.heightIn(min = 96.dp) else Modifier.height(220.dp)),
         container = c.s1,

@@ -15,7 +15,7 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 
 @UnstableApi
-object JioExoPlayerFactory {
+object RcxPlayerFactory {
 
     /**
      * Optimistic first-chunk bandwidth estimate (12 Mbps). Jio's top live rendition is ~3 Mbps

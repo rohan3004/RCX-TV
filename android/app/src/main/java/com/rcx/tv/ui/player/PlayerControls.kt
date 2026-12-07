@@ -65,9 +65,9 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.JText
-import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.RcxClickable
 
 /** Closer to the live point than this counts as "live" (playlist refreshes move the edge in steps). */
 internal const val LiveToleranceMs = 8_000L
@@ -267,8 +267,8 @@ internal fun LiveSeekBar(
     focus: FocusRequester? = null,
     onFocus: (Boolean) -> Unit = {},
 ) {
-    val c = Jtv.colors
-    val tv = Jtv.isTv
+    val c = Rcx.colors
+    val tv = Rcx.isTv
     val seekDescription = stringResource(R.string.player_seek_bar_description)
     val liveLabel = stringResource(R.string.common_live)
     var focused by remember { mutableStateOf(false) }
@@ -375,12 +375,12 @@ internal fun BehindTime(ts: Timeshift, modifier: Modifier = Modifier) {
         val text by remember(ts) {
             derivedStateOf { "${formatClock(ts.positionMs)} / ${formatBehind(ts.spanMs - ts.positionMs)}" }
         }
-        JText(text, if (Jtv.isTv) 16.sp else 14.sp, color = Jtv.colors.tx, weight = FontWeight.SemiBold, modifier = modifier)
+        JText(text, if (Rcx.isTv) 16.sp else 14.sp, color = Rcx.colors.tx, weight = FontWeight.SemiBold, modifier = modifier)
         return
     }
     val secs by remember(ts) { derivedStateOf { if (ts.atLive) -1L else ts.behindMs / 1000 } }
     if (secs >= 0) {
-        JText(formatBehind(secs * 1000), if (Jtv.isTv) 16.sp else 14.sp, color = Jtv.colors.tx,
+        JText(formatBehind(secs * 1000), if (Rcx.isTv) 16.sp else 14.sp, color = Rcx.colors.tx,
             weight = FontWeight.SemiBold, modifier = modifier)
     }
 }
@@ -390,7 +390,7 @@ internal fun BehindTime(ts: Timeshift, modifier: Modifier = Modifier) {
 internal fun BehindLiveTag(ts: Timeshift, size: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier) {
     val secs by remember(ts) { derivedStateOf { if (ts.replay || ts.vod || ts.atLive) -1L else ts.behindMs / 1000 } }
     if (secs >= 0) {
-        val c = Jtv.colors
+        val c = Rcx.colors
         Row(modifier, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(8.dp).border(1.5.dp, c.acc, CircleShape))
             Spacer(Modifier.width(6.dp))
@@ -405,7 +405,7 @@ internal fun BehindLiveTag(ts: Timeshift, size: androidx.compose.ui.unit.TextUni
  */
 @Composable
 internal fun LiveButton(ts: Timeshift, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val atLive by remember(ts) { derivedStateOf { ts.atLive } }
     val vod = ts.vod
     val replay = ts.replay
@@ -419,7 +419,7 @@ internal fun LiveButton(ts: Timeshift, onClick: () -> Unit, modifier: Modifier =
     val descBackToSchedule = stringResource(R.string.player_back_to_schedule)
     val descLive = stringResource(R.string.player_live_description)
     val descGoToLive = stringResource(R.string.player_go_to_live)
-    JtvClickable(
+    RcxClickable(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp).widthIn(min = 48.dp)
             .semantics {
@@ -457,7 +457,7 @@ internal fun LiveButton(ts: Timeshift, onClick: () -> Unit, modifier: Modifier =
         ) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
             Spacer(Modifier.width(6.dp))
-            JText(label, if (Jtv.isTv) 16.sp else 14.sp, color = fg, weight = FontWeight.SemiBold)
+            JText(label, if (Rcx.isTv) 16.sp else 14.sp, color = fg, weight = FontWeight.SemiBold)
         }
     }
 }
@@ -483,7 +483,7 @@ internal fun SeekRow(
     // Touch: a quiet bar isn't there at all, so a stray tap can't seek.
     val quiet = ts.barQuiet && !barFocused
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (ts.seekable && !(quiet && !Jtv.isTv)) {
+        if (ts.seekable && !(quiet && !Rcx.isTv)) {
             LiveSeekBar(
                 ts, onCommit = { actions.seekTo(it) }, onInteract = onInteract,
                 modifier = Modifier.weight(1f).alpha(if (quiet) 0f else 1f).then(
@@ -530,7 +530,7 @@ internal fun CentreControls(
     downFocus: FocusRequester? = null,
     onPlayFocus: (Boolean) -> Unit = {},
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val vert = if (upFocus != null || downFocus != null) Modifier.focusProperties {
         upFocus?.let { up = it }
         downFocus?.let { down = it }
@@ -561,7 +561,7 @@ internal fun ControlsTitle(ch: com.rcx.tv.data.Channel?, size: androidx.compose.
     if (ch == null) return
     JText(
         listOfNotNull(shownNumber(ch).takeIf { it > 0 }?.toString(), ch.name).joinToString("  "),
-        size, color = Jtv.colors.tx, weight = FontWeight.SemiBold,
+        size, color = Rcx.colors.tx, weight = FontWeight.SemiBold,
         modifier = modifier.widthIn(max = maxWidth).clip(RoundedCornerShape(6.dp))
             .background(StrapBg).padding(horizontal = 10.dp, vertical = 6.dp),
     )

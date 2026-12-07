@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Color
 import com.rcx.tv.ui.components.NumberBlock
 import com.rcx.tv.ui.components.formatTime
 import com.rcx.tv.ui.components.minutesLeft
-import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.RcxProgress
 import com.rcx.tv.ui.components.progress
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -71,11 +71,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rcx.tv.data.Channel
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.JText
-import com.rcx.tv.ui.components.JtvButton
-import com.rcx.tv.ui.components.JtvClickable
-import com.rcx.tv.ui.components.JtvClock
+import com.rcx.tv.ui.components.RcxButton
+import com.rcx.tv.ui.components.RcxClickable
+import com.rcx.tv.ui.components.RcxClock
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.LocalNow
 import com.rcx.tv.ui.components.rememberMinuteClock
@@ -158,7 +158,7 @@ private fun neighbours(groups: List<String>, g: String?): Pair<String?, String?>
 
 @Composable
 internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val now = rememberMinuteClock()
     val act by rememberUpdatedState(d.actions)
     CompositionLocalProvider(LocalNow provides now) {
@@ -194,7 +194,7 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
                 NumberEntry(digits, match, miss, Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 27.dp))
             } else if (strapVisible) {
                 Plaque(Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 27.dp)) {
-                    JtvClock(now)
+                    RcxClock(now)
                 }
             }
 
@@ -255,7 +255,7 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
  */
 @Composable
 private fun TvControls(ui: PlayerUi, d: OverlayData) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val act by rememberUpdatedState(d.actions)
     val ts = d.timeshift
     val paused = d.model.paused
@@ -286,7 +286,7 @@ private fun TvControls(ui: PlayerUi, d: OverlayData) {
                 stringResource(R.string.common_settings), { ui.openOptions() }, icon = Icons.Filled.Settings,
                 modifier = toCentre.focusRequester(settingsFr),
             )
-            Plaque { JtvClock(LocalNow.current) }
+            Plaque { RcxClock(LocalNow.current) }
         }
         CentreControls(
             paused = paused, buffering = d.buffering, actions = act,
@@ -321,7 +321,7 @@ private fun TvControls(ui: PlayerUi, d: OverlayData) {
  */
 @Composable
 private fun BottomHint(items: List<Pair<String, String>>) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
         Box(Modifier.clip(RoundedCornerShape(6.dp)).background(StrapBg).padding(horizontal = 12.dp, vertical = 4.dp)) {
             KeyHint(items, keyColor = c.t2, color = c.t3)
@@ -351,13 +351,13 @@ internal fun OverVideoButton(
     text: String,
     onClick: () -> Unit,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    minHeight: Dp = if (Jtv.isTv) 44.dp else 56.dp,
+    minHeight: Dp = if (Rcx.isTv) 44.dp else 56.dp,
     modifier: Modifier = Modifier,
 ) {
-    JtvButton(
+    RcxButton(
         text, onClick,
         modifier = modifier.clip(RoundedCornerShape(6.dp)).background(StrapBg),
-        icon = icon, minHeight = minHeight, fontSize = if (Jtv.isTv) 16.sp else 17.sp,
+        icon = icon, minHeight = minHeight, fontSize = if (Rcx.isTv) 16.sp else 17.sp,
     )
 }
 
@@ -374,8 +374,8 @@ internal fun OverVideoIcon(
     size: Dp = 48.dp,
     iconSize: Dp = 26.dp,
 ) {
-    val c = Jtv.colors
-    JtvClickable(
+    val c = Rcx.colors
+    RcxClickable(
         onClick = onClick,
         modifier = modifier.size(size).semantics { contentDescription = description; role = Role.Button },
         shape = CircleShape,
@@ -391,7 +391,7 @@ internal fun OverVideoIcon(
 /** Options panel (right) and quick menu (centre), shared by TV and touch. */
 @Composable
 internal fun OptionsAndMenu(ui: PlayerUi, d: OverlayData, touch: Boolean, panelWidth: Dp, edge: Dp) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val ov = ui.overlay
     Box(Modifier.fillMaxSize()) {
         // Touch: an invisible tap-catcher closes the panel/menu (no scrim is drawn).
@@ -479,7 +479,7 @@ internal fun Modifier.swipeDownToMinimize(actions: State<PlayerActions>): Modifi
 internal fun TouchOverlays(ui: PlayerUi, d: OverlayData, compact: Boolean, exitFullScreen: Boolean = compact) {
     val now = rememberMinuteClock()
     val act by rememberUpdatedState(d.actions)
-    val c = Jtv.colors
+    val c = Rcx.colors
     val pad = if (compact) 12.dp else 24.dp
     val tiles = if (compact) PhoneLandTiles else TabletTiles
     CompositionLocalProvider(LocalNow provides now) {
@@ -520,7 +520,7 @@ internal fun TouchOverlays(ui: PlayerUi, d: OverlayData, compact: Boolean, exitF
                         })
                         OverVideoIcon(Icons.Filled.Settings, stringResource(R.string.common_settings), { ui.openOptions() })
                         if (exitFullScreen) OverVideoIcon(PlayerIcons.FullscreenExit, stringResource(R.string.player_exit_full_screen), { act.fullScreen(false) })
-                        if (!compact) Plaque { JtvClock(now, size = 18.sp) }
+                        if (!compact) Plaque { RcxClock(now, size = 18.sp) }
                     }
                     // ── Centre: previous · play/pause · next ──
                     if (!showChannels) CentreControls(
@@ -567,8 +567,8 @@ internal fun TouchOverlays(ui: PlayerUi, d: OverlayData, compact: Boolean, exitF
 /** One slim line over the video: logo · show title · time left · thin progress. */
 @Composable
 private fun MiniInfoLine(ch: Channel, epg: EpgSource, ts: Timeshift?, modifier: Modifier = Modifier) {
-    val c = Jtv.colors
-    val tv = Jtv.isTv
+    val c = Rcx.colors
+    val tv = Rcx.isTv
     val now = LocalNow.current
     val cur = rememberNowNext(epg, ch.id, always = true)?.now
     val replaying = isReplaying(cur)
@@ -588,7 +588,7 @@ private fun MiniInfoLine(ch: Channel, epg: EpgSource, ts: Timeshift?, modifier: 
             }
             if (ts != null) BehindLiveTag(ts, 14.sp, Modifier.padding(end = 12.dp))
         }
-        if (cur != null && !replaying) JtvProgress(cur.progress(now), height = 2.dp, track = Color(0x33FFFFFF))
+        if (cur != null && !replaying) RcxProgress(cur.progress(now), height = 2.dp, track = Color(0x33FFFFFF))
     }
 }
 
@@ -601,7 +601,7 @@ internal fun CategoryChips(
     modifier: Modifier = Modifier,
     overVideo: Boolean = true,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val sel = selected ?: MainViewModel.GROUP_ALL
     val start = remember(groups) { groups.indexOf(sel).coerceAtLeast(0) }
     val state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (start - 1).coerceAtLeast(0))
@@ -612,17 +612,17 @@ internal fun CategoryChips(
     ) {
         items(groups, key = { it }, contentType = { "chip" }) { g ->
             val isSel = g == sel
-            JtvClickable(
+            RcxClickable(
                 onClick = { onPick(g) },
-                modifier = Modifier.height(if (Jtv.isTv) 56.dp else 40.dp),
+                modifier = Modifier.height(if (Rcx.isTv) 56.dp else 40.dp),
                 shape = RoundedCornerShape(28.dp),
                 container = if (isSel) c.inv else if (overVideo) StrapBg else c.s1,
             ) { focused ->
                 JText(
-                    groupLabel(g), if (Jtv.isTv) 16.sp else 14.sp,
+                    groupLabel(g), if (Rcx.isTv) 16.sp else 14.sp,
                     color = if (isSel || focused) c.invTx else c.tx,
                     weight = if (isSel) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier.align(Alignment.Center).padding(horizontal = if (Jtv.isTv) 18.dp else 14.dp),
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = if (Rcx.isTv) 18.dp else 14.dp),
                 )
             }
         }

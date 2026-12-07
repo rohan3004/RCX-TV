@@ -39,12 +39,12 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import com.rcx.tv.data.Channel
 import com.rcx.tv.theme.FormFactor
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.ChannelPlate
 import com.rcx.tv.ui.components.JText
-import com.rcx.tv.ui.components.JtvClickable
-import com.rcx.tv.ui.components.JtvButton
-import com.rcx.tv.ui.components.JtvClock
+import com.rcx.tv.ui.components.RcxClickable
+import com.rcx.tv.ui.components.RcxButton
+import com.rcx.tv.ui.components.RcxClock
 import com.rcx.tv.ui.components.formatTime
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.numberStyle
@@ -64,9 +64,9 @@ fun SearchScreen(
     onTab: ((com.rcx.tv.ui.main.PhoneTab) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val c = Jtv.colors
-    val isTv = Jtv.isTv
-    val isPhone = Jtv.form == FormFactor.Phone
+    val c = Rcx.colors
+    val isTv = Rcx.isTv
+    val isPhone = Rcx.form == FormFactor.Phone
     val displayChannels by viewModel.displayChannels.collectAsState()
     val rawAllChannels by viewModel.allChannels.collectAsState()
 
@@ -211,7 +211,7 @@ fun SearchScreen(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             JText(stringResource(R.string.search_title), if (isTv) 28.sp else 24.sp, modifier = Modifier.weight(1f), weight = FontWeight.Bold)
             if (isTv && onTab != null) com.rcx.tv.ui.main.TvTabs(com.rcx.tv.ui.main.PhoneTab.Search, onTab, Modifier.padding(end = 20.dp, top = 2.dp))
-            if (isTv) JtvClock(now)
+            if (isTv) RcxClock(now)
         }
         Spacer(Modifier.height(if (isTv) 12.dp else 8.dp))
 
@@ -260,7 +260,7 @@ fun SearchScreen(
         }
         if (canSpeak) {
             Spacer(Modifier.width(10.dp))
-            JtvButton(
+            RcxButton(
                 text = stringResource(R.string.search_speak),
                 onClick = { speak() },
                 icon = ImageVector.vectorResource(R.drawable.ic_mic),
@@ -278,7 +278,7 @@ fun SearchScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            JtvClickable(
+            RcxClickable(
                 onClick = { globalSearch = true },
                 shape = RoundedCornerShape(16.dp),
                 container = Color.Transparent,
@@ -299,7 +299,7 @@ fun SearchScreen(
                 }
             }
 
-            JtvClickable(
+            RcxClickable(
                 onClick = { globalSearch = false },
                 shape = RoundedCornerShape(16.dp),
                 container = Color.Transparent,
@@ -407,15 +407,15 @@ fun SearchScreen(
 @Composable
 private fun CenterNote(text: String, modifier: Modifier) {
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Text(text, style = textStyle(20.sp), color = Jtv.colors.t2, textAlign = TextAlign.Center)
+        Text(text, style = textStyle(20.sp), color = Rcx.colors.t2, textAlign = TextAlign.Center)
     }
 }
 
 /** Same row shape as the home channel list: number, logo plate, name, category underneath. */
 @Composable
 private fun SearchRow(channel: Channel, compact: Boolean, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit) {
-    val c = Jtv.colors
-    JtvClickable(
+    val c = Rcx.colors
+    RcxClickable(
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = modifier.fillMaxWidth().height(64.dp),
@@ -448,8 +448,8 @@ private fun showKey(h: ShowHit) = "s:${h.channel.id}:${h.program.startMs}"
 /** A "Shows" result: logo plate, show title, then "Channel, on till 9:00 PM" / "Channel, starts 9:00 PM". */
 @Composable
 private fun ShowRow(hit: ShowHit, compact: Boolean, modifier: Modifier, onClick: () -> Unit, onLongClick: () -> Unit) {
-    val c = Jtv.colors
-    JtvClickable(
+    val c = Rcx.colors
+    RcxClickable(
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = modifier.fillMaxWidth().heightIn(min = 64.dp),

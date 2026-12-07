@@ -16,11 +16,13 @@ import java.io.File
 /**
  * Backup: favourites and settings in a small JSON file in the public Downloads folder, which survives
  * uninstalling the app. Restore reads it back (directly when Android allows it, otherwise through the file
- * picker or by opening the file with JTV from a file manager): favourites merge into the current ones,
+ * picker or by opening the file with RCX-TV from a file manager): favourites merge into the current ones,
  * settings replace the current ones. Older favourites-only files still restore.
  */
 object FavoritesBackup {
-    const val FILE_NAME = "JTV-backup.json"
+    const val FILE_NAME = "RCX-TV-backup.json"
+    /** Name used before the RCX-TV rebrand; still read on restore. */
+    private const val PRE_REBRAND_FILE_NAME = "JTV-backup.json"
     /** Name used up to beta 33 (favourites only); still read on restore. */
     private const val OLD_FILE_NAME = "JTV-favourites-backup.json"
 
@@ -30,7 +32,7 @@ object FavoritesBackup {
     val needsLegacyPermission: Boolean get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
 
     fun toJson(ids: List<String>, names: Map<String, String>, settings: JSONObject, appLanguage: String): String = JSONObject().apply {
-        put("app", "JTV")
+        put("app", "RCX-TV") // older files say "RCX-TV"; the importer ignores this field
         put("kind", "backup")
         put("version", 2)
         put("created", System.currentTimeMillis())
@@ -46,7 +48,7 @@ object FavoritesBackup {
         val t = text.trim()
         if (t.startsWith("[")) return Backup(ids(JSONArray(t)))
         val o = JSONObject(t)
-        require(o.has("favourites") || o.has("settings")) { "not a JTV backup" }
+        require(o.has("favourites") || o.has("settings")) { "not an RCX-TV backup" }
         return Backup(
             o.optJSONArray("favourites")?.let(::ids).orEmpty(),
             o.optJSONObject("settings"),
@@ -93,7 +95,7 @@ object FavoritesBackup {
 
     /** Reads the backup from Downloads without a picker, when Android lets us (null when it doesn't). */
     suspend fun readFromDownloads(context: Context): Backup? = withContext(Dispatchers.IO) {
-        listOf(FILE_NAME, OLD_FILE_NAME).firstNotNullOfOrNull { name ->
+        listOf(FILE_NAME, PRE_REBRAND_FILE_NAME, OLD_FILE_NAME).firstNotNullOfOrNull { name ->
             runCatching {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     val uri = findOwnBackup(context, name) ?: return@runCatching null

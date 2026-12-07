@@ -26,9 +26,9 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.rcx.tv.data.CatchupRequest
 import com.rcx.tv.data.EpgProgram
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.JText
-import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.RcxButton
 import com.rcx.tv.ui.components.formatDay
 import com.rcx.tv.ui.components.formatTime
 import com.rcx.tv.ui.components.textStyle
@@ -101,7 +101,7 @@ internal fun ReplayEndPanel(
     onLive: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val h = if (touch) 56.dp else 44.dp
     Column(
         modifier.widthIn(max = 640.dp).clip(RoundedCornerShape(8.dp)).background(StrapBg).padding(28.dp),
@@ -118,10 +118,10 @@ internal fun ReplayEndPanel(
         Spacer(Modifier.height(20.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (next != null) {
-                JtvButton(stringResource(R.string.player_watch_next), onNext, Modifier.focusRequester(firstFocus), primary = true, minHeight = h, fontSize = 18.sp)
-                JtvButton(stringResource(R.string.player_go_live), onLive, minHeight = h, fontSize = 18.sp)
+                RcxButton(stringResource(R.string.player_watch_next), onNext, Modifier.focusRequester(firstFocus), primary = true, minHeight = h, fontSize = 18.sp)
+                RcxButton(stringResource(R.string.player_go_live), onLive, minHeight = h, fontSize = 18.sp)
             } else {
-                JtvButton(stringResource(R.string.player_go_live), onLive, Modifier.focusRequester(firstFocus), primary = true, minHeight = h, fontSize = 18.sp)
+                RcxButton(stringResource(R.string.player_go_live), onLive, Modifier.focusRequester(firstFocus), primary = true, minHeight = h, fontSize = 18.sp)
             }
         }
     }

@@ -53,13 +53,13 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.rcx.tv.data.Channel
 import com.rcx.tv.data.EpgProgram
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.ChannelPlate
 import com.rcx.tv.ui.components.EndsSoonPill
 import com.rcx.tv.ui.components.JText
-import com.rcx.tv.ui.components.JtvButton
-import com.rcx.tv.ui.components.JtvClickable
-import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.RcxButton
+import com.rcx.tv.ui.components.RcxClickable
+import com.rcx.tv.ui.components.RcxProgress
 import com.rcx.tv.ui.components.LocalNow
 import com.rcx.tv.ui.components.NowNext
 import com.rcx.tv.ui.components.NumberBlock
@@ -172,7 +172,7 @@ internal fun InfoStrap(
     /** The playing channel's timeshift: "Behind live −02:35" next to the name while behind. */
     timeshift: Timeshift? = null,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val cur = nn?.now
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(StrapBg).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -209,7 +209,7 @@ internal fun InfoStrap(
                         if (left <= 10) EndsSoonPill(cur.stopMs, fontSize = s.metaSize)
                         else JText(pluralStringResource(R.plurals.player_min_left, left, left), s.metaSize, color = c.t2)
                     }
-                    JtvProgress(cur.progress(now), Modifier.fillMaxWidth().padding(vertical = 6.dp))
+                    RcxProgress(cur.progress(now), Modifier.fillMaxWidth().padding(vertical = 6.dp))
                 }
                 nn.later.firstOrNull()?.let { p ->
                     JText(
@@ -285,10 +285,10 @@ private fun RailTile(
     onFocused: () -> Unit,
     onClick: () -> Unit,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val hover = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
-    JtvClickable(
+    RcxClickable(
         onClick = onClick,
         modifier = modifier
             .size(sizes.w, sizes.h)
@@ -334,7 +334,7 @@ internal fun Plaque(modifier: Modifier = Modifier, content: @Composable () -> Un
 /** Top-left of browse: "All channels 1307" and "Up: Favourites · Down: News". */
 @Composable
 internal fun BrowseHeader(label: String, count: Int, prev: String?, next: String?, modifier: Modifier = Modifier) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     Plaque(modifier) {
         Column {
             Row(verticalAlignment = Alignment.Bottom) {
@@ -353,7 +353,7 @@ internal fun BrowseHeader(label: String, count: Int, prev: String?, next: String
 /** Big amber number while typing a channel number, top-right, with the channel it will tune to. */
 @Composable
 internal fun NumberEntry(digits: String, match: Channel?, miss: String?, modifier: Modifier = Modifier) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     Column(modifier, horizontalAlignment = Alignment.End) {
         if (digits.isNotEmpty()) {
             Box(
@@ -378,7 +378,7 @@ internal fun NumberEntry(digits: String, match: Channel?, miss: String?, modifie
 
 @Composable
 internal fun BufferingIndicator(name: String?, modifier: Modifier = Modifier) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         CircularProgressIndicator(color = c.acc, strokeWidth = 3.dp)
         Spacer(Modifier.height(12.dp))
@@ -388,7 +388,7 @@ internal fun BufferingIndicator(name: String?, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun PausedBadge(touch: Boolean, onPlay: () -> Unit, modifier: Modifier = Modifier) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     Column(
         modifier.clip(RoundedCornerShape(8.dp)).background(StrapBg).padding(horizontal = 28.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -396,7 +396,7 @@ internal fun PausedBadge(touch: Boolean, onPlay: () -> Unit, modifier: Modifier 
         JText(stringResource(R.string.player_paused), 22.sp, weight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         if (touch) {
-            JtvButton(stringResource(R.string.player_play), onPlay, primary = true, minHeight = 56.dp, fontSize = 18.sp)
+            RcxButton(stringResource(R.string.player_play), onPlay, primary = true, minHeight = 56.dp, fontSize = 18.sp)
         } else {
             JText(stringResource(R.string.player_press_ok), 16.sp, color = c.t2, maxLines = 2)
         }
@@ -424,7 +424,7 @@ internal fun ErrorPanel(
     onAction: (ErrorAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val h = if (touch) 48.dp else 44.dp
     Column(
         modifier.widthIn(max = 480.dp).clip(RoundedCornerShape(12.dp)).background(StrapBg)
@@ -448,12 +448,12 @@ internal fun ErrorPanel(
         )
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            JtvButton(
+            RcxButton(
                 errorActionLabel(error.primary), { onAction(error.primary) },
                 modifier = Modifier.focusRequester(firstFocus), primary = true, minHeight = h, fontSize = 16.sp,
             )
             error.secondary?.let { a ->
-                JtvButton(errorActionLabel(a), { onAction(a) }, minHeight = h, fontSize = 16.sp)
+                RcxButton(errorActionLabel(a), { onAction(a) }, minHeight = h, fontSize = 16.sp)
             }
         }
     }

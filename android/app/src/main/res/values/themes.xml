@@ -5,7 +5,7 @@
          (TvDarkBackground #0D1117), NOT pure black — otherwise any area the Compose UI doesn't cover
          (e.g. the region left when the on-screen keyboard opens) shows as a black bar against the navy
          UI. A dark window background still prevents the cold-start white flash. -->
-    <style name="Theme.JioTVGoTV" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Rcx" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#FF0D1117</item>
         <item name="android:colorBackground">#FF0D1117</item>
     </style>

@@ -38,8 +38,8 @@ import androidx.tv.material3.Text
 import com.rcx.tv.R
 import com.rcx.tv.data.Playlist
 import com.rcx.tv.sync.PlaylistWebSetup
-import com.rcx.tv.theme.Jtv
-import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.theme.Rcx
+import com.rcx.tv.ui.components.RcxButton
 import com.rcx.tv.ui.components.textStyle
 import com.rcx.tv.ui.main.SegmentToggle
 
@@ -66,7 +66,7 @@ internal fun PlaylistDialog(
     onRemove: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     var kind by remember { mutableStateOf(initial?.kind ?: Playlist.M3U) }
     var url by remember { mutableStateOf(initial?.url.orEmpty()) }
@@ -127,8 +127,8 @@ internal fun PlaylistDialog(
         }
         Spacer(Modifier.height(22.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            JtvButton(stringResource(R.string.common_cancel), onDismiss, fontSize = 18.sp)
-            JtvButton(stringResource(R.string.common_save), {
+            RcxButton(stringResource(R.string.common_cancel), onDismiss, fontSize = 18.sp)
+            RcxButton(stringResource(R.string.common_save), {
                 val p = build()
                 problem = Playlist.problem(p)
                 if (problem == null) onSave(p)
@@ -137,13 +137,13 @@ internal fun PlaylistDialog(
         if (initial != null) {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                JtvButton(stringResource(if (initial.enabled) R.string.playlist_turn_off else R.string.playlist_turn_on), {
+                RcxButton(stringResource(if (initial.enabled) R.string.playlist_turn_off else R.string.playlist_turn_on), {
                     val p = build(enabled = !initial.enabled)
                     // Turning off never needs valid fields; turning on does.
                     problem = if (p.enabled) Playlist.problem(p) else null
                     if (problem == null) onSave(p)
                 }, fontSize = 16.sp)
-                if (onRemove != null) JtvButton(stringResource(R.string.playlist_remove), { confirmRemove = true }, fontSize = 16.sp)
+                if (onRemove != null) RcxButton(stringResource(R.string.playlist_remove), { confirmRemove = true }, fontSize = 16.sp)
             }
         }
     }
@@ -158,7 +158,7 @@ private fun problemText(p: Playlist.Problem) = when (p) {
 
 @Composable
 private fun PlField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, password: Boolean = false) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     var focused by remember { mutableStateOf(false) }
     Text(label, style = textStyle(15.sp, FontWeight.SemiBold), color = c.t2, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
     Box(
@@ -186,7 +186,7 @@ private fun PlField(label: String, value: String, onChange: (String) -> Unit, mo
  */
 @Composable
 internal fun WebSetupDialog(onDismiss: () -> Unit) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val st by PlaylistWebSetup.state.collectAsState()
@@ -221,6 +221,6 @@ internal fun WebSetupDialog(onDismiss: () -> Unit) {
             }
         }
         Spacer(Modifier.height(20.dp))
-        JtvButton(stringResource(R.string.common_done), onDismiss, primary = true, fontSize = 18.sp)
+        RcxButton(stringResource(R.string.common_done), onDismiss, primary = true, fontSize = 18.sp)
     }
 }

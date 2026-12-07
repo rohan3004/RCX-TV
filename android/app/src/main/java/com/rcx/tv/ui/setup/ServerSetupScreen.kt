@@ -1,5 +1,6 @@
 package com.rcx.tv.ui.setup
 
+import com.rcx.tv.data.SetupMode
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,13 +32,13 @@ import com.rcx.tv.i18n.UiText
 import com.rcx.tv.i18n.text
 import com.rcx.tv.data.userText
 import com.rcx.tv.theme.FormFactor
-import com.rcx.tv.theme.Jtv
-import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.theme.Rcx
+import com.rcx.tv.ui.components.RcxButton
 import com.rcx.tv.ui.components.textStyle
 import com.rcx.tv.data.ServerClient
 import com.rcx.tv.data.SettingsManager
 import com.rcx.tv.data.ServerDiscovery
-import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.RcxClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.rememberScrollState
@@ -51,7 +52,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Server-mode setup: enter the JTV proxy server URL + access code, then "Connect" pulls the shared
+ * Server-mode setup: enter the RCX-TV proxy server URL + access code, then "Connect" pulls the shared
  * credentials. On success we persist the server config + credentials; Navigation then flips to the app
  * automatically (authData becomes non-null).
  *
@@ -61,7 +62,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ServerSetupScreen(
     onBack: () -> Unit,
-    jtvMode: Boolean = false,
+    codeMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -73,10 +74,10 @@ fun ServerSetupScreen(
     var isConnecting by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<UiText?>(null) }
 
-    // Prefill from any previously saved config (e.g. re-connecting from Settings). In JTV mode the URL
+    // Prefill from any previously saved config (e.g. re-connecting from Settings). In RCX-TV mode the URL
     // is hardcoded, so we only prefill the code.
     LaunchedEffect(Unit) {
-        if (!jtvMode) serverUrl = settingsManager.serverUrlFlow.first()
+        if (!codeMode) serverUrl = settingsManager.serverUrlFlow.first()
         token = settingsManager.serverTokenFlow.first()
     }
 
@@ -87,7 +88,7 @@ fun ServerSetupScreen(
     val scanInteraction = remember { MutableInteractionSource() }
     val scanFocused by scanInteraction.collectIsFocusedAsState()
 
-    // LAN scan for JTV servers. JTV mode scans too (without showing the list) so Connect tries them first.
+    // LAN scan for RCX-TV servers. RCX-TV mode scans too (without showing the list) so Connect tries them first.
     var servers by remember { mutableStateOf(emptyList<ServerDiscovery.Server>()) }
     var scanning by remember { mutableStateOf(true) }
     var scanRun by remember { mutableIntStateOf(0) }
@@ -102,32 +103,32 @@ fun ServerSetupScreen(
         if (servers.isNotEmpty() && scanFocused) runCatching { firstServerFocus.requestFocus() }
     }
 
-    // JTV mode starts on the code field (landing focus on a field opens the keyboard). Self-hosted mode
+    // RCX-TV mode starts on the code field (landing focus on a field opens the keyboard). Self-hosted mode
     // starts on "Scan again" on TV, above the server list, so no keyboard pops up over it.
     // On touch devices nothing is pre-focused (a focused row would look picked).
-    val tv = Jtv.isTv
-    LaunchedEffect(Unit) { runCatching { if (jtvMode) tokenFocus.requestFocus() else if (tv) scanFocus.requestFocus() } }
+    val tv = Rcx.isTv
+    LaunchedEffect(Unit) { runCatching { if (codeMode) tokenFocus.requestFocus() else if (tv) scanFocus.requestFocus() } }
 
     fun connect() {
-        if (!jtvMode && serverUrl.isBlank()) { error = UiText.of(R.string.setup_error_enter_url); return }
-        if (!jtvMode && !ServerClient.hasHost(serverUrl)) { error = UiText.of(R.string.setup_error_invalid_url); return }
+        if (!codeMode && serverUrl.isBlank()) { error = UiText.of(R.string.setup_error_enter_url); return }
+        if (!codeMode && !ServerClient.hasHost(serverUrl)) { error = UiText.of(R.string.setup_error_invalid_url); return }
         if (token.isBlank()) { error = UiText.of(R.string.setup_error_enter_code); return }
         isConnecting = true
         error = null
         scope.launch {
-            val result = if (jtvMode)
-                ServerClient.fetchCredentials(ServerClient.candidateUrls("jtv", ""), token)
+            val result = if (codeMode)
+                ServerClient.fetchCredentials(ServerClient.candidateUrls(SetupMode.CODE, ""), token)
             else
                 ServerClient.fetchCredentials(serverUrl, token)
             isConnecting = false
             result.onSuccess { authData ->
-                if (jtvMode) {
+                if (codeMode) {
                     // URL is hardcoded (tried LAN then internet) — store just the code.
                     settingsManager.setServerConfig("", token)
-                    settingsManager.setSetupMode("jtv")
+                    settingsManager.setSetupMode(SetupMode.CODE)
                 } else {
                     settingsManager.setServerConfig(ServerClient.normalizeBaseUrl(serverUrl), token)
-                    settingsManager.setSetupMode("server")
+                    settingsManager.setSetupMode(SetupMode.SERVER)
                 }
                 settingsManager.saveAuthData(authData) // flips Navigation into the app
             }.onFailure { error = it.userText(UiText.of(R.string.setup_error_connection_failed)) }
@@ -137,9 +138,9 @@ fun ServerSetupScreen(
     // Hardware BACK returns to the setup chooser instead of exiting the app.
     androidx.activity.compose.BackHandler { onBack() }
 
-    val c = Jtv.colors
-    val isTv = Jtv.isTv
-    val isPhone = Jtv.form == FormFactor.Phone
+    val c = Rcx.colors
+    val isTv = Rcx.isTv
+    val isPhone = Rcx.form == FormFactor.Phone
 
     // Full-bleed background across the WHOLE window (behind any keyboard/inset area) so the IME
     // opening doesn't reveal a black bar where safeDrawingPadding pushes the content up.
@@ -157,13 +158,13 @@ fun ServerSetupScreen(
         ) {
             Spacer(Modifier.height(if (isPhone) 8.dp else 24.dp))
             Text(
-                stringResource(if (jtvMode) R.string.setup_code_title else R.string.setup_server_title),
+                stringResource(if (codeMode) R.string.setup_code_title else R.string.setup_server_title),
                 style = textStyle(if (isPhone) 28.sp else 32.sp, FontWeight.Bold),
                 color = c.tx
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                stringResource(if (jtvMode) R.string.setup_code_subtitle else R.string.setup_server_subtitle),
+                stringResource(if (codeMode) R.string.setup_code_subtitle else R.string.setup_server_subtitle),
                 style = textStyle(18.sp),
                 color = c.t2
             )
@@ -174,8 +175,8 @@ fun ServerSetupScreen(
                 Spacer(Modifier.height(12.dp))
             }
 
-            // Self-hosted mode shows found servers + the URL field; JTV mode hides both (URL is built in).
-            if (!jtvMode) {
+            // Self-hosted mode shows found servers + the URL field; RCX-TV mode hides both (URL is built in).
+            if (!codeMode) {
                 ServerList(
                     servers = servers,
                     scanning = scanning,
@@ -213,8 +214,8 @@ fun ServerSetupScreen(
             Spacer(Modifier.height(28.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                JtvButton(stringResource(R.string.common_back), { onBack() }, fontSize = 18.sp, minHeight = if (isTv) 48.dp else 56.dp)
-                JtvButton(
+                RcxButton(stringResource(R.string.common_back), { onBack() }, fontSize = 18.sp, minHeight = if (isTv) 48.dp else 56.dp)
+                RcxButton(
                     stringResource(if (isConnecting) R.string.setup_connecting else R.string.setup_connect),
                     { if (!isConnecting) connect() },
                     Modifier.focusRequester(connectFocus),
@@ -229,11 +230,11 @@ fun ServerSetupScreen(
 
 /** Section width: full width on phones, the form column (560dp) elsewhere. */
 @Composable
-private fun sectionWidth() = if (Jtv.form == FormFactor.Phone) Modifier.fillMaxWidth() else Modifier.width(560.dp)
+private fun sectionWidth() = if (Rcx.form == FormFactor.Phone) Modifier.fillMaxWidth() else Modifier.width(560.dp)
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, style = textStyle(20.sp, FontWeight.SemiBold), color = Jtv.colors.tx, modifier = sectionWidth())
+    Text(text, style = textStyle(20.sp, FontWeight.SemiBold), color = Rcx.colors.tx, modifier = sectionWidth())
 }
 
 /** "Servers on your network": scanning line, one row per server, empty state, and "Scan again". */
@@ -247,11 +248,11 @@ private fun ServerList(
     scanInteraction: MutableInteractionSource,
     firstServerFocus: FocusRequester,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     Column(sectionWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.setup_servers_nearby), style = textStyle(20.sp, FontWeight.SemiBold), color = c.tx, modifier = Modifier.weight(1f))
-            JtvClickable(
+            RcxClickable(
                 onClick = onScanAgain,
                 modifier = scanModifier.heightIn(min = 48.dp),
                 interactionSource = scanInteraction,
@@ -269,7 +270,7 @@ private fun ServerList(
             }
         }
         servers.forEachIndexed { i, s ->
-            JtvClickable(
+            RcxClickable(
                 onClick = { onPick(s) },
                 modifier = Modifier.fillMaxWidth().height(64.dp)
                     .then(if (i == 0) Modifier.focusRequester(firstServerFocus) else Modifier),
@@ -325,8 +326,8 @@ private fun TvField(
     val keyboard = LocalSoftwareKeyboardController.current
     val view = LocalView.current
     var focused by remember { mutableStateOf(false) }
-    val c = Jtv.colors
-    Column(modifier = if (Jtv.form == FormFactor.Phone) Modifier.fillMaxWidth() else Modifier.width(560.dp)) {
+    val c = Rcx.colors
+    Column(modifier = if (Rcx.form == FormFactor.Phone) Modifier.fillMaxWidth() else Modifier.width(560.dp)) {
         Text(label, style = textStyle(16.sp, FontWeight.SemiBold), color = c.t2, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         Spacer(Modifier.height(6.dp))
         Box(

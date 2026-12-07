@@ -44,10 +44,10 @@ import androidx.tv.material3.Text
 import com.rcx.tv.R
 import com.rcx.tv.data.Channel
 import com.rcx.tv.data.EpgProgram
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.ChannelPlate
-import com.rcx.tv.ui.components.JtvClickable
-import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.RcxClickable
+import com.rcx.tv.ui.components.RcxProgress
 import com.rcx.tv.ui.components.NumberBlock
 import com.rcx.tv.ui.components.formatTime
 import com.rcx.tv.ui.components.minutesLeft
@@ -94,8 +94,8 @@ fun ChannelCard(
     /** The number shown: the Jio number, or the position (1, 2, 3…) in Favourites. */
     number: Int = channel.shownNo,
 ) {
-    val c = Jtv.colors
-    JtvClickable(
+    val c = Rcx.colors
+    RcxClickable(
         onClick = onClick,
         onLongClick = onLongClick,
         // Min height, not fixed: a large system font grows the card instead of clipping it.
@@ -143,7 +143,7 @@ fun ChannelCard(
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             if (nowProgram != null) {
-                JtvProgress(
+                RcxProgress(
                     nowProgram.progress(now), Modifier.padding(top = 4.dp),
                     color = if (inverted) fg else c.t3,
                     track = if (inverted) fg.copy(alpha = 0.22f) else c.line,
@@ -165,16 +165,16 @@ fun ViewToggle(grid: Boolean, onSelect: (Boolean) -> Unit, modifier: Modifier = 
 /** A small two-or-more option switch (List | Grid, Favourites | All channels). */
 @Composable
 fun <T> SegmentToggle(options: List<Pair<T, String>>, current: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     Row(
         modifier.focusGroup().clip(RoundedCornerShape(8.dp)).background(c.s1).padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         options.forEach { (value, label) ->
             val sel = current == value
-            JtvClickable(
+            RcxClickable(
                 onClick = { if (!sel) onSelect(value) },
-                modifier = Modifier.height(if (Jtv.isTv) 36.dp else 40.dp)
+                modifier = Modifier.height(if (Rcx.isTv) 36.dp else 40.dp)
                     .semantics { selected = sel; role = Role.RadioButton }
                     .then(
                         if (sel) Modifier.drawBehind {
@@ -207,7 +207,7 @@ fun GridInfoBar(
     number: Int,
     modifier: Modifier = Modifier,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val nn = remember(programs, now) { programs?.let { nowNext(it, now) } }
     val p = nn?.now
     // Min height + intrinsic height (not a fixed 64dp) so a large font grows the bar; fillMaxHeight children
@@ -226,7 +226,7 @@ fun GridInfoBar(
                 ) else groupLabel(channel.group) + " · " + languageLabel(channel.language),
                 style = textStyle(14.sp), color = c.t2, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            if (p != null) JtvProgress(p.progress(now), Modifier.padding(top = 4.dp))
+            if (p != null) RcxProgress(p.progress(now), Modifier.padding(top = 4.dp))
         }
         nn?.next?.let { n ->
             Column(Modifier.width(220.dp).fillMaxHeight().padding(end = 14.dp), verticalArrangement = Arrangement.Center) {

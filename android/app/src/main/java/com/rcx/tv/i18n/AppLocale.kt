@@ -25,7 +25,9 @@ object AppLocale {
     /** Languages the app ships, in the order the setting lists them. */
     val SUPPORTED = listOf(SYSTEM, "en", "hi")
 
-    private const val PREFS = "jtv_app_locale"
+    private const val PREFS = "rcx_app_locale"
+    /** Pre-rebrand file name; its value is copied into [PREFS] once, then the old file is deleted. */
+    private const val LEGACY_PREFS = "jtv_app_locale"
     private const val KEY = "tag"
 
     /** "" (device), "en" or "hi". */
@@ -83,5 +85,14 @@ object AppLocale {
         else -> SYSTEM
     }
 
-    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context): android.content.SharedPreferences {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val old = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
+        if (old.contains(KEY)) {
+            if (!p.contains(KEY)) p.edit().putString(KEY, old.getString(KEY, SYSTEM)).commit()
+            old.edit().clear().commit()
+            runCatching { context.deleteSharedPreferences(LEGACY_PREFS) }
+        }
+        return p
+    }
 }

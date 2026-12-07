@@ -42,10 +42,10 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import com.rcx.tv.data.Channel
 import com.rcx.tv.data.EpgProgram
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.ChannelPlate
-import com.rcx.tv.ui.components.JtvClickable
-import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.RcxClickable
+import com.rcx.tv.ui.components.RcxProgress
 import com.rcx.tv.ui.components.numberStyle
 import com.rcx.tv.ui.components.progress
 import com.rcx.tv.ui.components.textStyle
@@ -84,8 +84,8 @@ fun ChannelRow(
     /** The number shown: the Jio number, or the position (1, 2, 3…) in Favourites (#7). */
     number: Int = channel.shownNo,
 ) {
-    val c = Jtv.colors
-    JtvClickable(
+    val c = Rcx.colors
+    RcxClickable(
         onClick = onClick,
         onLongClick = onLongClick,
         // Min height, not fixed: a large system font grows the row instead of clipping it.
@@ -130,7 +130,7 @@ fun ChannelRow(
                     )
                 }
                 if (nowProgram != null) {
-                    JtvProgress(
+                    RcxProgress(
                         nowProgram.progress(now), Modifier.padding(top = 4.dp),
                         color = if (inverted) fg else c.t3,
                         track = if (inverted) fg.copy(alpha = 0.22f) else c.line,
@@ -138,7 +138,7 @@ fun ChannelRow(
                 }
             }
             if (onMore != null) {
-                JtvClickable(onClick = onMore, modifier = Modifier.size(56.dp), focusedContainer = c.s2) {
+                RcxClickable(onClick = onMore, modifier = Modifier.size(56.dp), focusedContainer = c.s2) {
                     Icon(
                         Icons.Filled.MoreVert, contentDescription = stringResource(R.string.home_options_for, channel.name),
                         tint = fg2, modifier = Modifier.align(Alignment.Center).size(24.dp),
@@ -160,8 +160,8 @@ fun CategoryRow(
     height: Dp = 38.dp,
     fontSize: TextUnit = 16.sp,
 ) {
-    val c = Jtv.colors
-    JtvClickable(
+    val c = Rcx.colors
+    RcxClickable(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().height(height),
         container = if (selected) c.s2 else Color.Transparent,
@@ -186,8 +186,8 @@ fun CategoryRow(
 /** Phone category chip. */
 @Composable
 fun CategoryChip(label: String, count: Int, selected: Boolean, onClick: () -> Unit) {
-    val c = Jtv.colors
-    JtvClickable(
+    val c = Rcx.colors
+    RcxClickable(
         onClick = onClick,
         modifier = Modifier.height(36.dp),
         shape = RoundedCornerShape(18.dp),
@@ -206,8 +206,8 @@ fun CategoryChip(label: String, count: Int, selected: Boolean, onClick: () -> Un
 /** Labelled top action on TV / tablet headers (Search, Guide, Settings). */
 @Composable
 fun HeaderAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val c = Jtv.colors
-    JtvClickable(onClick = onClick, modifier = modifier.height(if (Jtv.isTv) 38.dp else 48.dp)) { focused ->
+    val c = Rcx.colors
+    RcxClickable(onClick = onClick, modifier = modifier.height(if (Rcx.isTv) 38.dp else 48.dp)) { focused ->
         Row(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, tint = if (focused) c.invTx else c.t2, modifier = Modifier.size(20.dp))
             Box(Modifier.width(8.dp))
@@ -226,8 +226,8 @@ fun BottomNavItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val c = Jtv.colors
-    JtvClickable(onClick = onClick, modifier = modifier.height(PhoneBottomBarHeight), shape = RoundedCornerShape(0.dp), focusedContainer = c.s2) {
+    val c = Rcx.colors
+    RcxClickable(onClick = onClick, modifier = modifier.height(PhoneBottomBarHeight), shape = RoundedCornerShape(0.dp), focusedContainer = c.s2) {
         if (selected) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth(0.6f).height(3.dp).background(c.acc))
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, contentDescription = null, tint = if (selected) c.acc else c.t2, modifier = Modifier.size(24.dp))
@@ -245,7 +245,7 @@ val LocalSimpleMode = androidx.compose.runtime.compositionLocalOf { false }
 
 @Composable
 fun PhoneBottomBar(selected: PhoneTab, onSelect: (PhoneTab) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Jtv.colors.s1)) {
+    Row(Modifier.fillMaxWidth().background(Rcx.colors.s1)) {
         BottomNavItem(stringResource(R.string.nav_live_tv), Icons.Filled.Home, selected == PhoneTab.Live, { onSelect(PhoneTab.Live) }, Modifier.weight(1f))
         if (!LocalSimpleMode.current) BottomNavItem(stringResource(R.string.nav_guide), Icons.Filled.DateRange, selected == PhoneTab.Guide, { onSelect(PhoneTab.Guide) }, Modifier.weight(1f))
         BottomNavItem(stringResource(R.string.nav_search), Icons.Filled.Search, selected == PhoneTab.Search, { onSelect(PhoneTab.Search) }, Modifier.weight(1f))
@@ -259,7 +259,7 @@ fun PhoneBottomBar(selected: PhoneTab, onSelect: (PhoneTab) -> Unit) {
  */
 @Composable
 fun TvTabs(selected: PhoneTab, onSelect: (PhoneTab) -> Unit, modifier: Modifier = Modifier) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     Row(modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         listOf(
             Triple(PhoneTab.Live, stringResource(R.string.nav_live_tv), Icons.Filled.Home),
@@ -268,7 +268,7 @@ fun TvTabs(selected: PhoneTab, onSelect: (PhoneTab) -> Unit, modifier: Modifier 
             Triple(PhoneTab.Settings, stringResource(R.string.nav_settings), Icons.Filled.Settings),
         ).filter { !LocalSimpleMode.current || it.first != PhoneTab.Guide }.forEach { (tab, label, icon) ->
             val sel = tab == selected
-            JtvClickable(
+            RcxClickable(
                 onClick = { if (!sel) onSelect(tab) },
                 // Underline drawn behind (a fillMaxWidth child would stretch the tab across the header).
                 modifier = Modifier.height(40.dp).then(
@@ -300,7 +300,7 @@ val TabletRailWidth = 80.dp
 /** Tablet: the same four tabs as the phone bottom bar, as an 80dp rail on the left. */
 @Composable
 fun TabletNavRail(selected: PhoneTab, onSelect: (PhoneTab) -> Unit, modifier: Modifier = Modifier) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     Row(modifier.fillMaxHeight()) {
         Column(
             Modifier.width(TabletRailWidth - 1.dp).fillMaxHeight().background(c.s1).padding(top = 8.dp),
@@ -323,8 +323,8 @@ private fun RailItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val c = Jtv.colors
-    JtvClickable(
+    val c = Rcx.colors
+    RcxClickable(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().height(64.dp),
         shape = RoundedCornerShape(0.dp),

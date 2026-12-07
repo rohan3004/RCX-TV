@@ -1,5 +1,6 @@
 package com.rcx.tv
 
+import com.rcx.tv.data.SetupMode
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -41,7 +42,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.compose.ui.platform.LocalContext
 import com.rcx.tv.data.SettingsManager
 import com.rcx.tv.theme.FormFactor
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.login.LoginScreen
 import com.rcx.tv.ui.main.MainScreen
 import com.rcx.tv.ui.main.MainViewModel
@@ -60,10 +61,10 @@ private const val SETUP_LOADING = "__loading__"
 @Composable
 private fun LoadingScreen() {
     androidx.compose.foundation.layout.Box(
-        modifier = Modifier.fillMaxSize().background(com.rcx.tv.theme.Jtv.colors.bg),
+        modifier = Modifier.fillMaxSize().background(com.rcx.tv.theme.Rcx.colors.bg),
         contentAlignment = Alignment.Center
     ) {
-        androidx.compose.material3.CircularProgressIndicator(color = com.rcx.tv.theme.Jtv.colors.acc)
+        androidx.compose.material3.CircularProgressIndicator(color = com.rcx.tv.theme.Rcx.colors.acc)
     }
 }
 
@@ -115,7 +116,7 @@ private fun TopLevel(
     onTab: (PhoneTab) -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
-    when (if (Jtv.isPhoneLandscape) FormFactor.Tablet else Jtv.form) {
+    when (if (Rcx.isPhoneLandscape) FormFactor.Tablet else Rcx.form) {
         FormFactor.Phone -> {
             val inset = LocalMiniBarInset.current
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -166,7 +167,7 @@ fun MainNavigation() {
 
     // Phone/tablet player session (null = no player). Held as a State and never read here, so opening,
     // minimising or expanding recomposes only the host (and TopLevel's inset), not the nav screens.
-    val isTv = Jtv.isTv
+    val isTv = Rcx.isTv
     val session = rememberSaveable(saver = PlayerSessionSaver) { mutableStateOf<PlayerSession?>(null) }
     val miniBarInset = remember {
         derivedStateOf { if (session.value?.mini == true) com.rcx.tv.ui.player.MiniBarHeight else 0.dp }
@@ -334,20 +335,20 @@ fun MainNavigation() {
         when (setupMode) {
             SETUP_LOADING -> LoadingScreen()
             null -> com.rcx.tv.ui.setup.SetupScreen(
-                onChoosePhone = { scope.launch { settingsManager.setSetupMode("phone") } },
-                onChooseServer = { scope.launch { settingsManager.setSetupMode("server") } },
-                onChooseJtv = { scope.launch { settingsManager.setSetupMode("jtv") } },
+                onChoosePhone = { scope.launch { settingsManager.setSetupMode(SetupMode.PHONE) } },
+                onChooseServer = { scope.launch { settingsManager.setSetupMode(SetupMode.SERVER) } },
+                onChooseCode = { scope.launch { settingsManager.setSetupMode(SetupMode.CODE) } },
                 onSkip = { scope.launch { settingsManager.setJioEnabled(false) } },
                 modifier = Modifier.safeDrawingPadding()
             )
             // NOTE: no safeDrawingPadding here — the setup screen paints its own full-bleed background
             // and top-anchors its content, so the page must NOT get the IME inset (that's what pushed
             // the whole screen up when the keyboard opened).
-            "server" -> com.rcx.tv.ui.setup.ServerSetupScreen(
+            SetupMode.SERVER -> com.rcx.tv.ui.setup.ServerSetupScreen(
                 onBack = { scope.launch { settingsManager.setSetupMode(null) } }
             )
-            "jtv" -> com.rcx.tv.ui.setup.ServerSetupScreen(
-                jtvMode = true,
+            SetupMode.CODE -> com.rcx.tv.ui.setup.ServerSetupScreen(
+                codeMode = true,
                 onBack = { scope.launch { settingsManager.setSetupMode(null) } }
             )
             else -> LoginScreen(
@@ -482,7 +483,7 @@ private fun BoxScope.PlayerHost(
 ) {
     val s = session.value ?: return
     val mini = s.mini
-    val phone = Jtv.isPhonePortrait
+    val phone = Rcx.isPhonePortrait
 
     // System bars: the player itself hides them, and only in true full screen (phone landscape, tablet
     // full screen). The portrait phone page and the tablet page keep them (see TvPlayerScreen).

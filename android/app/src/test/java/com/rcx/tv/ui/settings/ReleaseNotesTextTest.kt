@@ -8,7 +8,7 @@ class ReleaseNotesTextTest {
         val md = """
             <p align="center"><img src="x" /></p>
 
-            # JTV 2.0 beta 8
+            # RCX-TV 2.0 beta 8
 
             > ⚠️ **Pre-release.** blurb
 

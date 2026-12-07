@@ -13,7 +13,7 @@ import com.rcx.tv.R
 
 /** v2 "Everyday" colour tokens. Names match the approved mockups (docs/v2/visual-research/mockup-src). */
 @Immutable
-data class JtvColors(
+data class RcxColors(
     val isDark: Boolean,
     val bg: Color,
     val s1: Color,
@@ -30,7 +30,7 @@ data class JtvColors(
     val error: Color,
 )
 
-val JtvDark = JtvColors(
+val RcxDark = RcxColors(
     isDark = true,
     bg = Color(0xFF111113), s1 = Color(0xFF19191C), s2 = Color(0xFF222226), line = Color(0xFF2C2C31),
     tx = Color(0xFFECECEE), t2 = Color(0xFFA8A8B0), t3 = Color(0xFF8E8E97),
@@ -38,7 +38,7 @@ val JtvDark = JtvColors(
     acc = Color(0xFFF0A12E), accTx = Color(0xFF141414), plate = Color(0xFF202024), error = Color(0xFFF2726B),
 )
 
-val JtvLight = JtvColors(
+val RcxLight = RcxColors(
     isDark = false,
     bg = Color(0xFFF2F2F4), s1 = Color(0xFFFFFFFF), s2 = Color(0xFFE7E7EA), line = Color(0xFFDCDCE0),
     tx = Color(0xFF141416), t2 = Color(0xFF50505A), t3 = Color(0xFF686872),
@@ -57,7 +57,7 @@ val ACCENTS = listOf(
 )
 
 /** [base] with the chosen accent; text on the accent is dark or white, whichever reads better. */
-fun JtvColors.withAccent(key: String?): JtvColors {
+fun RcxColors.withAccent(key: String?): RcxColors {
     val a = ACCENTS.firstOrNull { it.first == key } ?: return this
     val acc = if (isDark) a.third.first else a.third.second
     val lum = 0.2126f * acc.red + 0.7152f * acc.green + 0.0722f * acc.blue
@@ -70,23 +70,23 @@ fun JtvColors.withAccent(key: String?): JtvColors {
  * scripts must share a file for Hindi to use Anek too; any other script falls back to the system font.
  * `wide` is the extended Latin cut for numbers.
  */
-object JtvFonts {
+object RcxFonts {
     val text = FontFamily(
-        Font(R.font.jtv_anek_regular, FontWeight.Normal),
-        Font(R.font.jtv_anek_semibold, FontWeight.SemiBold),
-        Font(R.font.jtv_anek_bold, FontWeight.Bold),
+        Font(R.font.rcx_text_regular, FontWeight.Normal),
+        Font(R.font.rcx_text_semibold, FontWeight.SemiBold),
+        Font(R.font.rcx_text_bold, FontWeight.Bold),
     )
-    val wide = FontFamily(Font(R.font.jtv_anek_wide_bold, FontWeight.Bold))
+    val wide = FontFamily(Font(R.font.rcx_text_wide_bold, FontWeight.Bold))
 }
 
 enum class FormFactor { Tv, Phone, Tablet }
 
-val LocalJtvColors = staticCompositionLocalOf { JtvDark }
+val LocalRcxColors = staticCompositionLocalOf { RcxDark }
 val LocalFormFactor = staticCompositionLocalOf { FormFactor.Tv }
 val LocalAccentKey = staticCompositionLocalOf<String?> { null }
 
-object Jtv {
-    val colors: JtvColors @Composable @ReadOnlyComposable get() = LocalJtvColors.current
+object Rcx {
+    val colors: RcxColors @Composable @ReadOnlyComposable get() = LocalRcxColors.current
     val form: FormFactor @Composable @ReadOnlyComposable get() = LocalFormFactor.current
     val isTv: Boolean @Composable @ReadOnlyComposable get() = LocalFormFactor.current == FormFactor.Tv
     /** Phone held sideways: uses the tablet-style rail/card layouts (the screen is short, not narrow). */
@@ -100,7 +100,7 @@ object Jtv {
 
 /** The player is always dark, whatever the app theme. */
 @Composable
-fun JtvDarkOnly(content: @Composable () -> Unit) {
+fun RcxDarkOnly(content: @Composable () -> Unit) {
     val accent = LocalAccentKey.current
-    CompositionLocalProvider(LocalJtvColors provides JtvDark.withAccent(accent), content = content)
+    CompositionLocalProvider(LocalRcxColors provides RcxDark.withAccent(accent), content = content)
 }

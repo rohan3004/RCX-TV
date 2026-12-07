@@ -37,9 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import com.rcx.tv.data.Channel
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.JText
-import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.RcxClickable
 import com.rcx.tv.ui.components.formatTime
 
 /** Everything the options panel and quick menu show. Built by the player from its playback state. */
@@ -149,11 +149,11 @@ internal fun OptionsPanel(
         if (channel != null) {
             JText(
                 shownNumber(channel).let { if (it > 0) "$it  ${channel.name}" else channel.name },
-                16.sp, color = Jtv.colors.t2, modifier = Modifier.padding(top = 2.dp),
+                16.sp, color = Rcx.colors.t2, modifier = Modifier.padding(top = 2.dp),
             )
         }
         if (page == OptionsPage.Voice) {
-            JText(stringResource(R.string.player_voice_boost_hint), 14.sp, color = Jtv.colors.t2, maxLines = 2,
+            JText(stringResource(R.string.player_voice_boost_hint), 14.sp, color = Rcx.colors.t2, maxLines = 2,
                 modifier = Modifier.padding(top = 6.dp))
         }
         Spacer(Modifier.height(16.dp))
@@ -237,8 +237,8 @@ internal fun OptionsPanel(
 
 @Composable
 private fun OptionRow(label: String, value: String, h: Dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val c = Jtv.colors
-    JtvClickable(onClick = onClick, modifier = modifier.fillMaxWidth().height(h)) { focused ->
+    val c = Rcx.colors
+    RcxClickable(onClick = onClick, modifier = modifier.fillMaxWidth().height(h)) { focused ->
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
             JText(label, 18.sp, color = if (focused) c.invTx else c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             if (value.isNotEmpty()) JText(value, 16.sp, color = if (focused) c.invTx else c.t2)
@@ -249,7 +249,7 @@ private fun OptionRow(label: String, value: String, h: Dp, modifier: Modifier = 
 /** A fact, not a choice (one language only): never focusable, so the D-pad skips it. */
 @Composable
 private fun InfoRow(label: String, value: String, h: Dp) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     Row(Modifier.fillMaxWidth().height(h).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         JText(label, 18.sp, color = c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         JText(value, 16.sp, color = c.t2)
@@ -258,8 +258,8 @@ private fun InfoRow(label: String, value: String, h: Dp) {
 
 @Composable
 private fun ChoiceRow(label: String, selected: Boolean, h: Dp, modifier: Modifier, onClick: () -> Unit) {
-    val c = Jtv.colors
-    JtvClickable(onClick = onClick, modifier = modifier.fillMaxWidth().height(h)) { focused ->
+    val c = Rcx.colors
+    RcxClickable(onClick = onClick, modifier = modifier.fillMaxWidth().height(h)) { focused ->
         val fg = if (focused) c.invTx else c.tx
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
             JText(label, 18.sp, color = fg, weight = if (selected) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
@@ -283,7 +283,7 @@ internal fun QuickMenu(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val rowH = if (touch) 56.dp else 48.dp
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) {

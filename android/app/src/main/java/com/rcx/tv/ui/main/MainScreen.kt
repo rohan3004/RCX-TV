@@ -75,11 +75,11 @@ import com.rcx.tv.data.EpgProgram
 import com.rcx.tv.data.FavoriteOrder
 import com.rcx.tv.data.SettingsManager
 import com.rcx.tv.theme.FormFactor
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.ChannelPlate
-import com.rcx.tv.ui.components.JtvButton
-import com.rcx.tv.ui.components.JtvClock
-import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.RcxButton
+import com.rcx.tv.ui.components.RcxClock
+import com.rcx.tv.ui.components.RcxProgress
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.LocalNow
 import com.rcx.tv.ui.components.NumberBlock
@@ -112,7 +112,7 @@ fun MainScreen(
     modifier: Modifier = Modifier,
     viewModel: MainViewModel = viewModel(),
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val context = LocalContext.current
     val settingsManager = remember { SettingsManager(context) }
 
@@ -308,7 +308,7 @@ fun MainScreen(
     }
     var initialFocusDone by remember { mutableStateOf(false) }
     // Touch devices get no initial focus highlight (a focus ring there reads as "selected").
-    val requestInitialFocus = Jtv.isTv
+    val requestInitialFocus = Rcx.isTv
     LaunchedEffect(focusTargetId, gridPref, gridCols) {
         if (!requestInitialFocus || initialFocusDone || focusTargetId == null || movingId != null || gridPref == null) return@LaunchedEffect
         if (grid && gridCols == 0) return@LaunchedEffect // wait for the grid's first measure
@@ -415,23 +415,23 @@ fun MainScreen(
                 Spacer(Modifier.height(20.dp))
                 // TV: no channel to focus, so the remote starts here.
                 val addFocus = remember { FocusRequester() }
-                val tvHere = Jtv.isTv
+                val tvHere = Rcx.isTv
                 LaunchedEffect(Unit) { if (tvHere) runCatching { addFocus.requestFocus() } }
-                JtvButton(stringResource(R.string.playlist_add), onClick = { addSource = 1 }, modifier = Modifier.focusRequester(addFocus), primary = true)
+                RcxButton(stringResource(R.string.playlist_add), onClick = { addSource = 1 }, modifier = Modifier.focusRequester(addFocus), primary = true)
                 Spacer(Modifier.height(10.dp))
-                JtvButton(stringResource(R.string.playlist_web), onClick = { addSource = 2 })
+                RcxButton(stringResource(R.string.playlist_web), onClick = { addSource = 2 })
                 Spacer(Modifier.height(10.dp))
-                JtvButton(stringResource(R.string.home_turn_on_jiotv), onClick = { scope.launch { settingsManager.setSetupMode(null); settingsManager.setJioEnabled(true) } })
+                RcxButton(stringResource(R.string.home_turn_on_jiotv), onClick = { scope.launch { settingsManager.setSetupMode(null); settingsManager.setJioEnabled(true) } })
             }
             isLoading && shown.isEmpty() -> CenterMessage { CircularProgressIndicator(color = c.acc) ; Spacer(Modifier.height(14.dp)); Text(stringResource(R.string.home_loading_channels), style = textStyle(16.sp), color = c.t2) }
             error != null && shown.isEmpty() -> CenterMessage {
                 Text(error ?: "", style = textStyle(17.sp), color = c.tx, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(16.dp))
-                JtvButton(stringResource(R.string.common_try_again), onClick = { viewModel.retry() }, primary = true)
+                RcxButton(stringResource(R.string.common_try_again), onClick = { viewModel.retry() }, primary = true)
             }
             shown.isEmpty() -> CenterMessage { Text(stringResource(R.string.home_no_channels_in_category), style = textStyle(16.sp), color = c.t2) }
             grid -> BoxWithConstraints(Modifier.fillMaxSize()) {
-                val cm = when (Jtv.form) { FormFactor.Tv -> TvCard; FormFactor.Tablet -> TabletCard; FormFactor.Phone -> PhoneCard }
+                val cm = when (Rcx.form) { FormFactor.Tv -> TvCard; FormFactor.Tablet -> TabletCard; FormFactor.Phone -> PhoneCard }
                 val cols = gridColumns(maxWidth.value - 8f, cm.minCardDp, cm.gap.value, cm.minCols, cm.maxCols)
                 LaunchedEffect(cols) { gridCols = cols }
                 LazyVerticalGrid(
@@ -496,17 +496,17 @@ fun MainScreen(
 
     CompositionLocalProvider(LocalNow provides now) {
         BoxWithConstraints(modifier.fillMaxSize().background(c.bg).then(keys)) {
-            val wide = Jtv.isTv || maxWidth >= 840.dp
+            val wide = Rcx.isTv || maxWidth >= 840.dp
             if (wide) {
                 WideHome(
                     categories = categories, selected = group, count = displayChannels.size, simple = simple,
                     sources = sources, source = source, sourceCounts = sourceCounts, onSource = ::selectSource,
-                    onSelect = { viewModel.setSelectedGroup(it) }, selectOnFocus = Jtv.isTv && movingId == null,
+                    onSelect = { viewModel.setSelectedGroup(it) }, selectOnFocus = Rcx.isTv && movingId == null,
                     onSearch = onSearchClick, onGuide = onGuideClick, onSettings = onSettingsClick,
                     movingName = movingId?.let { id -> shown.firstOrNull { it.id == id }?.name },
                     movingPos = movingId?.let { id -> shown.indexOfFirst { it.id == id } + 1 } ?: 0, total = shown.size,
                     grid = grid, onViewSelect = onViewSelect,
-                    list = { listContent(if (Jtv.isTv) TvRow else TouchRow.copy(height = 64.dp), false) },
+                    list = { listContent(if (Rcx.isTv) TvRow else TouchRow.copy(height = 64.dp), false) },
                     info = {
                         focusedChannel?.let { ch ->
                             LaunchedEffect(ch.id) { delay(250); viewModel.fetchNativeEpgIfMissing(ch.id) }
@@ -602,8 +602,8 @@ private fun WideHome(
     info: @Composable () -> Unit,
     preview: @Composable () -> Unit,
 ) {
-    val c = Jtv.colors
-    val tv = Jtv.isTv
+    val c = Rcx.colors
+    val tv = Rcx.isTv
     val now = LocalNow.current
     Column(Modifier.fillMaxSize().padding(horizontal = if (tv) 48.dp else 32.dp, vertical = if (tv) 27.dp else 24.dp)) {
         Row(verticalAlignment = Alignment.Top) {
@@ -628,7 +628,7 @@ private fun WideHome(
             if (tv) TvTabs(PhoneTab.Live, { t ->
                 when (t) { PhoneTab.Guide -> onGuide(); PhoneTab.Search -> onSearch(); PhoneTab.Settings -> onSettings(); else -> {} }
             }, Modifier.padding(end = 20.dp, top = 2.dp))
-            JtvClock(now)
+            RcxClock(now)
         }
         Spacer(Modifier.height(14.dp))
         // Favourites arrive after the channel list; without this the column keeps "All" pinned at the
@@ -724,7 +724,7 @@ private fun PhoneHome(
     onViewSelect: (Boolean) -> Unit,
     list: @Composable () -> Unit,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val now = LocalNow.current
     val chipState = rememberLazyListState()
     // Chips that appear later (Favourites, Recent) must not leave the row scrolled mid-chip.
@@ -798,8 +798,8 @@ private fun PreviewPane(
     onFavorite: () -> Unit,
     onOptions: () -> Unit,
 ) {
-    val c = Jtv.colors
-    val tv = Jtv.isTv
+    val c = Rcx.colors
+    val tv = Rcx.isTv
     val nn = programs?.let { nowNext(it, now) }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(c.plate)) {
@@ -835,7 +835,7 @@ private fun PreviewPane(
                 Text(p.description, style = textStyle(14.sp), color = c.t2, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(10.dp))
-            JtvProgress(p.progress(now))
+            RcxProgress(p.progress(now))
             Spacer(Modifier.height(8.dp))
             nn.later.take(if (tv) 4 else 3).forEach { n ->
                 Row(Modifier.padding(vertical = 4.dp)) {
@@ -855,8 +855,8 @@ private fun PreviewPane(
             val miniShowing = com.rcx.tv.LocalMiniBarInset.current.value > 0.dp
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                JtvButton(stringResource(R.string.home_watch), onWatch, Modifier.weight(1f), icon = Icons.Filled.PlayArrow, primary = true, fontSize = 15.sp, minHeight = 44.dp)
-                JtvButton(
+                RcxButton(stringResource(R.string.home_watch), onWatch, Modifier.weight(1f), icon = Icons.Filled.PlayArrow, primary = true, fontSize = 15.sp, minHeight = 44.dp)
+                RcxButton(
                     if (isFavorite) stringResource(R.string.home_saved) else stringResource(R.string.home_favourite), onFavorite, Modifier.weight(1f),
                     icon = if (isFavorite) Icons.Filled.Star else Icons.Outlined.Star, fontSize = 15.sp, minHeight = 44.dp,
                 )

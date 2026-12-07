@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.map
 // A corrupt settings file (power cut mid-write on a TV box) resets to defaults instead of crashing every launch.
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
+    produceMigrations = { listOf(SetupMode.Migration) },
     corruptionHandler = androidx.datastore.core.handlers.ReplaceFileCorruptionHandler { androidx.datastore.preferences.core.emptyPreferences() }
 )
 
@@ -77,14 +78,14 @@ class SettingsManager(private val context: Context) {
         private val LAST_CHANNEL_GROUP = stringPreferencesKey("last_channel_group")
 
         // Onboarding / account source. setupMode: null = not chosen yet, "phone" = OTP login,
-        // "server" = pull credentials from a JTV proxy server.
+        // "server" = pull credentials from a self-hosted server, "code" = access code (see SetupMode).
         private val SETUP_MODE = stringPreferencesKey("setup_mode")
         private val SERVER_URL = stringPreferencesKey("server_url")
         private val SERVER_TOKEN = stringPreferencesKey("server_token")
 
         // v2 appearance: "system" | "dark" | "light". Absent = system on phone/tablet, dark on TV.
         private val THEME_MODE = stringPreferencesKey("theme_mode")
-        // v2 accent colour key (see theme/Jtv.kt ACCENTS); absent = amber.
+        // v2 accent colour key (see theme/Rcx.kt ACCENTS); absent = amber.
         private val ACCENT = stringPreferencesKey("accent")
         // Recently watched channel ids, newest first (comma-joined, capped).
         private val RECENT_CHANNELS = stringPreferencesKey("recent_channels")
@@ -125,13 +126,13 @@ class SettingsManager(private val context: Context) {
         context.dataStore.edit { it[THEME_MODE] = mode }
     }
 
-    val setupModeFlow: Flow<String?> = context.dataStore.data.map { it[SETUP_MODE] }.distinctUntilChanged()
+    val setupModeFlow: Flow<String?> = context.dataStore.data.map { SetupMode.normalize(it[SETUP_MODE]) }.distinctUntilChanged()
     val serverUrlFlow: Flow<String> = context.dataStore.data.map { it[SERVER_URL] ?: "" }.distinctUntilChanged()
     val serverTokenFlow: Flow<String> = context.dataStore.data.map { it[SERVER_TOKEN] ?: "" }.distinctUntilChanged()
 
     suspend fun setSetupMode(mode: String?) {
         context.dataStore.edit { prefs ->
-            if (mode == null) prefs.remove(SETUP_MODE) else prefs[SETUP_MODE] = mode
+            if (mode == null) prefs.remove(SETUP_MODE) else prefs[SETUP_MODE] = SetupMode.normalize(mode)!!
         }
     }
 
@@ -285,7 +286,7 @@ class SettingsManager(private val context: Context) {
         context.dataStore.edit { it[IGNORED_UPDATE] = version }
     }
 
-    /** Open JTV when the TV turns on: AutoStart.OFF / BOOT / WAKE. */
+    /** Open RCX-TV when the TV turns on: AutoStart.OFF / BOOT / WAKE. */
     val openOnStartFlow: Flow<String> = context.dataStore.data.map { it[OPEN_ON_START] ?: com.rcx.tv.AutoStart.OFF }
 
     suspend fun setOpenOnStart(mode: String) {

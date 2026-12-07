@@ -23,9 +23,9 @@ import androidx.tv.material3.Text
 import com.rcx.tv.data.JioApiClient
 import com.rcx.tv.data.SettingsManager
 import com.rcx.tv.theme.FormFactor
-import com.rcx.tv.theme.Jtv
-import com.rcx.tv.ui.components.JtvButton
-import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.theme.Rcx
+import com.rcx.tv.ui.components.RcxButton
+import com.rcx.tv.ui.components.RcxClickable
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.numberStyle
 import com.rcx.tv.ui.components.textStyle
@@ -45,8 +45,8 @@ fun TvNumpad(
     // Applied to the "1" key so the caller can land initial remote focus on the numpad.
     firstKeyModifier: Modifier = Modifier
 ) {
-    val c = Jtv.colors
-    val keySize = if (Jtv.form == FormFactor.Phone) 76.dp else 72.dp
+    val c = Rcx.colors
+    val keySize = if (Rcx.form == FormFactor.Phone) 76.dp else 72.dp
     val keys = listOf(
         listOf("1", "2", "3"),
         listOf("4", "5", "6"),
@@ -65,7 +65,7 @@ fun TvNumpad(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { key ->
                     val isWord = key == KEY_DELETE || key == KEY_OK
-                    JtvClickable(
+                    RcxClickable(
                         onClick = {
                             when (key) {
                                 KEY_DELETE -> onBackspace()
@@ -114,9 +114,9 @@ fun LoginScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settingsManager = remember { SettingsManager(context) }
-    val c = Jtv.colors
-    val isTv = Jtv.isTv
-    val isPhone = Jtv.form == FormFactor.Phone
+    val c = Rcx.colors
+    val isTv = Rcx.isTv
+    val isPhone = Rcx.form == FormFactor.Phone
 
     var mobileNumber by remember { mutableStateOf("") }
     var otp by remember { mutableStateOf("") }
@@ -221,7 +221,7 @@ fun LoginScreen(
             Spacer(Modifier.height(20.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                JtvButton(
+                RcxButton(
                     when {
                         step == 1 && isLoading -> stringResource(R.string.login_sending)
                         step == 1 -> stringResource(R.string.login_send_code)
@@ -234,7 +234,7 @@ fun LoginScreen(
                     minHeight = if (isTv) 48.dp else 56.dp
                 )
                 if (step == 2) {
-                    JtvButton(
+                    RcxButton(
                         stringResource(R.string.login_change_number),
                         { step = 1; otp = ""; errorMessage = null },
                         fontSize = 18.sp,
@@ -244,7 +244,7 @@ fun LoginScreen(
             }
             if (onChangeMethod != null) {
                 Spacer(Modifier.height(12.dp))
-                JtvButton(stringResource(R.string.login_other_method), onChangeMethod, fontSize = 16.sp, minHeight = if (isTv) 44.dp else 56.dp)
+                RcxButton(stringResource(R.string.login_other_method), onChangeMethod, fontSize = 16.sp, minHeight = if (isTv) 44.dp else 56.dp)
             }
         }
     }
@@ -316,7 +316,7 @@ fun LoginScreen(
 /** A read-only input display (the actual entry happens via the on-screen numpad or number keys). */
 @Composable
 private fun InputDisplay(value: String, label: String, placeholder: String) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     Column(horizontalAlignment = Alignment.Start) {
         Text(label, style = textStyle(16.sp, FontWeight.SemiBold), color = c.t2)
         Spacer(modifier = Modifier.height(6.dp))

@@ -19,8 +19,8 @@ import kotlinx.coroutines.launch
 class FavoritesBackupActions(val save: () -> Unit, val restore: () -> Unit)
 
 /**
- * Save → Downloads/JTV-backup.json. Restore → read it back directly when Android allows,
- * else the system file picker; with no picker (many TV boxes), explain how to open the file with JTV
+ * Save → Downloads/RCX-TV-backup.json. Restore → read it back directly when Android allows,
+ * else the system file picker; with no picker (many TV boxes), explain how to open the file with RCX-TV
  * from a file manager (the app accepts it via an "open with" intent).
  */
 @Composable
@@ -74,7 +74,7 @@ fun rememberFavoritesBackup(nameOf: (String) -> String?): FavoritesBackupActions
     }
 }
 
-/** "Restored 12 settings and 3 favourites", or that nothing changed. Shared with "open with JTV". */
+/** "Restored 12 settings and 3 favourites", or that nothing changed. Shared with "open with RCX-TV". */
 internal fun restoredMessage(context: android.content.Context, r: FavoritesBackup.Restored): String = when {
     r.settings > 0 -> context.getString(R.string.backup_restored_all, r.settings, r.favouritesAdded)
     r.favouritesAdded > 0 -> context.resources.getQuantityString(R.plurals.backup_restored, r.favouritesAdded, r.favouritesAdded)

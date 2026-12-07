@@ -45,9 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.rcx.tv.sync.LanSync
-import com.rcx.tv.theme.Jtv
-import com.rcx.tv.ui.components.JtvButton
-import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.theme.Rcx
+import com.rcx.tv.ui.components.RcxButton
+import com.rcx.tv.ui.components.RcxClickable
 import com.rcx.tv.ui.components.formatTime
 import com.rcx.tv.ui.components.numberStyle
 import com.rcx.tv.ui.components.textStyle
@@ -83,7 +83,7 @@ private fun FocusOnShow(r: FocusRequester, key: Any? = Unit) {
 fun PairRequestHost() {
     val prompt by LanSync.pairPrompt.collectAsState()
     val p = prompt ?: return
-    val c = Jtv.colors
+    val c = Rcx.colors
     val first = remember { FocusRequester() }
     FocusOnShow(first, p.paired)
     DialogPanel(onDismiss = { LanSync.dismissPairPrompt() }) {
@@ -94,13 +94,13 @@ fun PairRequestHost() {
             Spacer(Modifier.height(8.dp))
             Text(p.code.toCharArray().joinToString(" "), style = numberStyle(48.sp), color = c.acc)
             Spacer(Modifier.height(20.dp))
-            JtvButton(stringResource(R.string.common_cancel), { LanSync.dismissPairPrompt() }, Modifier.focusRequester(first), fontSize = 18.sp)
+            RcxButton(stringResource(R.string.common_cancel), { LanSync.dismissPairPrompt() }, Modifier.focusRequester(first), fontSize = 18.sp)
         } else {
             Text(stringResource(R.string.devices_paired_with, p.fromName), style = textStyle(24.sp, FontWeight.Bold), color = c.tx, maxLines = 2)
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.devices_paired_message), style = textStyle(18.sp), color = c.t2, maxLines = 2)
             Spacer(Modifier.height(20.dp))
-            JtvButton(stringResource(R.string.common_ok), { LanSync.dismissPairPrompt() }, Modifier.focusRequester(first), primary = true, fontSize = 18.sp)
+            RcxButton(stringResource(R.string.common_ok), { LanSync.dismissPairPrompt() }, Modifier.focusRequester(first), primary = true, fontSize = 18.sp)
         }
     }
 }
@@ -116,7 +116,7 @@ private sealed interface PairStep {
 /** Settings → Devices → "Sync with another device": pick a device, type its code, combine favourites. */
 @Composable
 internal fun SyncWithDeviceDialog(onDismiss: () -> Unit) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val scope = rememberCoroutineScope()
     val devices by LanSync.devices.collectAsState()
     var step by remember { mutableStateOf<PairStep>(PairStep.Pick) }
@@ -142,7 +142,7 @@ internal fun SyncWithDeviceDialog(onDismiss: () -> Unit) {
                         Text(stringResource(R.string.devices_looking), style = textStyle(18.sp), color = c.tx, modifier = Modifier.padding(vertical = 12.dp))
                     }
                     candidates.forEachIndexed { i, d ->
-                        JtvClickable(
+                        RcxClickable(
                             onClick = {
                                 step = PairStep.Asking(d)
                                 scope.launch {
@@ -151,7 +151,7 @@ internal fun SyncWithDeviceDialog(onDismiss: () -> Unit) {
                                     else PairStep.Done(UiText.of(R.string.devices_cannot_reach, d.name), UiText.of(R.string.devices_cannot_reach_message))
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = if (Jtv.isTv) 52.dp else 60.dp)
+                            modifier = Modifier.fillMaxWidth().heightIn(min = if (Rcx.isTv) 52.dp else 60.dp)
                                 .then(if (i == 0) Modifier.focusRequester(first) else Modifier),
                         ) { focused ->
                             Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 14.dp, vertical = 6.dp)) {
@@ -163,14 +163,14 @@ internal fun SyncWithDeviceDialog(onDismiss: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                JtvButton(stringResource(R.string.common_cancel), ::close, if (candidates.isEmpty()) Modifier.focusRequester(first) else Modifier)
+                RcxButton(stringResource(R.string.common_cancel), ::close, if (candidates.isEmpty()) Modifier.focusRequester(first) else Modifier)
             }
             is PairStep.Asking -> {
                 Text(stringResource(R.string.devices_asking, s.d.name), style = textStyle(24.sp, FontWeight.Bold), color = c.tx, maxLines = 2)
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(R.string.devices_code_appears), style = textStyle(18.sp), color = c.t2)
                 Spacer(Modifier.height(20.dp))
-                JtvButton(stringResource(R.string.common_cancel), ::close, Modifier.focusRequester(first), fontSize = 18.sp)
+                RcxButton(stringResource(R.string.common_cancel), ::close, Modifier.focusRequester(first), fontSize = 18.sp)
             }
             is PairStep.Code -> {
                 var code by remember(s.requestId) { mutableStateOf("") }
@@ -201,8 +201,8 @@ internal fun SyncWithDeviceDialog(onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    JtvButton(stringResource(if (busy) R.string.devices_checking else R.string.devices_pair), ::submit, primary = true, fontSize = 18.sp)
-                    JtvButton(stringResource(R.string.common_cancel), ::close, fontSize = 18.sp)
+                    RcxButton(stringResource(if (busy) R.string.devices_checking else R.string.devices_pair), ::submit, primary = true, fontSize = 18.sp)
+                    RcxButton(stringResource(R.string.common_cancel), ::close, fontSize = 18.sp)
                 }
             }
             is PairStep.Combine -> {
@@ -212,7 +212,7 @@ internal fun SyncWithDeviceDialog(onDismiss: () -> Unit) {
                     style = textStyle(18.sp), color = c.t2, maxLines = 4)
                 Spacer(Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    JtvButton(stringResource(if (busy) R.string.devices_combining else R.string.devices_combine), {
+                    RcxButton(stringResource(if (busy) R.string.devices_combining else R.string.devices_combine), {
                         if (!busy) {
                             busy = true
                             scope.launch {
@@ -223,7 +223,7 @@ internal fun SyncWithDeviceDialog(onDismiss: () -> Unit) {
                             }
                         }
                     }, Modifier.focusRequester(first), primary = true, fontSize = 18.sp)
-                    JtvButton(stringResource(R.string.devices_not_now), onDismiss, fontSize = 18.sp)
+                    RcxButton(stringResource(R.string.devices_not_now), onDismiss, fontSize = 18.sp)
                 }
             }
             is PairStep.Done -> {
@@ -231,7 +231,7 @@ internal fun SyncWithDeviceDialog(onDismiss: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(s.message.text(), style = textStyle(18.sp), color = c.t2, maxLines = 3)
                 Spacer(Modifier.height(20.dp))
-                JtvButton(stringResource(R.string.common_ok), onDismiss, Modifier.focusRequester(first), primary = true, fontSize = 18.sp)
+                RcxButton(stringResource(R.string.common_ok), onDismiss, Modifier.focusRequester(first), primary = true, fontSize = 18.sp)
             }
         }
     }
@@ -239,7 +239,7 @@ internal fun SyncWithDeviceDialog(onDismiss: () -> Unit) {
 
 @Composable
 private fun CodeField(value: String, onChange: (String) -> Unit, onDone: () -> Unit, modifier: Modifier) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     var focused by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(focused) { if (focused) keyboard?.show() }
@@ -266,7 +266,7 @@ private fun CodeField(value: String, onChange: (String) -> Unit, onDone: () -> U
 /** "This device's name": what other devices see in their lists. */
 @Composable
 internal fun DeviceNameDialog(initial: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     var name by remember { mutableStateOf(initial) }
     var focused by remember { mutableStateOf(false) }
     val field = remember { FocusRequester() }
@@ -301,8 +301,8 @@ internal fun DeviceNameDialog(initial: String, onSave: (String) -> Unit, onDismi
         }
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            JtvButton(stringResource(R.string.common_save), { onSave(name) }, primary = true, fontSize = 18.sp)
-            JtvButton(stringResource(R.string.common_cancel), onDismiss, fontSize = 18.sp)
+            RcxButton(stringResource(R.string.common_save), { onSave(name) }, primary = true, fontSize = 18.sp)
+            RcxButton(stringResource(R.string.common_cancel), onDismiss, fontSize = 18.sp)
         }
     }
 }

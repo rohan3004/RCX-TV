@@ -27,14 +27,14 @@ import java.util.concurrent.TimeUnit
  *    from `ActivityManager.getHistoricalProcessExitReasons` (ANR traces truncated to ~64 KB).
  *  - Reports live in `filesDir/crash/` as `<epochMs>-<kind>.txt` (newest [MAX_REPORTS] kept). A report
  *    already uploaded gets an empty `<name>.sent` marker next to it.
- *  - [uploadPending] POSTs new reports to a JTV server (`POST /api/reports`, access code as bearer);
+ *  - [uploadPending] POSTs new reports to an RCX-TV server (`POST /api/reports`, access code as bearer);
  *    [latestReport] feeds Settings → About → "Send problem report" (Android share sheet).
  *
  * Every report is passed through [Redact.secrets] when written and again before it leaves the device.
  */
 object CrashReports {
 
-    private const val TAG = "JtvCrash"
+    private const val TAG = "RcxCrash"
     const val MAX_REPORTS = 5
     private const val MAX_TRACE_BYTES = 64 * 1024
     private const val LOG_LINES = 50
@@ -81,7 +81,7 @@ object CrashReports {
     fun header(context: Context, kind: String, at: Long): String {
         val (name, code) = appVersion(context)
         return buildString {
-            append("JTV problem report\n")
+            append("RCX-TV problem report\n")
             append("kind: ").append(kind).append('\n')
             append("time: ").append(iso(at)).append('\n')
             append("app: ").append(name).append(" (").append(code).append(")\n")

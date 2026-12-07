@@ -1,5 +1,6 @@
 package com.rcx.tv.ui.main
 
+import com.rcx.tv.data.SetupMode
 import com.rcx.tv.R
 import com.rcx.tv.data.userText
 import com.rcx.tv.i18n.UiText
@@ -220,7 +221,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // cached credentials keep working until the next attempt, and a stream 401 also self-heals.
         viewModelScope.launch {
             val mode = settingsManager.setupModeFlow.first()
-            if (mode == "server" || mode == "jtv") {
+            if (SetupMode.isServerBacked(mode)) {
                 while (true) {
                     // Signed out since the last pass: don't pull credentials back in.
                     if (settingsManager.authDataFlow.first() != null) syncServerCredentialsQuietly()

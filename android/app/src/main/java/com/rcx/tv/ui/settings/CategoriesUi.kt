@@ -31,7 +31,7 @@ import androidx.tv.material3.Text
 import com.rcx.tv.R
 import com.rcx.tv.data.SettingsManager
 import com.rcx.tv.theme.FormFactor
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.JText
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.textStyle
@@ -48,8 +48,8 @@ internal fun CategoriesScreen(modifier: Modifier, groups: List<String>, onClose:
     val ctx = LocalContext.current
     val settings = remember { SettingsManager(ctx) }
     val scope = rememberCoroutineScope()
-    val c = Jtv.colors
-    val isTv = Jtv.isTv
+    val c = Rcx.colors
+    val isTv = Rcx.isTv
     val prefs by settings.categoryPrefsFlow.collectAsState(initial = com.rcx.tv.data.CategoryPrefs())
     val all = remember(groups) { listOf(MainViewModel.GROUP_FAVORITES, MainViewModel.GROUP_RECENT, MainViewModel.GROUP_ALL) + groups }
     val rows = prefs.reorderAll(all)
@@ -74,7 +74,7 @@ internal fun CategoriesScreen(modifier: Modifier, groups: List<String>, onClose:
     }
     fun save(p: com.rcx.tv.data.CategoryPrefs) = scope.launch { settings.setCategoryPrefs(p) }
 
-    val gutter = when (Jtv.form) { FormFactor.Tv -> 48.dp; FormFactor.Tablet -> 32.dp; else -> 16.dp }
+    val gutter = when (Rcx.form) { FormFactor.Tv -> 48.dp; FormFactor.Tablet -> 32.dp; else -> 16.dp }
     Column(modifier.fillMaxSize().background(c.bg).padding(horizontal = gutter, vertical = if (isTv) 27.dp else 8.dp)) {
         JText(stringResource(R.string.settings_categories), if (isTv) 28.sp else 24.sp, weight = FontWeight.Bold)
         Text(stringResource(R.string.categories_intro), style = textStyle(if (isTv) 16.sp else 15.sp), color = c.t2)

@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Settings → "Open when the TV turns on" (issue #8), so JTV works like a TV for anyone.
+ * Settings → "Open when the TV turns on" (issue #8), so RCX-TV works like a TV for anyone.
  *
  * - [BOOT]: after the TV or box starts up (BOOT_COMPLETED, or QUICKBOOT_POWERON on some boxes).
  * - [WAKE]: also when it wakes from standby. Many TVs never restart when switched off with the
@@ -82,7 +82,7 @@ class BootReceiver : BroadcastReceiver() {
                 val mode = SettingsManager(app).openOnStartFlow.first()
                 if (mode == AutoStart.OFF) return@launch
                 AutoStart.sync(app, mode)
-                // Some launchers come up a moment after boot and would cover JTV.
+                // Some launchers come up a moment after boot and would cover RCX-TV.
                 delay(3_000)
                 AutoStart.open(app)
             } finally {
@@ -92,7 +92,7 @@ class BootReceiver : BroadcastReceiver() {
     }
 }
 
-/** Listens for the screen coming back on (standby → on, including HDMI-CEC power-on) and opens JTV. */
+/** Listens for the screen coming back on (standby → on, including HDMI-CEC power-on) and opens RCX-TV. */
 class WakeWatchService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val screenOn = object : BroadcastReceiver() {

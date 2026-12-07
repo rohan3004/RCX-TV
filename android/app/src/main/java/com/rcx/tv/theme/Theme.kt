@@ -8,7 +8,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
 import androidx.tv.material3.lightColorScheme
 
-private fun tvScheme(c: JtvColors) = if (c.isDark) darkColorScheme(
+private fun tvScheme(c: RcxColors) = if (c.isDark) darkColorScheme(
     primary = c.acc, onPrimary = c.accTx, primaryContainer = TvPrimaryContainer, onPrimaryContainer = TvOnPrimaryContainer,
     secondary = c.t2, onSecondary = c.bg, background = c.bg, onBackground = c.tx,
     surface = c.s1, onSurface = c.tx, surfaceVariant = c.s2, onSurfaceVariant = c.t2,
@@ -25,7 +25,7 @@ private fun tvScheme(c: JtvColors) = if (c.isDark) darkColorScheme(
  * (living rooms, OLED/LCD bloom); phone and tablet follow the system unless the user picks one.
  */
 @Composable
-fun JioTVGoTVTheme(
+fun RcxTheme(
     form: FormFactor = FormFactor.Tv,
     themeMode: String? = null,
     accent: String? = null,
@@ -38,7 +38,7 @@ fun JioTVGoTVTheme(
         "system" -> systemDark
         else -> form == FormFactor.Tv || systemDark
     }
-    val colors = remember(dark, accent) { (if (dark) JtvDark else JtvLight).withAccent(accent) }
+    val colors = remember(dark, accent) { (if (dark) RcxDark else RcxLight).withAccent(accent) }
     val scheme = remember(colors) { tvScheme(colors) }
     // Status/navigation bar icons follow the theme (dark icons on the light background).
     val view = androidx.compose.ui.platform.LocalView.current
@@ -51,7 +51,7 @@ fun JioTVGoTVTheme(
             }
         }
     }
-    CompositionLocalProvider(LocalJtvColors provides colors, LocalFormFactor provides form, LocalAccentKey provides accent) {
+    CompositionLocalProvider(LocalRcxColors provides colors, LocalFormFactor provides form, LocalAccentKey provides accent) {
         MaterialTheme(colorScheme = scheme, typography = Typography, content = content)
     }
 }

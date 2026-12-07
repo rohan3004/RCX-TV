@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
-import com.rcx.tv.theme.JioTVGoTVTheme
+import com.rcx.tv.theme.RcxTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         com.rcx.tv.i18n.AppLocale.overrideConfiguration(newBase)?.let { applyOverrideConfiguration(it) }
     }
 
-    /** "Open with JTV" on a backup file: restore it (merged into the current favourites). */
+    /** "Open with RCX-TV" on a backup file: restore it (merged into the current favourites). */
     private fun handleBackupIntent(intent: android.content.Intent?) {
         val uri = intent?.takeIf { it.action == android.content.Intent.ACTION_VIEW }?.data ?: return
         intent.data = null
@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
             val form = com.rcx.tv.theme.DeviceKind.form(this, sw)
             val themeMode by settings.themeModeFlow.collectAsState(initial = null)
             val accent by settings.accentFlow.collectAsState(initial = null)
-            JioTVGoTVTheme(form = form, themeMode = themeMode, accent = accent) {
+            RcxTheme(form = form, themeMode = themeMode, accent = accent) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.background)

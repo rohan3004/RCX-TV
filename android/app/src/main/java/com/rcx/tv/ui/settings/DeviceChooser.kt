@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.rcx.tv.R
 import com.rcx.tv.theme.DeviceKind
-import com.rcx.tv.theme.Jtv
-import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.theme.Rcx
+import com.rcx.tv.ui.components.RcxButton
 import com.rcx.tv.ui.components.textStyle
 
 /**
@@ -36,7 +36,7 @@ import com.rcx.tv.ui.components.textStyle
  */
 @Composable
 fun DeviceChooser(onPick: (String) -> Unit) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val ctx = LocalContext.current
     val guess = remember { if (DeviceKind.guessTv(ctx)) DeviceKind.TV else if (ctx.resources.configuration.smallestScreenWidthDp < 600) DeviceKind.PHONE else DeviceKind.TABLET }
     val focus = remember { FocusRequester() }
@@ -50,7 +50,7 @@ fun DeviceChooser(onPick: (String) -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 listOf(DeviceKind.TV to R.string.device_tv, DeviceKind.PHONE to R.string.device_phone, DeviceKind.TABLET to R.string.device_tablet)
                     .forEach { (type, label) ->
-                        JtvButton(
+                        RcxButton(
                             stringResource(label), { onPick(type) },
                             modifier = if (type == guess) Modifier.focusRequester(focus) else Modifier,
                             primary = type == guess, fontSize = 20.sp, minHeight = 56.dp,

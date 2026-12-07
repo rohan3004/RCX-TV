@@ -32,9 +32,9 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.rcx.tv.R
 import com.rcx.tv.theme.FormFactor
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.JText
-import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.RcxButton
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.textStyle
 import com.rcx.tv.ui.main.MainViewModel
@@ -50,8 +50,8 @@ internal fun ChannelLanguagesScreen(
     onClose: () -> Unit
 ) {
     val ctx = LocalContext.current
-    val c = Jtv.colors
-    val isTv = Jtv.isTv
+    val c = Rcx.colors
+    val isTv = Rcx.isTv
     val hiddenLangs by mainViewModel.hiddenLanguages.collectAsState()
     val langCounts = remember(mainViewModel) { mainViewModel.getAllLanguagesWithCounts() }
 
@@ -63,7 +63,7 @@ internal fun ChannelLanguagesScreen(
     val focus = remember { FocusRequester() }
     BackHandler { onClose() }
 
-    val gutter = when (Jtv.form) { FormFactor.Tv -> 48.dp; FormFactor.Tablet -> 32.dp; else -> 16.dp }
+    val gutter = when (Rcx.form) { FormFactor.Tv -> 48.dp; FormFactor.Tablet -> 32.dp; else -> 16.dp }
     Column(modifier.fillMaxSize().background(c.bg).padding(horizontal = gutter, vertical = if (isTv) 27.dp else 8.dp)) {
         JText(stringResource(R.string.settings_channel_languages), if (isTv) 28.sp else 24.sp, weight = FontWeight.Bold)
         Text(stringResource(R.string.channel_languages_intro), style = textStyle(if (isTv) 16.sp else 15.sp), color = c.t2)
@@ -75,7 +75,7 @@ internal fun ChannelLanguagesScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            JtvButton(
+            RcxButton(
                 text = stringResource(R.string.channel_languages_show_all),
                 onClick = { mainViewModel.setHiddenLanguages(emptySet()) },
                 modifier = Modifier,
@@ -83,7 +83,7 @@ internal fun ChannelLanguagesScreen(
                 primary = hiddenLangs.isNotEmpty()
             )
             if (sortedLangs.size > 1) {
-                JtvButton(
+                RcxButton(
                     text = stringResource(R.string.channel_languages_hide_all),
                     onClick = {
                         // Keep the top language visible so the user never has 0 channels

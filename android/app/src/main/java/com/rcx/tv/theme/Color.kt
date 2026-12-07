@@ -3,7 +3,7 @@ package com.rcx.tv.theme
 import androidx.compose.ui.graphics.Color
 
 // v1 colour names, re-pointed at the v2 "Everyday" dark palette so screens that still use them match the
-// new look. New code reads the theme-aware tokens from [Jtv.colors] instead (light + dark).
+// new look. New code reads the theme-aware tokens from [Rcx.colors] instead (light + dark).
 val TvDarkBackground = Color(0xFF111113)
 val TvDarkSurface = Color(0xFF19191C)
 val TvDarkSurfaceVariant = Color(0xFF222226)

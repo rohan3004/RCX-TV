@@ -36,10 +36,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Text
 import com.rcx.tv.data.Channel
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.ChannelPlate
-import com.rcx.tv.ui.components.JtvButton
-import com.rcx.tv.ui.components.JtvClickable
+import com.rcx.tv.ui.components.RcxButton
+import com.rcx.tv.ui.components.RcxClickable
 import com.rcx.tv.ui.components.textStyle
 import com.rcx.tv.ui.components.closeOnOutsideTap
 import com.rcx.tv.ui.components.keepTapsInside
@@ -54,7 +54,7 @@ data class ChannelAction(val label: String, val hint: String? = null, val confir
  */
 @Composable
 fun ChannelActionsDialog(channel: Channel, actions: List<ChannelAction>, startWith: ChannelAction? = null, onDismiss: () -> Unit) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val firstFocus = remember { FocusRequester() }
     var confirming by remember { mutableStateOf(startWith) }
     // Wait a frame: switching to the "Remove …?" step swaps the focused buttons, and asking for focus
@@ -63,12 +63,12 @@ fun ChannelActionsDialog(channel: Channel, actions: List<ChannelAction>, startWi
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
       androidx.compose.foundation.layout.Box(
-          Modifier.fillMaxSize().ignoreHeldOk().then(if (Jtv.isTv) Modifier else Modifier.closeOnOutsideTap(onDismiss)),
+          Modifier.fillMaxSize().ignoreHeldOk().then(if (Rcx.isTv) Modifier else Modifier.closeOnOutsideTap(onDismiss)),
           contentAlignment = Alignment.Center,
       ) {
         Column(
-            Modifier.then(if (Jtv.isTv) Modifier else Modifier.keepTapsInside())
-                .width(if (Jtv.isTv) 440.dp else 360.dp).background(c.s1, RoundedCornerShape(10.dp)).padding(20.dp),
+            Modifier.then(if (Rcx.isTv) Modifier else Modifier.keepTapsInside())
+                .width(if (Rcx.isTv) 440.dp else 360.dp).background(c.s1, RoundedCornerShape(10.dp)).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -88,14 +88,14 @@ fun ChannelActionsDialog(channel: Channel, actions: List<ChannelAction>, startWi
                 Text(ask.confirm ?: "", style = textStyle(17.sp), color = c.tx)
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    JtvButton(stringResource(R.string.home_yes_remove), { onDismiss(); ask.run() }, Modifier.focusRequester(firstFocus), primary = true)
-                    JtvButton(stringResource(R.string.common_cancel), { if (startWith != null) onDismiss() else confirming = null })
+                    RcxButton(stringResource(R.string.home_yes_remove), { onDismiss(); ask.run() }, Modifier.focusRequester(firstFocus), primary = true)
+                    RcxButton(stringResource(R.string.common_cancel), { if (startWith != null) onDismiss() else confirming = null })
                 }
             } else {
                 actions.forEachIndexed { i, action ->
-                    JtvClickable(
+                    RcxClickable(
                         onClick = { if (action.confirm != null) confirming = action else { onDismiss(); action.run() } },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = if (Jtv.isTv) 48.dp else 56.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = if (Rcx.isTv) 48.dp else 56.dp)
                             .then(if (i == 0) Modifier.focusRequester(firstFocus) else Modifier),
                     ) { focused ->
                         Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 14.dp, vertical = 8.dp)) {

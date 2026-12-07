@@ -1,5 +1,6 @@
 package com.rcx.tv.ui.settings
 
+import com.rcx.tv.data.SetupMode
 import com.rcx.tv.i18n.AppLocale
 import com.rcx.tv.R
 import androidx.compose.ui.res.pluralStringResource
@@ -41,12 +42,12 @@ import com.rcx.tv.data.AppUpdateManager
 import com.rcx.tv.data.EpgSyncStatus
 import com.rcx.tv.data.SettingsManager
 import com.rcx.tv.theme.FormFactor
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.JText
-import com.rcx.tv.ui.components.JtvButton
-import com.rcx.tv.ui.components.JtvClickable
-import com.rcx.tv.ui.components.JtvClock
-import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.RcxButton
+import com.rcx.tv.ui.components.RcxClickable
+import com.rcx.tv.ui.components.RcxClock
+import com.rcx.tv.ui.components.RcxProgress
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.closeOnOutsideTap
 import com.rcx.tv.ui.components.keepTapsInside
@@ -69,9 +70,9 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     val context = LocalContext.current
     val settingsManager = remember { SettingsManager(context) }
     val scope = rememberCoroutineScope()
-    val c = Jtv.colors
-    val isTv = Jtv.isTv
-    val form = Jtv.form
+    val c = Rcx.colors
+    val isTv = Rcx.isTv
+    val form = Rcx.form
 
     val language by settingsManager.defaultLanguageFlow.collectAsState(initial = "hi")
     val quality by settingsManager.defaultQualityFlow.collectAsState(initial = "auto")
@@ -192,7 +193,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     )
     val appLanguageValue = remember { AppLocale.current(context) }
     val accents = com.rcx.tv.theme.ACCENTS.map { it.first to stringResource(it.second) }
-    // No stored choice = dark on TV, device setting on phone/tablet (see JioTVGoTVTheme).
+    // No stored choice = dark on TV, device setting on phone/tablet (see RcxTheme).
     val themeValue = themeMode ?: if (isTv) "dark" else "system"
     val accentMode by settingsManager.accentFlow.collectAsState(initial = null)
     val accentValue = accentMode ?: "amber"
@@ -288,7 +289,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
         add(SRow.Item("buffer", stringResource(R.string.settings_buffer), value = bufferOptions.find { it.first == playbackBufferSec }?.second
             ?: pluralStringResource(R.plurals.settings_buffer_seconds, playbackBufferSec, playbackBufferSec),
             description = stringResource(R.string.settings_buffer_desc)) { sheet = Sheet.Buffer })
-        if (Jtv.isTv) add(SRow.Item("browser", stringResource(R.string.settings_browser_style),
+        if (Rcx.isTv) add(SRow.Item("browser", stringResource(R.string.settings_browser_style),
             value = stringResource(if (browserPanel) R.string.settings_browser_panel else R.string.settings_browser_strip),
             description = stringResource(R.string.settings_browser_style_desc)) { sheet = Sheet.BrowserStyle })
         if (showPip) add(SRow.Item("pip", stringResource(R.string.settings_pip), value = onOff(pipOnLeave),
@@ -359,14 +360,14 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
         if (jioEnabled && signedIn && authMobile.isNotEmpty()) add(SRow.Item("number", stringResource(R.string.settings_number),
             value = maskMobile(authMobile), description = stringResource(R.string.settings_number_desc)) {})
         if (jioEnabled && signedIn) add(SRow.Item("method", stringResource(R.string.settings_method), value = stringResource(when (setupMode) {
-            "server" -> R.string.settings_method_server
-            "jtv" -> R.string.settings_method_jtv
+            SetupMode.SERVER -> R.string.settings_method_server
+            SetupMode.CODE -> R.string.settings_method_code
             else -> R.string.settings_method_jio
-        }), description = if (setupMode == "server") serverUrl.ifEmpty { stringResource(R.string.settings_method_no_server) }
+        }), description = if (setupMode == SetupMode.SERVER) serverUrl.ifEmpty { stringResource(R.string.settings_method_no_server) }
             else stringResource(R.string.settings_method_desc)) {
             sheet = Sheet.ConfirmChangeMethod
         })
-        if (jioEnabled && signedIn && (setupMode == "server" || setupMode == "jtv")) {
+        if (jioEnabled && signedIn && SetupMode.isServerBacked(setupMode)) {
             add(SRow.Item("refresh", stringResource(R.string.settings_refresh),
                 value = if (serverRefreshing) stringResource(R.string.settings_refreshing) else (serverRefreshMsg ?: stringResource(R.string.settings_refresh_value)),
                 description = stringResource(R.string.settings_refresh_desc)) { mainViewModel.refreshFromServer() })
@@ -458,7 +459,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
                 // No Back button: phone has the bottom tab bar, tablet the navigation rail, TV the tabs.
                 JText(stringResource(R.string.common_settings), if (isTv) 28.sp else 24.sp, Modifier.weight(1f), weight = FontWeight.Bold)
                 if (isTv && onTab != null) com.rcx.tv.ui.main.TvTabs(com.rcx.tv.ui.main.PhoneTab.Settings, onTab, Modifier.padding(end = 20.dp))
-                if (form != FormFactor.Phone) JtvClock(now, size = if (isTv) 22.sp else 20.sp)
+                if (form != FormFactor.Phone) RcxClock(now, size = if (isTv) 22.sp else 20.sp)
             }
             Spacer(Modifier.height(8.dp))
             LazyColumn(
@@ -685,8 +686,8 @@ internal fun SettingsSection(title: String) {
     Text(
         title,
         style = textStyle(14.sp, FontWeight.SemiBold),
-        color = Jtv.colors.t3,
-        modifier = Modifier.padding(top = if (Jtv.isTv) 20.dp else 14.dp, bottom = 4.dp, start = 12.dp)
+        color = Rcx.colors.t3,
+        modifier = Modifier.padding(top = if (Rcx.isTv) 20.dp else 14.dp, bottom = 4.dp, start = 12.dp)
     )
 }
 
@@ -700,9 +701,9 @@ internal fun SettingsRow(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val c = Jtv.colors
-    val isTv = Jtv.isTv
-    JtvClickable(
+    val c = Rcx.colors
+    val isTv = Rcx.isTv
+    RcxClickable(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().heightIn(min = if (isTv) 56.dp else 52.dp),
         focusedScale = 1.02f,
@@ -759,10 +760,10 @@ fun SettingsItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val c = Jtv.colors
-    JtvClickable(
+    val c = Rcx.colors
+    RcxClickable(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = if (Jtv.isTv) 56.dp else 64.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = if (Rcx.isTv) 56.dp else 64.dp),
         container = c.s1,
         focusedScale = 1.02f,
     ) { focused ->
@@ -793,24 +794,24 @@ fun SettingsItem(
 
 @Composable
 internal fun DialogPanel(onDismiss: () -> Unit, width: androidx.compose.ui.unit.Dp = 480.dp, content: @Composable ColumnScope.() -> Unit) {
-    val c = Jtv.colors
-    val isPhone = Jtv.isPhonePortrait
+    val c = Rcx.colors
+    val isPhone = Rcx.isPhonePortrait
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             Modifier.fillMaxSize().background(c.bg.copy(alpha = 0.8f))
-                .then(if (Jtv.isTv) Modifier else Modifier.closeOnOutsideTap(onDismiss)).padding(16.dp),
+                .then(if (Rcx.isTv) Modifier else Modifier.closeOnOutsideTap(onDismiss)).padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
             Column(
                 Modifier
-                    .then(if (Jtv.isTv) Modifier else Modifier.keepTapsInside())
+                    .then(if (Rcx.isTv) Modifier else Modifier.keepTapsInside())
                     .then(if (isPhone) Modifier.fillMaxWidth() else Modifier.width(width))
                     // Short screens (phone landscape): the whole panel scrolls instead of being cut off.
                     .heightIn(max = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp - 32.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(c.s1)
                     .verticalScroll(rememberScrollState())
-                    .padding(if (Jtv.isPhoneLandscape) 18.dp else 24.dp),
+                    .padding(if (Rcx.isPhoneLandscape) 18.dp else 24.dp),
                 content = content
             )
         }
@@ -826,7 +827,7 @@ internal fun PickerDialog(
     onDismiss: () -> Unit,
     swatches: Map<String, Color>? = null,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val selectedFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { selectedFocus.requestFocus() } }
     DialogPanel(onDismiss) {
@@ -839,11 +840,11 @@ internal fun PickerDialog(
             val hasSelected = options.any { it.first == currentValue }
             options.forEachIndexed { i, (value, label) ->
                 val isSelected = value == currentValue
-                JtvClickable(
+                RcxClickable(
                     onClick = { onSelect(value) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = if (Jtv.isTv) 52.dp else 60.dp)
+                        .heightIn(min = if (Rcx.isTv) 52.dp else 60.dp)
                         .then(if (isSelected || (!hasSelected && i == 0)) Modifier.focusRequester(selectedFocus) else Modifier),
                     container = if (isSelected) c.s2 else Color.Transparent,
                 ) { focused ->
@@ -870,7 +871,7 @@ internal fun PickerDialog(
             }
         }
         Spacer(Modifier.height(16.dp))
-        JtvButton(stringResource(R.string.common_cancel), onDismiss)
+        RcxButton(stringResource(R.string.common_cancel), onDismiss)
     }
 }
 
@@ -884,7 +885,7 @@ internal fun ConfirmDialog(
     /** For a harmless confirm: focus starts on it instead of Cancel. */
     focusConfirm: Boolean = false,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     // Focus starts on Cancel: nothing destructive happens on a single accidental OK press.
     val cancelFocus = remember { FocusRequester() }
     val confirmFocus = remember { FocusRequester() }
@@ -895,8 +896,8 @@ internal fun ConfirmDialog(
         Text(message, style = textStyle(18.sp), color = c.t2)
         Spacer(Modifier.height(24.dp))
         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            JtvButton(stringResource(R.string.common_cancel), onDismiss, Modifier.focusRequester(cancelFocus), fontSize = 18.sp)
-            JtvButton(confirm, onConfirm, Modifier.focusRequester(confirmFocus), primary = true, fontSize = 18.sp)
+            RcxButton(stringResource(R.string.common_cancel), onDismiss, Modifier.focusRequester(cancelFocus), fontSize = 18.sp)
+            RcxButton(confirm, onConfirm, Modifier.focusRequester(confirmFocus), primary = true, fontSize = 18.sp)
         }
     }
 }
@@ -906,7 +907,7 @@ private fun EpgUrlDialog(
     initial: String, onSave: (String) -> Unit, onDismiss: () -> Unit,
     title: String = stringResource(R.string.settings_guide_source), hint: String? = null,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     var tempUrl by remember { mutableStateOf(initial) }
     var focused by remember { mutableStateOf(false) }
     val urlFieldFocus = remember { FocusRequester() }
@@ -945,8 +946,8 @@ private fun EpgUrlDialog(
         }
         Spacer(Modifier.height(24.dp))
         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            JtvButton(stringResource(R.string.common_cancel), onDismiss, fontSize = 18.sp)
-            JtvButton(stringResource(R.string.common_save), { onSave(tempUrl) }, primary = true, fontSize = 18.sp)
+            RcxButton(stringResource(R.string.common_cancel), onDismiss, fontSize = 18.sp)
+            RcxButton(stringResource(R.string.common_save), { onSave(tempUrl) }, primary = true, fontSize = 18.sp)
         }
     }
 }
@@ -1009,8 +1010,8 @@ private fun UpdateDialog(
     onDismiss: () -> Unit,
     onIgnore: (() -> Unit)? = null,
 ) {
-    val c = Jtv.colors
-    val isPhone = Jtv.isPhonePortrait
+    val c = Rcx.colors
+    val isPhone = Rcx.isPhonePortrait
     val initialFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { initialFocus.requestFocus() } }
 
@@ -1033,7 +1034,7 @@ private fun UpdateDialog(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 60.dp, max = if (Jtv.isTv) 120.dp else 180.dp)
+                    .heightIn(min = 60.dp, max = if (Rcx.isTv) 120.dp else 180.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(c.bg)
                     .padding(12.dp)
@@ -1065,7 +1066,7 @@ private fun UpdateDialog(
                     style = textStyle(16.sp), color = c.tx
                 )
                 Spacer(Modifier.height(8.dp))
-                JtvProgress(downloadProgress.coerceIn(0f, 1f), height = 6.dp)
+                RcxProgress(downloadProgress.coerceIn(0f, 1f), height = 6.dp)
             }
 
             if (errorMessage != null) {
@@ -1076,9 +1077,9 @@ private fun UpdateDialog(
             Spacer(Modifier.height(24.dp))
             if (!isDownloading) {
                 androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    JtvButton(stringResource(R.string.settings_update_install), onDownloadAndInstall, Modifier.focusRequester(initialFocus), primary = true, fontSize = 18.sp)
-                    JtvButton(stringResource(R.string.settings_update_later), onDismiss, fontSize = 18.sp)
-                    onIgnore?.let { JtvButton(stringResource(R.string.settings_update_ignore), it, fontSize = 18.sp) }
+                    RcxButton(stringResource(R.string.settings_update_install), onDownloadAndInstall, Modifier.focusRequester(initialFocus), primary = true, fontSize = 18.sp)
+                    RcxButton(stringResource(R.string.settings_update_later), onDismiss, fontSize = 18.sp)
+                    onIgnore?.let { RcxButton(stringResource(R.string.settings_update_ignore), it, fontSize = 18.sp) }
                 }
             } else {
                 Text(stringResource(R.string.settings_update_wait), style = textStyle(16.sp), color = c.t2)

@@ -9,7 +9,7 @@ import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URL
 
-/** Calls another JTV device's [MiniHttpServer]. Short timeouts: an unreachable device is skipped fast. */
+/** Calls another RCX-TV device's [MiniHttpServer]. Short timeouts: an unreachable device is skipped fast. */
 object SyncClient {
 
     class Reply(val status: Int, val json: JSONObject?) {

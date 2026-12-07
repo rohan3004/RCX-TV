@@ -1,5 +1,6 @@
 package com.rcx.tv
 
+import com.rcx.tv.data.SetupMode
 import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
@@ -8,7 +9,7 @@ import coil.memory.MemoryCache
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-class JioTvApplication : Application(), ImageLoaderFactory {
+class RcxApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
@@ -27,19 +28,19 @@ class JioTvApplication : Application(), ImageLoaderFactory {
 
     /**
      * Off the startup path: store ANRs / native crashes since the last run (API 30+), then, when this
-     * device signs in through a JTV server, upload any reports the server hasn't got yet.
+     * device signs in through an RCX-TV server, upload any reports the server hasn't got yet.
      */
     private fun collectAndUploadReports() {
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
             kotlinx.coroutines.delay(5_000)
             val reports = com.rcx.tv.crash.CrashReports
-            reports.collectExitReasons(this@JioTvApplication)
+            reports.collectExitReasons(this@RcxApplication)
             runCatching {
-                val settings = com.rcx.tv.data.SettingsManager(this@JioTvApplication)
+                val settings = com.rcx.tv.data.SettingsManager(this@RcxApplication)
                 val mode = settings.setupModeFlow.first()
-                if (mode == "jtv" || mode == "server") {
+                if (SetupMode.isServerBacked(mode)) {
                     val urls = com.rcx.tv.data.ServerClient.candidateUrls(mode, settings.serverUrlFlow.first())
-                    reports.uploadPending(this@JioTvApplication, urls, settings.serverTokenFlow.first())
+                    reports.uploadPending(this@RcxApplication, urls, settings.serverTokenFlow.first())
                 }
             }
         }

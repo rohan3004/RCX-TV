@@ -83,7 +83,7 @@ object Net {
                     client.newCall(okhttp3.Request.Builder().url(url).head().build()).execute().close()
                 }
             }
-        }.apply { isDaemon = true; name = "jtv-net-warmup" }.start()
+        }.apply { isDaemon = true; name = "rcx-net-warmup" }.start()
     }
 }
 

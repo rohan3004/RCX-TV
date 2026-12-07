@@ -27,21 +27,26 @@ import java.net.Inet4Address
 import java.net.URL
 
 /**
- * Finds JTV servers on the home network: probes `GET http://<ip>:29180/jtv-server` on every host of this
+ * Finds RCX-TV servers on the home network: probes `GET http://<ip>:29180/jtv-server` on every host of this
  * device's /24 and, in parallel, browses NSD for `_jtv-server._tcp`. Whole scan ends after ~4 s.
+ *
+ * TODO(rcx-server): the path, NSD type and `app` value below keep the old "jtv-server" names so the app still
+ * finds servers built before the server rename. Switch to rcx-server (dual probe/browse) in the server task.
  */
 object ServerDiscovery {
     const val PROBE_PORT = 29180
+    // TODO(rcx-server): old NSD type, see the class comment.
     private const val SERVICE_TYPE = "_jtv-server._tcp"
 
     data class Server(val name: String, val url: String, val lite: Boolean)
 
-    /** Server URLs seen by the last scan in this process; "jtv" code-only mode tries these first. */
+    /** Server URLs seen by the last scan in this process; code-only mode ([SetupMode.CODE]) tries these first. */
     @Volatile var lastFound: List<String> = emptyList()
         private set
 
-    /** A probe reply (or NSD record) as a server entry, or null when it isn't a JTV server. */
+    /** A probe reply (or NSD record) as a server entry, or null when it isn't an RCX-TV server. */
     fun toServer(ip: String, app: String, kind: String, name: String, port: Int, https: Boolean): Server? {
+        // TODO(rcx-server): also accept "rcx-server" once servers send it.
         if (app != "jtv-server" || port !in 1..65535) return null
         return Server(name.trim().ifBlank { ip }, "${if (https) "https" else "http"}://$ip:$port", kind == "lite")
     }
@@ -86,6 +91,7 @@ object ServerDiscovery {
     }
 
     private fun probe(ip: String): Server? = runCatching {
+        // TODO(rcx-server): probe /rcx-server first, then fall back to this old path.
         val c = URL("http://$ip:$PROBE_PORT/jtv-server").openConnection() as HttpURLConnection
         c.connectTimeout = 350
         c.readTimeout = 800
@@ -106,7 +112,7 @@ object ServerDiscovery {
     private suspend fun browseNsd(ctx: Context, onFound: suspend (Server?) -> Unit) = coroutineScope {
         val mgr = ctx.getSystemService(NsdManager::class.java) ?: return@coroutineScope
         val mcast = runCatching {
-            ctx.getSystemService(WifiManager::class.java)?.createMulticastLock("jtv-server-scan")?.apply { setReferenceCounted(false); acquire() }
+            ctx.getSystemService(WifiManager::class.java)?.createMulticastLock("rcx-server-scan")?.apply { setReferenceCounted(false); acquire() }
         }.getOrNull()
         val queue = Channel<NsdServiceInfo>(Channel.UNLIMITED)
         val listener = object : NsdManager.DiscoveryListener {

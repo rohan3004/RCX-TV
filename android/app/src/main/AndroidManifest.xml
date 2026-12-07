@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <!-- LAN sync: NSD discovery of other JTV devices needs multicast on Wi-Fi. -->
+    <!-- LAN sync: NSD discovery of other RCX-TV devices needs multicast on Wi-Fi. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- "Open when the TV starts": boot broadcast, and Android 10+ needs "Display over other apps" to open from it. -->
@@ -37,7 +37,7 @@
     </queries>
 
     <application
-        android:name=".JioTvApplication"
+        android:name=".RcxApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -51,7 +51,7 @@
         android:usesCleartextTraffic="true"
         android:hardwareAccelerated="true"
         android:largeHeap="true"
-        android:theme="@style/Theme.JioTVGoTV">
+        android:theme="@style/Theme.Rcx">
         <receiver
             android:name=".data.TokenRefreshReceiver"
             android:exported="false" />
@@ -86,7 +86,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-            <!-- "Open with JTV" for a favourites backup file (restore on boxes without a file picker). -->
+            <!-- "Open with RCX-TV" for a favourites backup file (restore on boxes without a file picker). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

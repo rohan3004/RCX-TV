@@ -57,8 +57,8 @@ import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.rcx.tv.data.EpgProgram
-import com.rcx.tv.theme.Jtv
-import com.rcx.tv.theme.JtvFonts
+import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.RcxFonts
 import com.rcx.tv.theme.Surface
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -125,12 +125,12 @@ fun EpgProgram.minutesLeft(now: Long): Int = ((stopMs - now) / 60_000).toInt().c
 
 /** Channel numbers, clock, times: Anek extended cut, tabular figures. */
 fun numberStyle(size: TextUnit) = TextStyle(
-    fontFamily = JtvFonts.wide, fontWeight = FontWeight.Bold, fontSize = size,
+    fontFamily = RcxFonts.wide, fontWeight = FontWeight.Bold, fontSize = size,
     fontFeatureSettings = "tnum", lineHeight = size * 1.1f,
 )
 
 fun textStyle(size: TextUnit, weight: FontWeight = FontWeight.Normal) = TextStyle(
-    fontFamily = JtvFonts.text, fontWeight = weight, fontSize = size, lineHeight = size * 1.3f,
+    fontFamily = RcxFonts.text, fontWeight = weight, fontSize = size, lineHeight = size * 1.3f,
 )
 
 @Composable
@@ -138,7 +138,7 @@ fun JText(
     text: String,
     size: TextUnit,
     modifier: Modifier = Modifier,
-    color: Color = Jtv.colors.tx,
+    color: Color = Rcx.colors.tx,
     weight: FontWeight = FontWeight.Normal,
     maxLines: Int = 1,
 ) {
@@ -151,24 +151,24 @@ fun JText(
 // ───────────────────────── Clickable surface ─────────────────────────
 
 /**
- * The one focusable building block. Focus = solid inverted fill ([Jtv.colors.inv]) plus an optional
+ * The one focusable building block. Focus = solid inverted fill ([Rcx.colors.inv]) plus an optional
  * scale; never glow or shadow. D-pad, mouse hover-to-focus, touch tap and long-press all work (via the
- * shared [Surface] wrapper). [content] gets `focused` so text can flip to [Jtv.colors.invTx].
+ * shared [Surface] wrapper). [content] gets `focused` so text can flip to [Rcx.colors.invTx].
  */
 @Composable
-fun JtvClickable(
+fun RcxClickable(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     shape: Shape = RoundedCornerShape(6.dp),
     container: Color = Color.Transparent,
-    focusedContainer: Color = Jtv.colors.inv,
+    focusedContainer: Color = Rcx.colors.inv,
     focusedScale: Float = 1f,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     val focused by interactionSource.collectIsFocusedAsState()
-    val c = Jtv.colors
+    val c = Rcx.colors
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -178,7 +178,7 @@ fun JtvClickable(
         colors = ClickableSurfaceDefaults.colors(
             containerColor = container, contentColor = c.tx,
             focusedContainerColor = focusedContainer, focusedContentColor = c.invTx,
-            pressedContainerColor = if (Jtv.isTv) focusedContainer else c.s2, pressedContentColor = if (Jtv.isTv) c.invTx else c.tx,
+            pressedContainerColor = if (Rcx.isTv) focusedContainer else c.s2, pressedContentColor = if (Rcx.isTv) c.invTx else c.tx,
         ),
         border = ClickableSurfaceDefaults.border(),
         glow = ClickableSurfaceDefaults.glow(),
@@ -201,7 +201,7 @@ fun ChannelPlate(logoUrl: String, width: Dp, height: Dp, modifier: Modifier = Mo
     // Rounded background, no clip: the logo sits inset (84% x 78%) so it never reaches the corners, and a
     // clip would give every row/card its own extra layer to draw.
     Box(
-        modifier.size(width, height).background(Jtv.colors.plate, PlateShape),
+        modifier.size(width, height).background(Rcx.colors.plate, PlateShape),
         contentAlignment = Alignment.Center,
     ) {
         AsyncImage(
@@ -214,18 +214,18 @@ fun ChannelPlate(logoUrl: String, width: Dp, height: Dp, modifier: Modifier = Mo
 /** The amber channel-number block (from the round-1 "Desk" strap the owner liked). */
 @Composable
 fun NumberBlock(number: Int, modifier: Modifier = Modifier, fontSize: TextUnit = 48.sp) {
-    Box(modifier.background(Jtv.colors.acc), contentAlignment = Alignment.Center) {
-        Text(if (number > 0) number.toString() else "–", style = numberStyle(fontSize), color = Jtv.colors.accTx, maxLines = 1)
+    Box(modifier.background(Rcx.colors.acc), contentAlignment = Alignment.Center) {
+        Text(if (number > 0) number.toString() else "–", style = numberStyle(fontSize), color = Rcx.colors.accTx, maxLines = 1)
     }
 }
 
 /** Thin progress bar. Draws in one pass (no nested layout). */
 @Composable
-fun JtvProgress(
+fun RcxProgress(
     fraction: Float,
     modifier: Modifier = Modifier,
-    color: Color = Jtv.colors.acc,
-    track: Color = Jtv.colors.line,
+    color: Color = Rcx.colors.acc,
+    track: Color = Rcx.colors.line,
     height: Dp = 3.dp,
 ) {
     Box(
@@ -239,14 +239,14 @@ fun JtvProgress(
 
 @Composable
 fun EndsSoonPill(stopMs: Long, modifier: Modifier = Modifier, fontSize: TextUnit = 13.sp) {
-    Box(modifier.background(Jtv.colors.acc, PlateShape).padding(horizontal = 8.dp, vertical = 2.dp)) {
-        Text(stringResource(R.string.time_ends_at, formatTime(stopMs)), style = textStyle(fontSize, FontWeight.SemiBold), color = Jtv.colors.accTx, maxLines = 1)
+    Box(modifier.background(Rcx.colors.acc, PlateShape).padding(horizontal = 8.dp, vertical = 2.dp)) {
+        Text(stringResource(R.string.time_ends_at, formatTime(stopMs)), style = textStyle(fontSize, FontWeight.SemiBold), color = Rcx.colors.accTx, maxLines = 1)
     }
 }
 
 /** Big clock + date, top-right of every TV screen. */
 @Composable
-fun JtvClock(now: Long, modifier: Modifier = Modifier, size: TextUnit = 22.sp, color: Color = Jtv.colors.tx, dateColor: Color = Jtv.colors.t2) {
+fun RcxClock(now: Long, modifier: Modifier = Modifier, size: TextUnit = 22.sp, color: Color = Rcx.colors.tx, dateColor: Color = Rcx.colors.t2) {
     Column(modifier, horizontalAlignment = Alignment.End) {
         Text("${formatTimeShort(now)} ${formatAmPm(now)}", style = textStyle(size, FontWeight.SemiBold), color = color, maxLines = 1)
         Text(formatDay(now), style = textStyle(size * 0.64f), color = dateColor, maxLines = 1)
@@ -255,7 +255,7 @@ fun JtvClock(now: Long, modifier: Modifier = Modifier, size: TextUnit = 22.sp, c
 
 /** "**OK** watch · **Hold OK** options" line at the bottom of TV screens. */
 @Composable
-fun KeyHint(items: List<Pair<String, String>>, modifier: Modifier = Modifier, keyColor: Color = Jtv.colors.t2, color: Color = Jtv.colors.t3) {
+fun KeyHint(items: List<Pair<String, String>>, modifier: Modifier = Modifier, keyColor: Color = Rcx.colors.t2, color: Color = Rcx.colors.t3) {
     val text = remember(items, keyColor, color) {
         buildAnnotatedString {
             items.forEachIndexed { i, (k, v) ->
@@ -270,17 +270,17 @@ fun KeyHint(items: List<Pair<String, String>>, modifier: Modifier = Modifier, ke
 
 /** Labelled button. [primary] = inverted fill; otherwise outlined. Icons always carry a text label. */
 @Composable
-fun JtvButton(
+fun RcxButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     primary: Boolean = false,
     fontSize: TextUnit = 16.sp,
-    minHeight: Dp = if (Jtv.isTv) 40.dp else 52.dp,
+    minHeight: Dp = if (Rcx.isTv) 40.dp else 52.dp,
 ) {
-    val c = Jtv.colors
-    JtvClickable(
+    val c = Rcx.colors
+    RcxClickable(
         onClick = onClick,
         modifier = modifier
             .heightIn(min = minHeight)
@@ -309,7 +309,7 @@ fun JtvButton(
 /** Leading 4dp amber bar, drawn behind content (focused tiles / current category). */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier = modifier, style = textStyle(12.sp, FontWeight.SemiBold), color = Jtv.colors.t3, maxLines = 1)
+    Text(text, modifier = modifier, style = textStyle(12.sp, FontWeight.SemiBold), color = Rcx.colors.t3, maxLines = 1)
 }
 
 @Composable

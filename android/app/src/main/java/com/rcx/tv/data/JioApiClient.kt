@@ -472,7 +472,7 @@ object JioApiClient {
             if (current != null && current.authToken != failedAuthToken) return@withLock Result.success(true)
         }
         val mode = settingsManager.setupModeFlow.first()
-        return if (mode == "server" || mode == "jtv") {
+        return if (SetupMode.isServerBacked(mode)) {
             val urls = ServerClient.candidateUrls(mode, settingsManager.serverUrlFlow.first())
             val tok = settingsManager.serverTokenFlow.first()
             if (urls.all { it.isBlank() }) return Result.failure(Exception("No server configured"))
@@ -590,8 +590,8 @@ object JioApiClient {
     }
 
     private fun sessionExpiredMessage(mode: String?): String =
-        if (mode == "server" || mode == "jtv")
-            "The Jio sign-in on your JTV server has expired. Sign in again on the server's web page, then press OK."
+        if (SetupMode.isServerBacked(mode))
+            "The Jio sign-in on your RCX-TV server has expired. Sign in again on the server's web page, then press OK."
         else
             "Your Jio sign-in has expired. Open Settings → Logout and sign in again with OTP."
 

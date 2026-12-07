@@ -49,7 +49,7 @@ import kotlin.coroutines.resume
 /**
  * Device-to-device sync over the home Wi-Fi, no server needed.
  *
- * While the app is in the foreground every JTV device (TV, phone, tablet) runs a [MiniHttpServer] on an
+ * While the app is in the foreground every RCX-TV device (TV, phone, tablet) runs a [MiniHttpServer] on an
  * ephemeral port and advertises it with NSD as `_jtv._tcp` (TXT: id, name, kind, ver). Devices pair once
  * with a 4-digit code shown on the other screen and then share a random 128-bit key; every later call
  * carries `Authorization: Bearer <key>`.
@@ -68,10 +68,11 @@ import kotlin.coroutines.resume
 object LanSync {
 
     private const val TAG = "LanSync"
+    // TODO(rcx-server): old NSD type; switch to _rcx._tcp with dual advertise/browse (plan 1.1/1.3).
     const val SERVICE_TYPE = "_jtv._tcp"
     private const val PUSH_DEBOUNCE_MS = 2_000L
 
-    /** A JTV device seen on the network right now. */
+    /** A RCX-TV device seen on the network right now. */
     data class Found(val id: String, val name: String, val kind: String, val version: String, val host: InetAddress, val port: Int)
 
     /** For the UI: a paired device, or one we could pair with. */
@@ -142,7 +143,7 @@ object LanSync {
         }
         version = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: ""
 
-        val defaultName = Build.MODEL?.takeIf { it.isNotBlank() } ?: "JTV device"
+        val defaultName = Build.MODEL?.takeIf { it.isNotBlank() } ?: "RCX-TV device"
         deviceName = store.nameFlow.map { it ?: defaultName }.stateIn(appScope, SharingStarted.Eagerly, defaultName)
         autoSync = store.autoSyncFlow.stateIn(appScope, SharingStarted.Eagerly, true)
         devices = combine(store.peersFlow, _found) { peers, found ->
@@ -217,7 +218,7 @@ object LanSync {
 
     private fun nsd(): NsdManager? = nsd ?: (app.getSystemService(Context.NSD_SERVICE) as? NsdManager)?.also { nsd = it }
 
-    private fun ownServiceName() = "JTV-" + selfId.take(12)
+    private fun ownServiceName() = "RCX-TV-" + selfId.take(12)
 
     private fun register() {
         val mgr = nsd() ?: return
@@ -252,7 +253,7 @@ object LanSync {
         if (discListener != null) return
         val wifi = app.getSystemService(Context.WIFI_SERVICE) as? WifiManager
         multicastLock = runCatching {
-            wifi?.createMulticastLock("jtv-sync")?.apply { setReferenceCounted(false); acquire() }
+            wifi?.createMulticastLock("rcx-sync")?.apply { setReferenceCounted(false); acquire() }
         }.getOrNull()
 
         val scope = session ?: return
@@ -312,7 +313,7 @@ object LanSync {
         } else si.host
         host ?: return
         if (!LanAddress.isPrivate(host)) return
-        val f = Found(id, attrs["name"].orEmpty().ifBlank { "JTV device" }, attrs["kind"].orEmpty().ifBlank { "phone" },
+        val f = Found(id, attrs["name"].orEmpty().ifBlank { "RCX-TV device" }, attrs["kind"].orEmpty().ifBlank { "phone" },
             attrs["ver"].orEmpty(), host, si.port)
         synchronized(serviceToId) { serviceToId[serviceName] = id }
         _found.update { it + (id to f) }

@@ -53,12 +53,12 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.rcx.tv.R
 import com.rcx.tv.data.Channel
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.ChannelPlate
 import com.rcx.tv.ui.components.EndsSoonPill
 import com.rcx.tv.ui.components.JText
-import com.rcx.tv.ui.components.JtvClickable
-import com.rcx.tv.ui.components.JtvProgress
+import com.rcx.tv.ui.components.RcxClickable
+import com.rcx.tv.ui.components.RcxProgress
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.LocalNow
 import com.rcx.tv.ui.components.formatTime
@@ -145,7 +145,7 @@ private val StripH = 104.dp
 /** The left overlay plate. Put it at the start edge of the player; the video stays visible on the right. */
 @Composable
 internal fun BrowsePanel(ui: PlayerUi, d: OverlayData, modifier: Modifier = Modifier) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val act by rememberUpdatedState(d.actions)
     val scope = rememberCoroutineScope()
     val playingId = d.playing?.id
@@ -326,7 +326,7 @@ internal fun BrowsePanel(ui: PlayerUi, d: OverlayData, modifier: Modifier = Modi
 
 @Composable
 private fun PlayingDot() {
-    Box(Modifier.size(7.dp).clip(CircleShape).background(Jtv.colors.acc))
+    Box(Modifier.size(7.dp).clip(CircleShape).background(Rcx.colors.acc))
 }
 
 @Composable
@@ -338,8 +338,8 @@ private fun PanelCategoryRow(
     onFocused: (String) -> Unit,
     onClick: (String) -> Unit,
 ) {
-    val c = Jtv.colors
-    JtvClickable(
+    val c = Rcx.colors
+    RcxClickable(
         onClick = { onClick(item.id) },
         modifier = modifier.fillMaxWidth().height(CatH).onFocusChanged { if (it.hasFocus) onFocused(item.id) },
         container = if (selected) c.s2 else Color.Transparent,
@@ -375,10 +375,10 @@ private fun PanelChannelRow(
     onClick: (Int) -> Unit,
     onHold: () -> Unit,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val cur = rememberNowNext(epg, channel.id)?.now
     val now = LocalNow.current
-    JtvClickable(
+    RcxClickable(
         onClick = { onClick(index) },
         onLongClick = onHold,
         modifier = modifier.fillMaxWidth().height(RowH).onFocusChanged { if (it.hasFocus) onFocused(index) },
@@ -410,7 +410,7 @@ private fun PanelChannelRow(
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 if (cur != null) {
-                    JtvProgress(
+                    RcxProgress(
                         cur.progress(now), Modifier.padding(top = 3.dp),
                         color = if (focused) fg else c.acc,
                         track = if (focused) fg.copy(alpha = 0.22f) else c.line,
@@ -424,7 +424,7 @@ private fun PanelChannelRow(
 /** Logo, number, name, show title, times, progress, minutes left and what's next, for the focused row. */
 @Composable
 private fun DetailStrip(ui: PlayerUi, list: List<Channel>, playingId: String?, positional: Boolean, epg: EpgSource) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val i = ui.browseIndex.coerceIn(0, (list.size - 1).coerceAtLeast(0))
     val ch = list.getOrNull(i)
     Box(Modifier.fillMaxWidth().height(StripH).clip(RoundedCornerShape(8.dp)).background(c.s1)) {
@@ -448,7 +448,7 @@ private fun DetailStrip(ui: PlayerUi, list: List<Channel>, playingId: String?, p
                 if (cur != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         JText("${formatTime(cur.startMs)} – ${formatTime(cur.stopMs)}", 14.sp, color = c.t2)
-                        JtvProgress(cur.progress(now), Modifier.weight(1f).padding(horizontal = 12.dp))
+                        RcxProgress(cur.progress(now), Modifier.weight(1f).padding(horizontal = 12.dp))
                         val left = cur.minutesLeft(now)
                         if (left <= 10) EndsSoonPill(cur.stopMs, fontSize = 14.sp)
                         else JText(pluralStringResource(R.plurals.player_min_left, left, left), 14.sp, color = c.t2)
@@ -464,7 +464,7 @@ private fun DetailStrip(ui: PlayerUi, list: List<Channel>, playingId: String?, p
 
 @Composable
 private fun PanelHint(col: BrowseCol, favourites: Boolean) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val items: List<Pair<String, String>> = if (col == BrowseCol.Categories) listOf(
         stringResource(R.string.player_key_up_down) to stringResource(R.string.player_hint_category),
         stringResource(R.string.player_key_ok_right) to stringResource(R.string.player_hint_channels),

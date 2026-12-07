@@ -1,5 +1,6 @@
 package com.rcx.tv.ui.player
 
+import com.rcx.tv.data.SetupMode
 import com.rcx.tv.data.shownNo
 import com.rcx.tv.R
 import androidx.compose.ui.res.stringResource
@@ -12,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
-import com.rcx.tv.theme.JtvDark
+import com.rcx.tv.theme.RcxDark
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -64,9 +65,9 @@ import androidx.media3.ui.PlayerView
 import com.rcx.tv.data.Channel
 import com.rcx.tv.data.SettingsManager
 import com.rcx.tv.theme.FormFactor
-import com.rcx.tv.theme.Jtv
-import com.rcx.tv.theme.JtvDarkOnly
-import com.rcx.tv.theme.LocalJtvColors
+import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.RcxDarkOnly
+import com.rcx.tv.theme.LocalRcxColors
 import com.rcx.tv.ui.main.MainViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -119,7 +120,7 @@ fun TvPlayerScreen(
 ) {
     val context = LocalContext.current
     // The app theme (the player itself is dark-only); the mini player matches the app.
-    val appColors = Jtv.colors
+    val appColors = Rcx.colors
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
 
@@ -325,7 +326,7 @@ fun TvPlayerScreen(
     // settings that can only be applied at construction so changing any of them rebuilds the player;
     // the DisposableEffect below releases the previous instance when that happens.
     val exoPlayer = remember(hardwareOnlyPref, tunnelingPref, bufferSecPref) {
-        com.rcx.tv.player.JioExoPlayerFactory.create(
+        com.rcx.tv.player.RcxPlayerFactory.create(
             context,
             language,
             tunneling = tunnelingOn,
@@ -407,7 +408,7 @@ fun TvPlayerScreen(
 
     LaunchedEffect(exoPlayer, language, quality) {
         // NOTE: the anti-glitch setAllowVideoNonSeamlessAdaptiveness(false) is applied in
-        // JioExoPlayerFactory — it lives on DefaultTrackSelector.Parameters.Builder, not on the base
+        // RcxPlayerFactory — it lives on DefaultTrackSelector.Parameters.Builder, not on the base
         // TrackSelectionParameters.Builder that buildUpon() returns here. It persists across these
         // updates because buildUpon() carries the existing parameters forward.
         val builder = exoPlayer.trackSelectionParameters.buildUpon()
@@ -428,7 +429,7 @@ fun TvPlayerScreen(
             "medium" -> builder.setMinVideoSize(1280, 720).setMaxVideoSize(1280, 720)
             "high" -> builder.setMinVideoSize(1920, 1080).setMaxVideoSize(1920, 1080)
             // "auto": no floor — ABR adapts freely, but it now *starts* high because the bandwidth
-            // meter is seeded optimistically in JioExoPlayerFactory instead of ramping from the floor.
+            // meter is seeded optimistically in RcxPlayerFactory instead of ramping from the floor.
             else -> builder.setMaxVideoSize(1920, 1080)
         }
 
@@ -743,12 +744,12 @@ fun TvPlayerScreen(
                     playbackError = PlayerError(R.string.player_err_no_replay, ErrorAction.GoLive, ErrorAction.Retry)
                 } else if (fetchEx is com.rcx.tv.data.JioApiClient.SessionExpiredException) {
                     isBuffering = false
-                    playbackError = if (playerSetupMode == "server" || playerSetupMode == "jtv")
+                    playbackError = if (SetupMode.isServerBacked(playerSetupMode))
                         PlayerError(R.string.player_err_server_sign_in_expired, ErrorAction.Retry)
                     else PlayerError(R.string.player_err_sign_in_expired, ErrorAction.Settings, ErrorAction.Retry)
                 } else if (fetchEx is com.rcx.tv.data.JioApiClient.AllChannelsRefusedException) {
                     isBuffering = false
-                    playbackError = if (playerSetupMode == "server" || playerSetupMode == "jtv")
+                    playbackError = if (SetupMode.isServerBacked(playerSetupMode))
                         PlayerError(R.string.player_err_all_refused_server, ErrorAction.Retry)
                     else PlayerError(R.string.player_err_all_refused, ErrorAction.Retry, ErrorAction.Settings)
                 } else if (fetchEx is com.rcx.tv.data.JioApiClient.ChannelBlockedException) {
@@ -765,11 +766,11 @@ fun TvPlayerScreen(
                 } else if (retryCount.intValue >= 5) {
                     isBuffering = false
                     // A persistent 401/403 after the built-in credential refresh means the upstream
-                    // Jio login is dead — retrying won't help. In server/JTV mode that's fixed by
+                    // Jio login is dead — retrying won't help. In server/RCX-TV mode that's fixed by
                     // re-logging-in the Jio account on the server, so say so instead of "press OK".
                     val authExpired = fetchErr.contains("401") || fetchErr.contains("403")
                     playbackError = when {
-                        authExpired && (playerSetupMode == "server" || playerSetupMode == "jtv") ->
+                        authExpired && (SetupMode.isServerBacked(playerSetupMode)) ->
                             PlayerError(R.string.player_err_server_sign_in_expired, ErrorAction.Retry)
                         authExpired -> PlayerError(R.string.player_err_sign_in_expired, ErrorAction.Settings, ErrorAction.Retry)
                         else -> PlayerError(R.string.player_err_did_not_load, ErrorAction.Retry, ErrorAction.NextChannel)
@@ -990,14 +991,14 @@ fun TvPlayerScreen(
 
     // ─────────────────────────── v2 overlay + key model ───────────────────────────
 
-    val isTv = Jtv.isTv
+    val isTv = Rcx.isTv
     val portrait = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
     // Phone portrait has no banner state (its info is always on screen), so Back skips that step.
-    val isPhone = Jtv.form == FormFactor.Phone
+    val isPhone = Rcx.form == FormFactor.Phone
     val phonePortrait = isPhone && portrait
     // Tablet: the expanded player is a page (two columns when wide, else the phone page) until the
     // user asks for full screen. Saved, so turning the tablet while full screen stays full screen.
-    val isTablet = Jtv.form == FormFactor.Tablet
+    val isTablet = Rcx.form == FormFactor.Tablet
     var tabletFull by rememberSaveable { mutableStateOf(false) }
     val tabletPage = isTablet && !tabletFull
     val tabletTwoColumn = tabletPage && LocalConfiguration.current.screenWidthDp >= TabletTwoColumnMinWidthDp
@@ -1250,7 +1251,7 @@ fun TvPlayerScreen(
             override fun prepare() = sessionCalls.value.retry()
         }
         val session = androidx.media3.session.MediaSession.Builder(context, player)
-            .setId("jtv-player-${System.identityHashCode(exoPlayer)}")
+            .setId("rcx-player-${System.identityHashCode(exoPlayer)}")
             .build()
         onDispose { session.release() }
     }
@@ -1574,7 +1575,7 @@ fun TvPlayerScreen(
         autoVolume = audioNormalize,
         sleep = sleepTimerMin,
         paused = userPaused,
-        showRefresh = playerSetupMode == "server" || playerSetupMode == "jtv",
+        showRefresh = SetupMode.isServerBacked(playerSetupMode),
         refreshing = refreshingCreds,
     )
 
@@ -1622,7 +1623,7 @@ fun TvPlayerScreen(
     // Mini drag offset (swipe to close) and the video's box in each mode.
     val miniDrag = remember { MiniDrag() }
     LaunchedEffect(mini) { miniDrag.reset() }
-    val card = Jtv.form == FormFactor.Tablet || Jtv.isPhoneLandscape
+    val card = Rcx.form == FormFactor.Tablet || Rcx.isPhoneLandscape
     val videoMode = when {
         inPip -> VideoBox.Fill
         mini && !card -> VideoBox.MiniBar
@@ -1636,7 +1637,7 @@ fun TvPlayerScreen(
         !mini -> Modifier.fillMaxSize().background(
             when {
                 tabletPage -> appColors.bg // the tablet page follows the app theme
-                phonePortrait -> JtvDark.bg
+                phonePortrait -> RcxDark.bg
                 else -> Color.Black
             },
         )
@@ -1651,7 +1652,7 @@ fun TvPlayerScreen(
     }
 
 
-    JtvDarkOnly {
+    RcxDarkOnly {
       // Catch-up: overlays show "Replay · …" for the replayed show (see PlayerReplay.kt).
       val favNumbers = remember(currentGroup, currentChannels) {
           if (currentGroup == MainViewModel.GROUP_FAVORITES) positions(currentChannels) else emptyMap()
@@ -1951,7 +1952,7 @@ fun TvPlayerScreen(
                 PhonePortraitPlayer(ui = ui, d = overlayData, actionsState = actionsState, buffering = buffering)
             } else if (tabletPage) {
                 // The app theme (light or dark); the controls on the picture stay dark.
-                CompositionLocalProvider(LocalJtvColors provides appColors) {
+                CompositionLocalProvider(LocalRcxColors provides appColors) {
                     if (tabletTwoColumn) {
                         TabletLandscapePlayer(ui = ui, d = overlayData, actionsState = actionsState, buffering = buffering)
                     } else {

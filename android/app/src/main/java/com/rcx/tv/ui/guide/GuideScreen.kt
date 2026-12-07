@@ -80,15 +80,15 @@ import com.rcx.tv.data.CatchupRequest
 import com.rcx.tv.data.Channel
 import com.rcx.tv.data.EpgProgram
 import com.rcx.tv.data.SettingsManager
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.ui.components.closeOnOutsideTap
 import com.rcx.tv.ui.components.keepTapsInside
 import com.rcx.tv.ui.components.ChannelPlate
 import com.rcx.tv.ui.components.JText
-import com.rcx.tv.ui.components.JtvButton
-import com.rcx.tv.ui.components.JtvClickable
-import com.rcx.tv.ui.components.JtvClock
+import com.rcx.tv.ui.components.RcxButton
+import com.rcx.tv.ui.components.RcxClickable
+import com.rcx.tv.ui.components.RcxClock
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.formatDay
 import com.rcx.tv.ui.components.formatTime
@@ -140,8 +140,8 @@ fun GuideScreen(
     val context = LocalContext.current
     val settings = remember { SettingsManager(context) }
     val scope = rememberCoroutineScope()
-    val c = Jtv.colors
-    val form = Jtv.form
+    val c = Rcx.colors
+    val form = Rcx.form
     val isTv = form == FormFactor.Tv
     val isPhone = form == FormFactor.Phone
 
@@ -216,7 +216,7 @@ fun GuideScreen(
             }
             if (isTv && onTab != null) com.rcx.tv.ui.main.TvTabs(com.rcx.tv.ui.main.PhoneTab.Guide, onTab, Modifier.padding(end = 20.dp, top = 2.dp))
             // Phones show the time in the status bar.
-            if (Jtv.form != com.rcx.tv.theme.FormFactor.Phone) JtvClock(now, size = if (isTv) 22.sp else 20.sp)
+            if (Rcx.form != com.rcx.tv.theme.FormFactor.Phone) RcxClock(now, size = if (isTv) 22.sp else 20.sp)
         }
 
         if (epgMode == null) return@Column // setting still loading; draw nothing rather than flash
@@ -309,7 +309,7 @@ fun GuideScreen(
             Column(Modifier.fillMaxSize()) {
                 // ── Focused programme line ── TV/tablet only. On touch the grid is the UI: drag the
                 // timeline to move in time, tap a show for its details (owner: no extra header/buttons).
-                if (Jtv.form != com.rcx.tv.theme.FormFactor.Phone) {
+                if (Rcx.form != com.rcx.tv.theme.FormFactor.Phone) {
                     FocusLine(
                         channel = focusedChannel,
                         prog = focusedProg,
@@ -607,19 +607,19 @@ private fun GuideOff(onTurnOn: () -> Unit, onOpenSettings: () -> Unit) {
             Text(
                 stringResource(R.string.guide_off_message),
                 style = textStyle(22.sp, FontWeight.SemiBold),
-                color = Jtv.colors.tx,
+                color = Rcx.colors.tx,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(24.dp))
-            if (Jtv.form == com.rcx.tv.theme.FormFactor.Phone) {
+            if (Rcx.form == com.rcx.tv.theme.FormFactor.Phone) {
                 // Narrow screen: stack full-width so neither label is cut off.
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    JtvButton(stringResource(R.string.guide_turn_on), onTurnOn, Modifier.fillMaxWidth().focusRequester(first), primary = true, fontSize = 18.sp)
-                    JtvButton(stringResource(R.string.guide_open_settings), onOpenSettings, Modifier.fillMaxWidth(), fontSize = 18.sp)
+                    RcxButton(stringResource(R.string.guide_turn_on), onTurnOn, Modifier.fillMaxWidth().focusRequester(first), primary = true, fontSize = 18.sp)
+                    RcxButton(stringResource(R.string.guide_open_settings), onOpenSettings, Modifier.fillMaxWidth(), fontSize = 18.sp)
                 }
             } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                JtvButton(stringResource(R.string.guide_turn_on), onTurnOn, Modifier.focusRequester(first), primary = true, fontSize = 18.sp)
-                JtvButton(stringResource(R.string.guide_open_settings), onOpenSettings, fontSize = 18.sp)
+                RcxButton(stringResource(R.string.guide_turn_on), onTurnOn, Modifier.focusRequester(first), primary = true, fontSize = 18.sp)
+                RcxButton(stringResource(R.string.guide_open_settings), onOpenSettings, fontSize = 18.sp)
             }
         }
     }
@@ -633,8 +633,8 @@ private fun CategoryChips(
     selectedFocus: FocusRequester,
     downTarget: FocusRequester,
 ) {
-    val c = Jtv.colors
-    val isTv = Jtv.isTv
+    val c = Rcx.colors
+    val isTv = Rcx.isTv
     Row(
         Modifier
             .fillMaxWidth()
@@ -644,7 +644,7 @@ private fun CategoryChips(
     ) {
         categories.forEach { cat ->
             val isSel = cat == selected
-            JtvClickable(
+            RcxClickable(
                 onClick = { onSelect(cat) },
                 modifier = Modifier
                     .heightIn(min = if (isTv) 40.dp else 56.dp)
@@ -678,8 +678,8 @@ private fun FocusLine(
     onWatch: () -> Unit,
     onDetails: () -> Unit,
 ) {
-    val c = Jtv.colors
-    val isPhone = Jtv.form == FormFactor.Phone
+    val c = Rcx.colors
+    val isPhone = Rcx.form == FormFactor.Phone
     val okToReplay = stringResource(R.string.guide_ok_to_replay)
     val notReplayable = stringResource(R.string.guide_not_replayable)
     val noGuide = stringResource(R.string.guide_no_guide_for_channel)
@@ -702,8 +702,8 @@ private fun FocusLine(
             JText(meta, 16.sp, color = c.t2)
             if (showButtons) {
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    JtvButton(stringResource(R.string.guide_watch), onWatch, primary = true)
-                    JtvButton(stringResource(R.string.guide_details), onDetails)
+                    RcxButton(stringResource(R.string.guide_watch), onWatch, primary = true)
+                    RcxButton(stringResource(R.string.guide_details), onDetails)
                 }
             }
         }
@@ -719,8 +719,8 @@ private fun FocusLine(
                 JText(meta, 16.sp, color = c.t2)
             }
             if (showButtons) {
-                JtvButton(stringResource(R.string.guide_watch), onWatch, primary = true)
-                JtvButton(stringResource(R.string.guide_details), onDetails)
+                RcxButton(stringResource(R.string.guide_watch), onWatch, primary = true)
+                RcxButton(stringResource(R.string.guide_details), onDetails)
             }
         }
     }
@@ -729,15 +729,15 @@ private fun FocusLine(
 @Composable
 private fun TimeButtons(onEarlier: () -> Unit, onNow: () -> Unit, onLater: () -> Unit) {
     Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        JtvButton(stringResource(R.string.guide_earlier), onEarlier, minHeight = 56.dp)
-        JtvButton(stringResource(R.string.guide_now), onNow, minHeight = 56.dp)
-        JtvButton(stringResource(R.string.guide_later), onLater, minHeight = 56.dp)
+        RcxButton(stringResource(R.string.guide_earlier), onEarlier, minHeight = 56.dp)
+        RcxButton(stringResource(R.string.guide_now), onNow, minHeight = 56.dp)
+        RcxButton(stringResource(R.string.guide_later), onLater, minHeight = 56.dp)
     }
 }
 
 @Composable
 private fun TimeRuler(viewStart: Long, span: Long, now: Long, frozen: Dp, timeline: Dp) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val dpPerMs = timeline.value / span
     Row(Modifier.fillMaxWidth().height(30.dp)) {
         Spacer(Modifier.width(frozen))
@@ -793,7 +793,7 @@ private fun GuideRow(
     onTapChannel: () -> Unit,
     onTapTime: (t: Long, long: Boolean) -> Unit,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val density = LocalDensity.current
     val viewEnd = viewStart + span
     val tapTime by rememberUpdatedState(onTapTime)
@@ -897,7 +897,7 @@ private fun Cell(
     /** Can be watched again (catch-up): a small replay mark before the time. */
     replay: Boolean = false,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val w = (widthDp - 3.dp).coerceAtLeast(2.dp)
     val bg = when {
         focused -> c.inv
@@ -947,8 +947,8 @@ private fun GuideDetails(
     onWatchFromStart: (() -> Unit)?,
     onClose: () -> Unit,
 ) {
-    val c = Jtv.colors
-    val isPhone = Jtv.form == FormFactor.Phone
+    val c = Rcx.colors
+    val isPhone = Rcx.form == FormFactor.Phone
     val watchFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { watchFocus.requestFocus() } }
     // Opened by holding OK: the release of that same press must not "click" Watch. Swallow OK events
@@ -965,13 +965,13 @@ private fun GuideDetails(
                     } else false
                 }
                 .background(c.bg.copy(alpha = 0.8f))
-                .then(if (Jtv.isTv) Modifier else Modifier.closeOnOutsideTap(onClose))
+                .then(if (Rcx.isTv) Modifier else Modifier.closeOnOutsideTap(onClose))
                 .padding(16.dp),
             contentAlignment = Alignment.Center,
         ) {
             Column(
                 Modifier
-                    .then(if (Jtv.isTv) Modifier else Modifier.keepTapsInside())
+                    .then(if (Rcx.isTv) Modifier else Modifier.keepTapsInside())
                     .then(if (isPhone) Modifier.fillMaxWidth() else Modifier.width(600.dp))
                     .clip(RoundedCornerShape(10.dp))
                     .background(c.s1)
@@ -1015,14 +1015,14 @@ private fun GuideDetails(
                     val live = if (onNow || prog == null) stringResource(R.string.guide_watch) else stringResource(R.string.guide_watch_live)
                     if (past && onWatchFromStart != null) {
                         // A finished show: replaying it is the point of opening it.
-                        JtvButton(stringResource(R.string.guide_watch_from_start), onWatchFromStart, Modifier.focusRequester(watchFocus), primary = true, fontSize = 18.sp)
-                        JtvButton(live, onWatch, fontSize = 18.sp)
+                        RcxButton(stringResource(R.string.guide_watch_from_start), onWatchFromStart, Modifier.focusRequester(watchFocus), primary = true, fontSize = 18.sp)
+                        RcxButton(live, onWatch, fontSize = 18.sp)
                     } else {
-                        JtvButton(live, onWatch, Modifier.focusRequester(watchFocus), primary = true, fontSize = 18.sp)
+                        RcxButton(live, onWatch, Modifier.focusRequester(watchFocus), primary = true, fontSize = 18.sp)
                         // The show on now, from its beginning (when Jio offers catch-up for it).
-                        if (onWatchFromStart != null) JtvButton(stringResource(R.string.guide_watch_from_start), onWatchFromStart, fontSize = 18.sp)
+                        if (onWatchFromStart != null) RcxButton(stringResource(R.string.guide_watch_from_start), onWatchFromStart, fontSize = 18.sp)
                     }
-                    JtvButton(stringResource(R.string.guide_close), onClose, fontSize = 18.sp)
+                    RcxButton(stringResource(R.string.guide_close), onClose, fontSize = 18.sp)
                 }
             }
         }

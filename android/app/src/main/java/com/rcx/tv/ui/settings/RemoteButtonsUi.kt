@@ -47,9 +47,9 @@ import com.rcx.tv.data.RemoteKeys
 import com.rcx.tv.data.RemoteProfile
 import com.rcx.tv.data.SettingsManager
 import com.rcx.tv.theme.FormFactor
-import com.rcx.tv.theme.Jtv
+import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.JText
-import com.rcx.tv.ui.components.JtvButton
+import com.rcx.tv.ui.components.RcxButton
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.textStyle
 import kotlinx.coroutines.launch
@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
 /** Who sees "Remote buttons": TV, or a phone/tablet with a hardware keyboard or D-pad attached. */
 @Composable
 internal fun remoteButtonsAvailable(): Boolean {
-    if (Jtv.isTv) return true
+    if (Rcx.isTv) return true
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     return cfg.keyboard != android.content.res.Configuration.KEYBOARD_NOKEYS ||
         cfg.navigation == android.content.res.Configuration.NAVIGATION_DPAD
@@ -85,8 +85,8 @@ internal fun RemoteButtonsScreen(modifier: Modifier, onClose: () -> Unit) {
     val context = LocalContext.current
     val settings = remember { SettingsManager(context) }
     val scope = rememberCoroutineScope()
-    val c = Jtv.colors
-    val isTv = Jtv.isTv
+    val c = Rcx.colors
+    val isTv = Rcx.isTv
     val map by settings.remoteKeyMapFlow.collectAsState(initial = RemoteKeys.Default)
     val upIsNext by settings.upIsNextChannelFlow.collectAsState(initial = true)
     var sheet by remember { mutableStateOf<RemoteSheet>(RemoteSheet.None) }
@@ -109,7 +109,7 @@ internal fun RemoteButtonsScreen(modifier: Modifier, onClose: () -> Unit) {
         }
     }
 
-    val gutter = when (Jtv.form) { FormFactor.Tv -> 48.dp; FormFactor.Tablet -> 32.dp; else -> 16.dp }
+    val gutter = when (Rcx.form) { FormFactor.Tv -> 48.dp; FormFactor.Tablet -> 32.dp; else -> 16.dp }
     Column(
         modifier.fillMaxSize().background(c.bg).padding(horizontal = gutter, vertical = if (isTv) 27.dp else 8.dp),
     ) {
@@ -224,7 +224,7 @@ private fun CaptureDialog(
     onClear: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val c = Jtv.colors
+    val c = Rcx.colors
     val cancelFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { cancelFocus.requestFocus() } }
     var holding by remember { mutableStateOf<UiText?>(null) }
@@ -293,8 +293,8 @@ private fun CaptureDialog(
             )
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                JtvButton(stringResource(R.string.common_cancel), onDismiss, Modifier.focusRequester(cancelFocus))
-                if (current.isNotEmpty()) JtvButton(stringResource(R.string.remote_remove), onClear)
+                RcxButton(stringResource(R.string.common_cancel), onDismiss, Modifier.focusRequester(cancelFocus))
+                if (current.isNotEmpty()) RcxButton(stringResource(R.string.remote_remove), onClear)
             }
         }
     }
