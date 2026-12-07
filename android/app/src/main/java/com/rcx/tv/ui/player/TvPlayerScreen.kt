@@ -269,6 +269,10 @@ fun TvPlayerScreen(
     // fallback is held here, not saved: it only lasts for this player screen.
     val recovery = remember { com.rcx.tv.player.PlaybackRecovery(clock = android.os.SystemClock::elapsedRealtime) }
     val recoveryRun = remember { object { var job: kotlinx.coroutines.Job? = null } }
+    // QualityPolicy: "auto" means Highest. A confirmed stall steps the cap down one rung, 45 s of steady
+    // playing steps it back up. `qpStep` mirrors qp.recoveryStep so the track-selector effect re-runs.
+    val qp = remember { com.rcx.tv.player.QualityPolicy(clock = android.os.SystemClock::elapsedRealtime) }
+    var qpStep by remember { mutableIntStateOf(0) }
     var reconnecting by remember { mutableStateOf(false) }
     var decoderFallback by remember { mutableStateOf(false) }
     val pausedNow = rememberUpdatedState(userPaused)
@@ -387,7 +391,7 @@ fun TvPlayerScreen(
             .setLoadErrorHandlingPolicy(com.rcx.tv.player.JioLoadErrorHandlingPolicy())
     }
 
-    LaunchedEffect(exoPlayer, language, quality) {
+    LaunchedEffect(exoPlayer, language, quality, qpStep) {
         // NOTE: the anti-glitch setAllowVideoNonSeamlessAdaptiveness(false) is applied in
         // RcxPlayerFactory — it lives on DefaultTrackSelector.Parameters.Builder, not on the base
         // TrackSelectionParameters.Builder that buildUpon() returns here. It persists across these
@@ -403,16 +407,13 @@ fun TvPlayerScreen(
         // Pinning min == max keeps the chosen tier locked. This can't black-screen: DefaultTrackSelector
         // has exceedVideoConstraintsIfNecessary=true by default, so a channel whose top rendition is
         // below the floor still falls back to its best available.
-        when (quality) {
-            // "low" is a deliberate data-saver / weak-link choice, so keep it a ceiling only and let
-            // ABR drop further if the network genuinely can't hold 480p.
-            "low" -> builder.setMaxVideoSize(854, 480)
-            "medium" -> builder.setMinVideoSize(1280, 720).setMaxVideoSize(1280, 720)
-            "high" -> builder.setMinVideoSize(1920, 1080).setMaxVideoSize(1920, 1080)
-            // "auto": no floor — ABR adapts freely, but it now *starts* high because the bandwidth
-            // meter is seeded optimistically in RcxPlayerFactory instead of ramping from the floor.
-            else -> builder.setMaxVideoSize(1920, 1080)
-        }
+        // "auto" (shown as "Highest") = no cap; recovery may lower it temporarily. Manual choices are never
+        // lowered by QualityPolicy. Pinned min==max for high/medium keeps the chosen tier locked; the
+        // selector's exceedVideoConstraintsIfNecessary stops that from black-screening.
+        com.rcx.tv.player.QualityPolicy.apply(
+            builder,
+            qp.paramsFor(com.rcx.tv.player.QualityPolicy.parse(quality)),
+        )
 
         exoPlayer.trackSelectionParameters = builder.build()
     }
@@ -464,7 +465,12 @@ fun TvPlayerScreen(
                 is com.rcx.tv.player.PlaybackRecovery.Action.DecoderFallback ->
                     // Rebuilds the player (software decoders allowed, no tunneling); the load effect then
                     // gives the new instance its media source.
-                    if (decoderFallback) exoPlayer.prepare() else decoderFallback = true
+                    if (decoderFallback) exoPlayer.prepare() else {
+                        decoderFallback = true
+                        // Software decoding can't keep up with the top rendition: take one rung off so the
+                        // fallback and QualityPolicy cooperate instead of stalling again.
+                        if (qp.onStall()) qpStep = qp.recoveryStep
+                    }
                 is com.rcx.tv.player.PlaybackRecovery.Action.GiveUp -> Unit
             }
         }
@@ -576,6 +582,14 @@ fun TvPlayerScreen(
         recoveryRun.job?.cancel()
         reconnecting = false
         recovery.reset() // fresh budget per zap
+        qp.reset(); qpStep = 0
+    }
+    // Steady-playing ticks let QualityPolicy climb back up a rung at a time after a downshift.
+    LaunchedEffect(exoPlayer) {
+        while (true) {
+            delay(5_000)
+            if (exoPlayer.isPlaying) { if (qp.onPlaying()) qpStep = qp.recoveryStep } else qp.onNotPlaying()
+        }
     }
     // A quality change doesn't reload the stream, so it must not hide an error (that left a black screen).
     LaunchedEffect(quality) { retryCount.intValue = 0 }
@@ -826,7 +840,10 @@ fun TvPlayerScreen(
                 android.util.Log.d("TvPlayer", "Buffering watchdog: audio kick ${kickCount.intValue}")
                 audioKick++
             }
-            recovery.checkStall()?.let(::act)
+            recovery.checkStall()?.let { stall ->
+                if (qp.onStall()) qpStep = qp.recoveryStep
+                act(stall)
+            }
         }
     }
 

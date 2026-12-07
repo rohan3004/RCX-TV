@@ -35,7 +35,7 @@
 
     <!-- Picture and sound -->
     <string name="settings_quality">पिक्चर क्वालिटी</string>
-    <string name="settings_quality_auto">अपने-आप</string>
+    <string name="settings_quality_auto">सर्वोच्च</string>
     <string name="settings_quality_high">हाई (1080p)</string>
     <string name="settings_quality_medium">मीडियम (720p)</string>
     <string name="settings_quality_low">लो (480p)</string>

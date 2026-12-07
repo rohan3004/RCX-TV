@@ -35,7 +35,7 @@
 
     <!-- Picture and sound -->
     <string name="settings_quality">Picture quality</string>
-    <string name="settings_quality_auto">Automatic</string>
+    <string name="settings_quality_auto">Highest</string>
     <string name="settings_quality_high">High (1080p)</string>
     <string name="settings_quality_medium">Medium (720p)</string>
     <string name="settings_quality_low">Low (480p)</string>
