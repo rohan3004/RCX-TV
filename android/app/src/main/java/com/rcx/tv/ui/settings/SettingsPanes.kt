@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -108,6 +109,10 @@ internal fun SettingsTwoPane(
     var selectedTitle by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(groups.firstOrNull()?.title.orEmpty()) }
     val selected = groups.firstOrNull { it.title == selectedTitle } ?: groups.firstOrNull()
     val detailFocus = remember { FocusRequester() }
+    val sidebarFocus = remember { FocusRequester() }
+    var detailHasFocus by remember { androidx.compose.runtime.mutableStateOf(false) }
+    // Back inside the detail pane returns to the sidebar (then the shell sends it to the rail, then Home).
+    androidx.activity.compose.BackHandler(enabled = detailHasFocus) { runCatching { sidebarFocus.requestFocus() } }
 
     Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
         // Sidebar
@@ -118,7 +123,7 @@ internal fun SettingsTwoPane(
                 stringResource(R.string.common_settings), style = Rcx.type.title2, color = c.tx,
                 modifier = Modifier.padding(start = 14.dp, bottom = 14.dp), maxLines = 1,
             )
-            LazyColumn(Modifier.weight(1f).focusRestorer(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LazyColumn(Modifier.weight(1f).focusRequester(sidebarFocus).focusRestorer(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(groups, key = { it.title }) { g ->
                     val isSel = g.title == selected?.title
                     val label = if (g.items.firstOrNull()?.key == "hw") stringResource(R.string.settings_group_problems) else g.title
@@ -162,7 +167,7 @@ internal fun SettingsTwoPane(
         }
 
         // Detail
-        Column(Modifier.weight(1f).fillMaxHeight()) {
+        Column(Modifier.weight(1f).fillMaxHeight().onFocusChanged { detailHasFocus = it.hasFocus }) {
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     selected?.title.orEmpty(), style = Rcx.type.title1, color = c.tx, maxLines = 1, overflow = TextOverflow.Ellipsis,
