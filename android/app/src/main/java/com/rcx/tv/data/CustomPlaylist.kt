@@ -205,7 +205,7 @@ object CustomPlaylist {
         Net.client.newBuilder().callTimeout(5, TimeUnit.SECONDS).build().newCall(req).execute().use { res ->
             val src = res.body?.source() ?: return 2
             src.request(256)
-            val head = src.buffer.readUtf8(minOf(256L, src.buffer.size)).trimStart('﻿', ' ', '\n', '\r', '\t')
+            val head = src.buffer.readUtf8(minOf(256L, src.buffer.size)).trimStart('\uFEFF', ' ', '\n', '\r', '\t')
             when {
                 head.startsWith("#EXTM3U") -> 0
                 head.startsWith("<MPD") || head.startsWith("<?xml") -> 1
