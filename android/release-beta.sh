@@ -25,8 +25,11 @@ CERTS=$("$BT/apksigner" verify --print-certs "$APK")
 BADGING=$("$BT/aapt2" dump badging "$APK")
 [[ "$BADGING" == *"versionName='$VER'"* ]] || { echo "APK versionName is not $VER" >&2; exit 1; }
 
-OUT="$(mktemp -d)/JTV-$TAG.apk"
+OUT="$(mktemp -d)/RCX-TV-$TAG.apk"
 cp "$APK" "$OUT"
+# The in-app updater needs this file next to the APK (it verifies the download against it).
+(cd "$(dirname "$OUT")" \
+  && { sha256sum "$(basename "$OUT")" 2>/dev/null || shasum -a 256 "$(basename "$OUT")"; } > "$(basename "$OUT").sha256")
 # The release page shows only this beta's notes: BETA_NOTES.md up to its "Earlier betas" part.
 NOTES="$(dirname "$OUT")/notes.md"
 awk '/^---$/ || /^## Earlier betas/{exit} {print}' ../.github/BETA_NOTES.md > "$NOTES"
@@ -35,7 +38,7 @@ grep -q "^## New in" "$NOTES" || { echo "No '## New in' section in BETA_NOTES.md
 run git push origin "$BRANCH"
 run git tag "$TAG"
 run git push origin "$TAG"
-run gh release create "$TAG" "$OUT" --title "JTV $TAG" --notes-file "$NOTES" --prerelease --target "$BRANCH"
+run gh release create "$TAG" "$OUT" "$OUT.sha256" --title "RCX-TV $TAG" --notes-file "$NOTES" --prerelease --target "$BRANCH"
 
 # One beta at a time: delete the other beta pre-releases (same rule as build-apk.yml). Stable is never touched.
 gh release list -L 100 --json tagName,isPrerelease -q '.[] | select(.isPrerelease) | .tagName' |

@@ -1,30 +1,26 @@
 <div align="center">
 
-<img src="screenshot/jtv-mark.svg" width="120" alt="JTV" />
+<img src="screenshot/rcx-mark.svg" width="120" alt="RCX-TV" />
 
-# JTV — Live TV, made easy
+# RCX-TV — Live TV, made easy
 
 **Live TV that anyone at home can use: on the big TV with a plain remote, on your phone, and on your tablet.**
 
-[![Stable](https://img.shields.io/github/v/release/F-e-n-y-x/JioTV-AndroidTV-?label=stable&color=success)](https://github.com/F-e-n-y-x/JioTV-AndroidTV-/releases/latest)
-[![Beta](https://img.shields.io/github/v/release/F-e-n-y-x/JioTV-AndroidTV-?include_prereleases&label=v2%20beta&color=F0A12E)](https://github.com/F-e-n-y-x/JioTV-AndroidTV-/releases)
+[![Stable](https://img.shields.io/github/v/release/rohan3004/RCX-TV?label=stable&color=success)](https://github.com/rohan3004/RCX-TV/releases/latest)
+[![Beta](https://img.shields.io/github/v/release/rohan3004/RCX-TV?include_prereleases&label=beta&color=F0A12E)](https://github.com/rohan3004/RCX-TV/releases)
 ![Android](https://img.shields.io/badge/Android-7.0%20%E2%86%92%2016-3DDC84?logo=android&logoColor=white)
-[![Downloads](https://img.shields.io/github/downloads/F-e-n-y-x/JioTV-AndroidTV-/total?color=111113)](https://github.com/F-e-n-y-x/JioTV-AndroidTV-/releases)
+[![Downloads](https://img.shields.io/github/downloads/rohan3004/RCX-TV/total?color=111113)](https://github.com/rohan3004/RCX-TV/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/F-e-n-y-x)
-[![Support by UPI](https://img.shields.io/badge/Support-UPI-F0A12E)](#-support-jtv)
 
-<a href="https://github.com/F-e-n-y-x/JioTV-AndroidTV-/releases/latest"><b>⬇️ Download stable (1.5.x)</b></a>
+<a href="https://github.com/rohan3004/RCX-TV/releases/latest"><b>⬇️ Download stable (1.5.x)</b></a>
 &nbsp;·&nbsp;
-<a href="https://github.com/F-e-n-y-x/JioTV-AndroidTV-/releases"><b>🧪 Try the v2 beta</b></a>
-&nbsp;·&nbsp;
-<a href="#-support-jtv"><b>💚 Support JTV</b></a>
+<a href="https://github.com/rohan3004/RCX-TV/releases"><b>🧪 All releases (including betas)</b></a>
 
 </div>
 
 ---
 
-## 🧪 Meet JTV 2.0 (beta)
+## 🧪 Meet RCX-TV
 
 A ground-up redesign called **"Everyday"**. It has a calm near-black or light look, one warm amber accent, and the same layout on every screen size. It is tuned for 10-foot TV viewing and for people who just want to watch TV.
 
@@ -85,23 +81,23 @@ A ground-up redesign called **"Everyday"**. It has a calm near-black or light lo
 - ⚡ **Fast.** Zapping up and down is near-instant, because the channels around you are fetched ahead of time.
 - 🪶 **Still tiny.** The APK is about **3 MB** and runs smoothly on cheap TV boxes.
 
-> **Beta notes:** from beta 31, v2 is the **Latest** release, so the 1.5.x app offers it as an update. Install it over 1.5.x and your login and favourites are kept. Once on v2, you'll be offered newer betas and the final 2.0. Found something odd? [Open an issue](https://github.com/F-e-n-y-x/JioTV-AndroidTV-/issues) and tell me your device. It really helps.
+> **Beta notes:** RCX-TV is a fork of RCX-TV and is still in beta. Found something odd? [Open an issue](https://github.com/rohan3004/RCX-TV/issues) and tell us your device.
 
 ---
 
 ## 📥 Install
 
 1. Download the APK:
-   - **Latest:** `JTV-v2.0-beta.37.apk` from [Releases → Latest](https://github.com/F-e-n-y-x/JioTV-AndroidTV-/releases/latest).
-   - **Older 1.5.x:** `JTV-v1.5.x.apk` from [Releases](https://github.com/F-e-n-y-x/JioTV-AndroidTV-/releases).
+   - `RCX-TV-v<version>.apk` from [Releases](https://github.com/rohan3004/RCX-TV/releases). Each release also lists the file's SHA-256 (`RCX-TV-v<version>.apk.sha256`); the in-app updater checks it before installing.
+   - Builds of the old JTV app (`com.fenyx.jtv`) are a different app and do not update to RCX-TV; install RCX-TV alongside or after removing it.
 2. **Install it on your TV.**
    - The easiest way is to copy it to a USB stick and open it with a file manager such as **X-plore** or **File Commander**.
    - Or use ADB:
      ```bash
      adb connect <YOUR_TV_IP>:5555
-     adb install -r JTV-v2.0-beta.37.apk
+     adb install -r RCX-TV-v<version>.apk
      ```
-3. **Sign in.** Use your Jio number and OTP, or connect to your own [JTV server](#%EF%B8%8F-companion-server-optional) with an access code.
+3. **Sign in.** Use your Jio number and OTP, or connect to your own [RCX-TV server](#%EF%B8%8F-companion-server-optional) with an access code.
 
 Updates arrive through the in-app updater. All releases are signed with the same key, so updating keeps your login and favourites.
 
@@ -131,9 +127,9 @@ Updates arrive through the in-app updater. All releases are signed with the same
    - **Move to top** and **Move to bottom** are one-press shortcuts.
 3. **Group by category:** choose this to line them up as all News, then Movies, then Music. Categories keep the order they first appear in.
 4. **Back up and restore** (Settings → Favourites):
-   - **Back Up Favourites** saves them to `Downloads/JTV-favourites-backup.json`, which stays after you uninstall.
+   - **Back Up Favourites** saves them to `Downloads/RCX-TV-backup.json`, which stays after you uninstall.
    - After a fresh install, choose **Restore Favourites**.
-   - On boxes without a file picker, open the file with JTV from any file manager.
+   - On boxes without a file picker, open the file with RCX-TV from any file manager.
 
 Your order is used everywhere, including in the player: CH+/CH− follow it.
 
@@ -146,7 +142,7 @@ Your order is used everywhere, including in the player: CH+/CH− follow it.
 
 ## 🔊 Voice Boost (dialogue enhancer)
 
-Many channels mix dialogue too quietly under loud music and effects, and most TVs can't fix that. JTV can.
+Many channels mix dialogue too quietly under loud music and effects, and most TVs can't fix that. RCX-TV can.
 
 1. Open the player panel (**→**).
 2. Choose **Voice Boost**: Off → Low → Medium → High → Max.
@@ -164,7 +160,7 @@ OTP. The app still plays channels straight from Jio; the server only hands out t
 The app finds your server by itself: **Sign-in → Self-hosted server** lists the servers on your home
 network (beta 14+). Both kinds of server use one port, **29180**.
 
-| | **JTV server** (full) | **JTV lite** |
+| | **RCX-TV server** (full) | **RCX-TV lite** |
 |---|---|---|
 | What it is | Docker image (Node + React) | One small file, **under 1 MB** |
 | Runs on | NAS, home server, Raspberry Pi, any Docker host | OpenWrt routers, Raspberry Pi, any Linux or Windows PC, Docker |
@@ -173,17 +169,17 @@ network (beta 14+). Both kinds of server use one port, **29180**.
 | Web player in the browser | ✅ | — |
 | M3U playlist + EPG for VLC, TiviMate, Kodi… | ✅ | — |
 
-**JTV server**, the ready-made image (Portainer stack, `docker run` and compose in [`server/README.md`](server/README.md)):
+**RCX-TV server**, the ready-made image (Portainer stack, `docker run` and compose in [`server/README.md`](server/README.md)):
 
 ```bash
-docker run -d --name jtv-server --restart unless-stopped -p 29180:29180 \
-  -v jtv-data:/app/data ghcr.io/f-e-n-y-x/jiotv-server:latest
+docker run -d --name rcx-server --restart unless-stopped -p 29180:29180 \
+  -v rcx-data:/app/data ghcr.io/rohan3004/rcx-server:latest
 ```
 
-**JTV lite** on an OpenWrt router (download it for other machines from [Releases](https://github.com/F-e-n-y-x/JioTV-AndroidTV-/releases/tag/lite-v0.1.0); details in [`lite/README.md`](lite/README.md)):
+**RCX-TV lite** on an OpenWrt router (binaries for other machines are on the [Releases](https://github.com/rohan3004/RCX-TV/releases) page; details in [`lite/README.md`](lite/README.md)):
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/F-e-n-y-x/JioTV-AndroidTV-/v2-lab/lite/openwrt/install.sh | sh
+wget -qO- https://raw.githubusercontent.com/rohan3004/RCX-TV/main/lite/openwrt/install.sh | sh
 ```
 
 Then open `http://<server-ip>:29180`, set a password, sign in to Jio with your number and OTP, and
@@ -196,26 +192,24 @@ enter the access code in the app.
 You need the Android SDK and JDK 17 or later.
 
 ```bash
-git clone https://github.com/F-e-n-y-x/JioTV-AndroidTV-.git
-cd JioTV-AndroidTV-/android
+git clone https://github.com/rohan3004/RCX-TV.git
+cd RCX-TV/android
 ./gradlew assembleDebug        # → app/build/outputs/apk/debug/app-debug.apk
 ```
-
-The v2 beta lives on the [`v2-lab`](https://github.com/F-e-n-y-x/JioTV-AndroidTV-/tree/v2-lab) branch.
 
 <details>
 <summary><b>Signed release builds</b></summary>
 
 1. Put a `keystore.properties` file next to `android/gradlew`. It's gitignored.
    ```properties
-   storeFile=jtv-release.keystore
+   storeFile=rcx-release.keystore
    storePassword=YOUR_STORE_PASSWORD
    keyAlias=YOUR_ALIAS
    keyPassword=YOUR_KEY_PASSWORD
    ```
 2. Create the keystore once:
    ```bash
-   keytool -genkeypair -v -keystore jtv-release.keystore -alias jtv -keyalg RSA -keysize 2048 -validity 10000
+   keytool -genkeypair -v -keystore rcx-release.keystore -alias rcx -keyalg RSA -keysize 2048 -validity 10000
    ```
 3. Build:
    ```bash
@@ -267,15 +261,15 @@ The **"Everyday"** redesign for TV, phone and tablet:
   couldn't pick **Add to Favorites** or **Move**. Now the menu stays open until you press OK on the
   option you want.
 - **Back up and restore favourites.** In **Settings → Favourites**, save your favourites to
-  `Downloads/JTV-favourites-backup.json` and restore them after reinstalling. Restore adds to your
+  `Downloads/RCX-TV-backup.json` and restore them after reinstalling. Restore adds to your
   current favourites and never deletes any. On boxes without a file picker, open the backup file
-  with JTV from a file manager.
+  with RCX-TV from a file manager.
 
 ### v1.5.7
-- **Stays signed in even if Jio drops the session.** If Jio ever rejects the saved login, JTV now
+- **Stays signed in even if Jio drops the session.** If Jio ever rejects the saved login, RCX-TV now
   rebuilds the session from your existing sign-in (the same token exchange the JioTV apps use)
   instead of asking for a new OTP. Works for phone sign-in (after signing in once on v1.5.7) and the
-  JTV server.
+  RCX-TV server.
 - **No more refresh spam from an error screen.** While the player shows an error, it stops
   re-requesting the stream every minute.
 - **Server: full TV guide for IPTV players.** `/epg.xml` (and the new `/epg.xml.gz`) now include the
@@ -288,7 +282,7 @@ The **"Everyday"** redesign for TV, phone and tablet:
 
 ### v1.5.6
 - **Streams no longer stop after a while** (issue #3). Jio's login has a 12-hour access token and a
-  refresh token that breaks if it's used several times at once. JTV used to refresh only *after* the
+  refresh token that breaks if it's used several times at once. RCX-TV used to refresh only *after* the
   token had expired, and also on every channel Jio refuses (each Zee channel press), sometimes in
   parallel. That eventually made Jio reject the refresh token, and only a new sign-in helped.
   Now the app and the server:
@@ -299,7 +293,7 @@ The **"Everyday"** redesign for TV, phone and tablet:
 
 ### v1.5.5
 - **More Zee channels play again.** Zee Bangla, Zee Tamil, Zee Yuva, Zee Cinemalu, Zee Sarthak,
-  Zee Classic and Zee Bangla Sonar were failing because Jio sends a broken DASH link for them. JTV now
+  Zee Classic and Zee Bangla Sonar were failing because Jio sends a broken DASH link for them. RCX-TV now
   checks it and switches to the working HLS stream, and sends the correct headers for its decryption key.
 - **Clear message when Jio doesn't carry a channel.** Most other Zee Entertainment channels (Zee TV,
   Zee Cinema, &Pictures, Zee Talkies…) have been removed from JioTV by Jio itself: every Jio endpoint
@@ -375,41 +369,15 @@ The **"Everyday"** redesign for TV, phone and tablet:
 ### v1.2
 - **DRM channels no longer cut out every ~2 minutes** (transparent stream-token refresh), fixed release-build crashes, off-by-default tunneling, smoother buffering, instant cached startup, app-icon fix, and `targetSdk 36`.
 
-See the [Releases page](https://github.com/F-e-n-y-x/JioTV-AndroidTV-/releases) for full notes and downloads.
+See the [Releases page](https://github.com/rohan3004/RCX-TV/releases) for full notes and downloads.
 
 </details>
 
 ---
 
-## 💚 Support JTV
-
-JTV is free, open source and built in spare time. If it's your everyday TV app, or saves you a set-top box, you can chip in. Contributions go into research (how Jio's streams, guide and replays work), test devices (TV boxes, sticks and remotes the app has to run on) and keeping the server and builds running.
-
-### 🌍 Anywhere in the world: GitHub Sponsors
-
-Monthly or one-time, by card, straight through GitHub (no fee taken by GitHub).
-
-<p align="center">
-  <a href="https://github.com/sponsors/F-e-n-y-x"><img src="https://img.shields.io/badge/Sponsor_on_GitHub-%E2%9D%A4-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white&labelColor=0F1115" alt="Sponsor JTV on GitHub"></a>
-</p>
-
-### 🇮🇳 In India: UPI
-
-<p align="center">
-  <img src="screenshot/jtv-support-upi.svg" width="640" alt="Support JTV by UPI. Scan the QR code with any UPI app, or pay to the UPI ID ayushsoni2911@okaxis (Ayush Soni).">
-</p>
-
-| | |
-| :--- | :--- |
-| **UPI ID** | `ayushsoni2911@okaxis` |
-| **Name** | Ayush Soni |
-| **Apps** | Google Pay, PhonePe, Paytm, BHIM or any UPI app (India) |
-
-Can't send money? Starring the repo, [reporting a bug](https://github.com/F-e-n-y-x/JioTV-AndroidTV-/issues) or telling a friend about JTV helps just as much.
-
----
-
 ## 🙏 Credits
+
+RCX-TV is a fork of the JTV app by Ayush (F-e-n-y-x), used under the Apache License 2.0 (see [NOTICE](NOTICE)).
 
 Built with reference to, and inspiration from:
 - [dineshintry/plugin.kodi.jiotv](https://github.com/dineshintry/plugin.kodi.jiotv)
@@ -421,8 +389,8 @@ The UI font is [Anek Latin](https://github.com/EkType/Anek) (SIL Open Font Licen
 
 ## ⚖️ Disclaimer
 
-JTV is an independent, unofficial client made for **educational purposes**. It is **not** affiliated with, authorised, maintained, or endorsed by JioTV, Jio Platforms or Reliance. You need a valid Jio account to sign in, and you're responsible for how you use it.
+RCX-TV is an independent, unofficial client made for **educational purposes**. It is **not** affiliated with, authorised, maintained, or endorsed by JioTV, Jio Platforms or Reliance. You need a valid Jio account to sign in, and you're responsible for how you use it.
 
 ## 📄 License
 
-[Apache License 2.0](LICENSE). You're free to use, modify, fork or port JTV, as long as you keep the copyright and licence notice ([NOTICE](NOTICE)).
+[Apache License 2.0](LICENSE). You're free to use, modify, fork or port RCX-TV, as long as you keep the copyright and licence notice ([NOTICE](NOTICE)).

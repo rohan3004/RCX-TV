@@ -1,6 +1,6 @@
 # JTV 2.0 beta 37
 
-> **Latest release.** The 1.5.x app offers this as an update. Install `JTV-v2.0-beta.37.apk` over your current version, and your login and favourites are kept. Notes for earlier betas are in [BETA_NOTES.md](https://github.com/F-e-n-y-x/JioTV-AndroidTV-/blob/main/.github/BETA_NOTES.md#earlier-betas).
+> **Latest release.** The 1.5.x app offers this as an update. Install `JTV-v2.0-beta.37.apk` over your current version, and your login and favourites are kept. Notes for earlier betas are in [BETA_NOTES.md](https://github.com/rohan3004/RCX-TV/blob/main/.github/BETA_NOTES.md#earlier-betas).
 
 ## New in beta 37
 - **Zee channels no longer show YRF Music (#30, #35, #36).** For some Zee channels (&Pictures HD, &TV HD, Zee Bangla, Zee Marathi, Zee Yuva, Zee Cinemalu, Zing), Jio sends YRF Music inside their high-quality stream. The app now plays Jio's other stream for Zee channels, which shows the real channel. It goes up to 720p; channels the outside Zee source carries still start in 1080p.

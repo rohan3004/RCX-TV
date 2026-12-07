@@ -1,8 +1,11 @@
-JTV — Live TV client for Android TV
+RCX-TV — Live TV client for Android TV
+Copyright 2026 RCX-TV contributors (https://github.com/rohan3004/RCX-TV)
+
+RCX-TV is a fork of JTV.
 Copyright 2026 Ayush (F-e-n-y-x) and JTV contributors
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
-JTV is an unofficial client and is not affiliated with, endorsed by, or sponsored by Jio Platforms Ltd
+RCX-TV is an unofficial client and is not affiliated with, endorsed by, or sponsored by Jio Platforms Ltd
 or Reliance. "JioTV" and related marks belong to their respective owners.
 
 This product bundles the Anek Latin and Anek Devanagari typefaces (subsets, merged per weight),

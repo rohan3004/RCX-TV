@@ -13,8 +13,8 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  # ghcr.io/f-e-n-y-x/jiotv-server (metadata-action lowercases it)
-  IMAGE_NAME: ${{ github.repository_owner }}/jiotv-server
+  # ghcr.io/rohan3004/rcx-server (metadata-action lowercases it)
+  IMAGE_NAME: ${{ github.repository_owner }}/rcx-server
 
 jobs:
   build-and-push:
