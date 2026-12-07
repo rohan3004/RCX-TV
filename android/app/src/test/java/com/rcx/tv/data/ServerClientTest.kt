@@ -32,4 +32,12 @@ class ServerClientTest {
         assertFalse(ServerClient.hasHost("my server"))
         assertFalse(ServerClient.hasHost("http://"))
     }
+
+    @Test
+    fun noBuiltInServerAddresses() {
+        assertTrue(ServerClient.ACCESS_CODE_SERVER_URLS.isEmpty())
+        assertTrue(ServerClient.candidateUrls(SetupMode.CODE, "").none { it.contains("192.168.10.10") || it.contains("ayushsoni") })
+        assertEquals(listOf("http://10.0.0.5:29180"), ServerClient.candidateUrls(SetupMode.SERVER, "http://10.0.0.5:29180"))
+        assertTrue(ServerClient.candidateUrls(null, "http://x").isEmpty())
+    }
 }

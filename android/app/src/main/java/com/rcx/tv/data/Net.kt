@@ -63,6 +63,12 @@ object Net {
     }
 
     /**
+     * For calls that carry the server access code: same pool and settings as [client], but plain `http://`
+     * only to home-network hosts (see [NetPolicy]).
+     */
+    val serverClient: OkHttpClient by lazy { client.newBuilder().addInterceptor(NetPolicy.lanOnlyInterceptor).build() }
+
+    /**
      * Opens (and pools) connections to Jio's video CDNs in the background at app start, so the first
      * channel doesn't also pay for DNS + TCP + TLS (often 300–800 ms on a cold box). Fire-and-forget.
      */

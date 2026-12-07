@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_cleartext_blocked">This server address must use https://. Plain http:// is only allowed on your home network.</string>
+</resources>

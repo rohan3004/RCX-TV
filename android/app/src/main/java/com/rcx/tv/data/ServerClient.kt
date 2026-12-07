@@ -31,17 +31,11 @@ object ServerClient {
     private const val TAG = "ServerClient"
 
     /**
-     * The official "RCX-TV Server" endpoints, tried in order: the LAN address first (fast when the TV is on
-     * the home network) then the public HTTPS address (works from anywhere). Used by [SetupMode.CODE] so
-     * the user only enters a code — no URL typing. People running their own box still use the manual
-     * URL + code path ("server" mode).
+     * Extra server URLs [SetupMode.CODE] tries after the ones found by LAN discovery. Empty on purpose: no
+     * address (neither a LAN IP nor another person's host) is built in, so an access code is only ever
+     * sent to a server that was discovered on the home network or that the user entered in "server" mode.
      */
-    val ACCESS_CODE_SERVER_URLS: List<String> = listOf(
-        "http://192.168.10.10:8080",
-        "http://192.168.10.10:5001",
-        // TODO(rcx-server): third-party host of the previous owner; the plan (S6) empties or replaces this list.
-        "https://jtv.ayushsoni.eu.org"
-    )
+    val ACCESS_CODE_SERVER_URLS: List<String> = emptyList()
 
     /** Trims whitespace and any trailing slash so we can safely append paths; adds `http://` to a bare `host:port`. */
     fun normalizeBaseUrl(raw: String): String {
@@ -56,7 +50,7 @@ object ServerClient {
     /** Base URLs to try for the current sign-in mode: the built-in list for [SetupMode.CODE], the user's
      *  saved URL for a self-hosted [SetupMode.SERVER], empty for phone/none. Code mode first tries servers the last LAN scan found. */
     fun candidateUrls(setupMode: String?, savedServerUrl: String): List<String> = when (setupMode) {
-        SetupMode.CODE -> ServerDiscovery.lastFound + ACCESS_CODE_SERVER_URLS
+        SetupMode.CODE -> (ServerDiscovery.lastFound + ACCESS_CODE_SERVER_URLS).distinct()
         SetupMode.SERVER -> listOf(savedServerUrl)
         else -> emptyList()
     }
@@ -108,7 +102,9 @@ object ServerClient {
         baseUrl: String, token: String, method: String, path: String
     ): Result<JioApiClient.AuthData> = withContext(Dispatchers.IO) {
         try {
-            val url = URL("${normalizeBaseUrl(baseUrl)}$path")
+            val target = "${normalizeBaseUrl(baseUrl)}$path"
+            NetPolicy.requireAllowedForServer(target) // the access code goes in a header: no public http://
+            val url = URL(target)
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = method
                 // Short CONNECT timeout so an unreachable candidate (e.g. the RCX-TV LAN box when the TV is
@@ -126,7 +122,7 @@ object ServerClient {
                 val rawErrStream = conn.errorStream ?: conn.inputStream
                 val errStream = if (isGzip && rawErrStream != null) java.util.zip.GZIPInputStream(rawErrStream) else rawErrStream
                 val err = errStream?.bufferedReader()?.use { it.readText() } ?: ""
-                Log.e(TAG, "$method $path failed: $code $err")
+                Log.e(TAG, "$method $path failed: $code ${com.rcx.tv.crash.Redact.secrets(err).take(300)}")
                 return@withContext Result.failure(
                     when (code) {
                         401, 403 -> UserFacingException(UiText.of(R.string.error_server_access_denied), "Access denied — check the server access token.")
@@ -152,8 +148,10 @@ object ServerClient {
                     userId = json.optString("userId", "")
                 )
             )
+        } catch (e: UserFacingException) {
+            Result.failure(e)
         } catch (e: Exception) {
-            Log.e(TAG, "Exception in $method $path", e)
+            Log.e(TAG, "Exception in $method $path: ${e.javaClass.simpleName}")
             Result.failure(UserFacingException(UiText.of(R.string.error_server_unreachable), "Couldn't reach the server. Check the URL and network."))
         }
     }

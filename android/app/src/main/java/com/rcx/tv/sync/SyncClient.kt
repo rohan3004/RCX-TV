@@ -25,6 +25,8 @@ object SyncClient {
         key: String? = null,
         body: JSONObject? = null,
     ): Reply = withContext(Dispatchers.IO) {
+        // Sync carries a bearer key over plain HTTP: only ever to a device on the home network.
+        if (!LanAddress.isPrivate(host)) return@withContext Reply(-1, null)
         var conn: HttpURLConnection? = null
         try {
             val h = if (host is Inet6Address) "[${host.hostAddress?.substringBefore('%')}]" else host.hostAddress
