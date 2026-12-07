@@ -1,6 +1,6 @@
 package com.rcx.tv.ui.main
 
-/** TV navigation rail tabs. Order here is the order on screen. */
+/** TV navigation rail tabs. The on-screen order is defined by [shellTabs]; Home is still the start tab and the Back target. */
 enum class TvTab { Home, Live, Favorites, Guide, Search, Settings }
 
 /**
@@ -8,11 +8,11 @@ enum class TvTab { Home, Live, Favorites, Guide, Search, Settings }
  * Favorites only exists once there is a favourite.
  */
 fun shellTabs(simple: Boolean, hasFavorites: Boolean): List<TvTab> = buildList {
+    add(TvTab.Search)
     add(TvTab.Home)
     add(TvTab.Live)
     if (hasFavorites) add(TvTab.Favorites)
     if (!simple) add(TvTab.Guide)
-    add(TvTab.Search)
     add(TvTab.Settings)
 }
 

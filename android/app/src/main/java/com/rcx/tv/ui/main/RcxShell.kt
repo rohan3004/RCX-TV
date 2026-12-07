@@ -318,13 +318,16 @@ private fun NavRail(
                     exit = { FocusRequester.Cancel }
                 }
                 .focusGroup(),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.Top,
         ) {
             Image(
                 painterResource(R.drawable.rcx_mark), contentDescription = stringResource(R.string.app_name),
                 colorFilter = ColorFilter.tint(c.tx),
-                modifier = Modifier.padding(start = 10.dp, bottom = 12.dp).size(36.dp),
+                modifier = Modifier.padding(start = 6.dp).size(36.dp), // centred in the 72dp rail (48dp inner width)
             )
+            Spacer(Modifier.weight(1f))
+            // Tab group, vertically centred between the logo and the clock.
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             tabs.forEach { tab ->
                 val sel = tab == selected
                 RcxClickable(
@@ -339,7 +342,7 @@ private fun NavRail(
                     if (sel && !focused) {
                         Box(Modifier.align(Alignment.CenterStart).width(4.dp).height(28.dp).background(c.acc, RoundedCornerShape(2.dp)))
                     }
-                    Row(Modifier.align(Alignment.CenterStart).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.align(Alignment.CenterStart).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             tabIcon(tab), contentDescription = null, modifier = Modifier.size(24.dp),
                             tint = if (focused) c.invTx else if (sel) c.acc else c.t2,
@@ -354,9 +357,10 @@ private fun NavRail(
                     }
                 }
             }
+            }
             Spacer(Modifier.weight(1f))
-            // Wall clock: time and AM/PM only.
-            Column(Modifier.padding(start = 10.dp).alpha(0.9f)) {
+            // Wall clock: time and AM/PM only. Fixed 48dp width, centred, so it stays put when the rail expands.
+            Column(Modifier.width(48.dp).alpha(0.9f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(formatTimeShort(now), color = c.tx, style = Rcx.type.callout.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false)
                 Text(formatAmPm(now), color = c.t2, style = Rcx.type.caption, maxLines = 1, softWrap = false)
             }

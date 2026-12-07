@@ -8,13 +8,13 @@ import org.junit.Test
 class ShellLogicTest {
     @Test fun fullTabsInOrder() {
         assertEquals(
-            listOf(TvTab.Home, TvTab.Live, TvTab.Favorites, TvTab.Guide, TvTab.Search, TvTab.Settings),
+            listOf(TvTab.Search, TvTab.Home, TvTab.Live, TvTab.Favorites, TvTab.Guide, TvTab.Settings),
             shellTabs(simple = false, hasFavorites = true),
         )
     }
 
     @Test fun simpleModeDropsGuideAndNoFavouritesDropsFavourites() {
-        assertEquals(listOf(TvTab.Home, TvTab.Live, TvTab.Search, TvTab.Settings), shellTabs(simple = true, hasFavorites = false))
+        assertEquals(listOf(TvTab.Search, TvTab.Home, TvTab.Live, TvTab.Settings), shellTabs(simple = true, hasFavorites = false))
     }
 
     @Test fun effectiveTabFallsBackToLive() {
