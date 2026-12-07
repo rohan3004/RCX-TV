@@ -1,6 +1,7 @@
 package com.rcx.tv.player
 
 import android.content.Context
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -157,6 +158,22 @@ object RcxPlayerFactory {
             .setLoadControl(loadControl)
             .setBandwidthMeter(bandwidthMeter)
             .setLivePlaybackSpeedControl(liveSpeedControl)
+            // Audio focus: pause for a call/assistant and resume after, instead of talking over it.
+            // CONTENT_TYPE_MOVIE + USAGE_MEDIA is what a TV stream is. Applied once here, so the
+            // screen needs no per-player setup.
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                    .build(),
+                /* handleAudioFocus = */ true
+            )
+            // Pause when headphones unplug or a Bluetooth speaker drops, rather than blaring from the TV.
+            .setHandleAudioBecomingNoisy(true)
+            // Keeps CPU and Wi-Fi awake while playing. Without it a Fire TV Stick on Wi-Fi power-save can
+            // stall the live edge when the screen saver or idle timer kicks in. The WAKE_LOCK permission
+            // is in the manifest; the lock is held only while the player is playing.
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             // Dynamic scheduling is explicitly turned OFF. Since Media3 1.11 ExoPlayer.Builder enables
             // it by default, so leaving the call out silently switched it on. It alters the playback
             // loop's timing and was live on the build where mid-playback stutter was reported; the
