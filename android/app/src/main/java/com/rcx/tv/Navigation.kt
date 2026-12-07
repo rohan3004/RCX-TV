@@ -303,7 +303,11 @@ fun MainNavigation() {
         LoadingScreen()
     } else Box(Modifier.fillMaxSize()) {
       val reduceMotion = com.rcx.tv.theme.LocalReduceMotion.current
-      androidx.compose.runtime.CompositionLocalProvider(com.rcx.tv.ui.main.LocalSimpleMode provides (uiMode == SettingsManager.UI_SIMPLE || jioEnabled == false)) {
+      androidx.compose.runtime.CompositionLocalProvider(
+          com.rcx.tv.ui.main.LocalSimpleMode provides (uiMode == SettingsManager.UI_SIMPLE || jioEnabled == false),
+          // Menu-key channel number pad (ChannelNumberPad) tunes through the same path as everything else.
+          com.rcx.tv.ui.main.LocalChannelTune provides { i: Int, g: String? -> openPlayer(i, g) },
+      ) {
         NavDisplay(
             backStack = backStack,
             onBack = pop,

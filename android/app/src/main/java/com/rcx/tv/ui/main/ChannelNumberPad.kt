@@ -86,7 +86,7 @@ class ChannelNumberPadState internal constructor(private val tuneAvailable: () -
 
     /** Call from the shell's key handler. Menu (or the TV "number entry" key) opens the pad; returns true if consumed. */
     fun onKey(e: KeyEvent): Boolean {
-        val opener = e.key == Key.Menu || e.nativeKeyCode == android.view.KeyEvent.KEYCODE_TV_NUMBER_ENTRY
+        val opener = e.key == Key.Menu || e.key.nativeKeyCode == android.view.KeyEvent.KEYCODE_TV_NUMBER_ENTRY
         if (!opener || !tuneAvailable()) return false
         if (e.type == KeyEventType.KeyDown && !open) open = true
         return true
