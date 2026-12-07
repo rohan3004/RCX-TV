@@ -24,6 +24,8 @@ import androidx.compose.ui.res.stringResource
 import com.rcx.tv.R
 import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.rcxEnter
+import com.rcx.tv.theme.rcxGlass
 import com.rcx.tv.ui.components.RcxClickable
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.textStyle
@@ -60,13 +62,15 @@ fun SetupScreen(
             modifier = modifier
                 .fillMaxSize()
                 .then(if (isPhone) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                .padding(horizontal = if (isTv) 48.dp else 16.dp, vertical = if (isTv) 27.dp else 24.dp),
+                .padding(horizontal = if (isTv) 48.dp else 16.dp, vertical = if (isTv) 27.dp else 24.dp)
+                .then(if (isPhone) Modifier else Modifier.wrapContentSize(Alignment.Center).widthIn(max = 1120.dp).rcxEnter(Unit, offset = 14.dp)
+                    .rcxGlass(androidx.compose.foundation.shape.RoundedCornerShape(28.dp), c.tx, 0.6f).padding(horizontal = 44.dp, vertical = 36.dp)),
             horizontalAlignment = if (isPhone) Alignment.Start else Alignment.CenterHorizontally,
             verticalArrangement = if (isPhone) Arrangement.Top else Arrangement.Center
         ) {
-            Text(stringResource(R.string.setup_welcome), style = textStyle(if (isPhone) 30.sp else 36.sp, FontWeight.Bold), color = c.tx)
+            Text(stringResource(R.string.setup_welcome), style = if (isPhone) Rcx.type.title2 else Rcx.type.title1, color = c.tx)
             Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.setup_how_sign_in), style = textStyle(20.sp), color = c.t2)
+            Text(stringResource(R.string.setup_how_sign_in), style = Rcx.type.body, color = c.t2)
             Spacer(Modifier.height(if (isPhone) 24.dp else 32.dp))
 
             if (isPhone) {
@@ -90,7 +94,7 @@ fun SetupScreen(
                 Spacer(Modifier.height(if (isPhone) 20.dp else 28.dp))
                 com.rcx.tv.ui.components.RcxButton(stringResource(R.string.setup_skip_playlists), onSkip, fontSize = 18.sp)
                 Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.setup_skip_playlists_desc), style = textStyle(15.sp), color = c.t3)
+                Text(stringResource(R.string.setup_skip_playlists_desc), style = Rcx.type.caption, color = c.t3)
             }
             if (isTv) {
                 Spacer(Modifier.height(32.dp))
@@ -135,9 +139,9 @@ private fun SetupCard(
                 Icon(icon, contentDescription = null, tint = if (focused) c.invTx else c.acc, modifier = Modifier.size(36.dp))
                 Spacer(Modifier.height(16.dp))
                 // Two lines reserved for title and subtitle so every card lines up.
-                Text(title, style = textStyle(22.sp, FontWeight.Bold), color = fg, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(title, style = Rcx.type.title3.copy(fontWeight = FontWeight.Bold), color = fg, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(6.dp))
-                Text(subtitle, style = textStyle(16.sp), color = fg2, minLines = 2, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = Rcx.type.callout, color = fg2, minLines = 2, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
     }

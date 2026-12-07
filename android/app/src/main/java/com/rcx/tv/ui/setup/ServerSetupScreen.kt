@@ -33,6 +33,7 @@ import com.rcx.tv.i18n.text
 import com.rcx.tv.data.userText
 import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.rcxEnter
 import com.rcx.tv.ui.components.RcxButton
 import com.rcx.tv.ui.components.textStyle
 import com.rcx.tv.data.ServerClient
@@ -150,7 +151,8 @@ fun ServerSetupScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (isTv) 48.dp else 16.dp, vertical = if (isTv) 27.dp else 16.dp),
+                .padding(horizontal = if (isTv) 48.dp else 16.dp, vertical = if (isTv) 27.dp else 16.dp)
+                .rcxEnter(Unit, offset = 14.dp),
             horizontalAlignment = if (isPhone) Alignment.Start else Alignment.CenterHorizontally,
             // Top-anchored (not centered) so the fields stay in the upper area — the keyboard overlays
             // the empty lower area and NOTHING shifts when it opens.
@@ -159,19 +161,25 @@ fun ServerSetupScreen(
             Spacer(Modifier.height(if (isPhone) 8.dp else 24.dp))
             Text(
                 stringResource(if (codeMode) R.string.setup_code_title else R.string.setup_server_title),
-                style = textStyle(if (isPhone) 28.sp else 32.sp, FontWeight.Bold),
+                style = if (isPhone) Rcx.type.title2 else Rcx.type.title1,
                 color = c.tx
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 stringResource(if (codeMode) R.string.setup_code_subtitle else R.string.setup_server_subtitle),
-                style = textStyle(18.sp),
+                style = Rcx.type.body,
                 color = c.t2
             )
             Spacer(Modifier.height(24.dp))
 
             error?.let {
-                Text(it.text(), color = c.error, style = textStyle(18.sp, FontWeight.SemiBold))
+                Text(
+                    it.text(), color = c.error, style = Rcx.type.callout.copy(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.rcxEnter(it, offset = 6.dp)
+                        .background(c.error.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+                        .border(1.dp, c.error.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                )
                 Spacer(Modifier.height(12.dp))
             }
 

@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rcx.tv.theme.rcxEnter
+import com.rcx.tv.theme.rcxGlass
 import androidx.tv.material3.Text
 import com.rcx.tv.data.JioApiClient
 import com.rcx.tv.data.SettingsManager
@@ -193,23 +195,29 @@ fun LoginScreen(
     }
 
     val form: @Composable () -> Unit = {
-        Column(horizontalAlignment = Alignment.Start) {
+        Column(horizontalAlignment = Alignment.Start, modifier = Modifier.rcxEnter(step, offset = 12.dp)) {
             Text(
                 stringResource(if (step == 1) R.string.login_title_number else R.string.login_title_code),
-                style = textStyle(if (isPhone) 28.sp else 32.sp, FontWeight.Bold),
+                style = if (isPhone) Rcx.type.title2 else Rcx.type.title1,
                 color = c.tx
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 if (step == 1) stringResource(R.string.login_subtitle_number)
                 else stringResource(R.string.login_subtitle_code, mobileNumber),
-                style = textStyle(18.sp),
+                style = Rcx.type.body,
                 color = c.t2
             )
             Spacer(Modifier.height(20.dp))
 
             if (errorMessage != null) {
-                Text(errorMessage!!.text(), color = c.error, style = textStyle(18.sp, FontWeight.SemiBold))
+                Text(
+                    errorMessage!!.text(), color = c.error, style = Rcx.type.callout.copy(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.rcxEnter(errorMessage, offset = 6.dp)
+                        .background(c.error.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+                        .border(1.dp, c.error.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                )
                 Spacer(Modifier.height(12.dp))
             }
 
@@ -299,13 +307,16 @@ fun LoginScreen(
             }
         } else {
             Column(Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(Modifier.weight(1f).padding(end = 32.dp)) { form() }
-                    numpad()
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    Row(
+                        modifier = Modifier.widthIn(max = 1100.dp).fillMaxWidth()
+                            .rcxGlass(RoundedCornerShape(28.dp), c.tx, 0.6f).padding(horizontal = 44.dp, vertical = 32.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.weight(1f).padding(end = 32.dp)) { form() }
+                        numpad()
+                    }
                 }
                 if (isTv) KeyHint(listOf(stringResource(R.string.login_hint_number_keys) to stringResource(R.string.login_hint_type), stringResource(R.string.common_ok) to stringResource(R.string.login_hint_press_key), stringResource(R.string.common_back) to stringResource(R.string.login_hint_go_back)))
             }
@@ -318,20 +329,20 @@ fun LoginScreen(
 private fun InputDisplay(value: String, label: String, placeholder: String) {
     val c = Rcx.colors
     Column(horizontalAlignment = Alignment.Start) {
-        Text(label, style = textStyle(16.sp, FontWeight.SemiBold), color = c.t2)
+        Text(label, style = Rcx.type.callout.copy(fontWeight = FontWeight.SemiBold), color = c.t2)
         Spacer(modifier = Modifier.height(6.dp))
         Box(
             modifier = Modifier
                 .widthIn(min = 320.dp)
                 .background(c.s1, RoundedCornerShape(8.dp))
-                .border(1.dp, c.line, RoundedCornerShape(8.dp))
+                .border(2.dp, c.acc.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
                 .padding(horizontal = 18.dp, vertical = 14.dp)
         ) {
             Text(
                 text = value.ifEmpty { placeholder },
                 // Only the entered digits use the wide number cut with spacing (for readability); the
                 // placeholder uses the normal text face so it reads as the same UI font as the screen.
-                style = if (value.isEmpty()) textStyle(22.sp) else numberStyle(28.sp).copy(letterSpacing = 3.sp),
+                style = if (value.isEmpty()) Rcx.type.title3.copy(fontWeight = FontWeight.Normal) else numberStyle(28.sp).copy(letterSpacing = 3.sp),
                 color = if (value.isEmpty()) c.t2 else c.tx,
                 maxLines = 1
             )
