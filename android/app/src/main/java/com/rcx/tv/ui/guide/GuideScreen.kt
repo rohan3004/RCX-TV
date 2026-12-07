@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -380,7 +381,7 @@ fun GuideScreen(
                 }
 
                 var okLongFired by remember { mutableStateOf(false) }
-                val nowLineColor = c.acc.copy(alpha = 0.35f)
+                val nowLineColor = c.acc.copy(alpha = 0.55f)
                 val nowX = (now - viewStart) * pxPerMs
                 val frozenPx = with(density) { frozen.toPx() }
                 val dragState = rememberDraggableState { delta ->
@@ -764,9 +765,9 @@ private fun TimeRuler(viewStart: Long, span: Long, now: Long, frozen: Dp, timeli
                     Modifier
                         .offset(x = (nowX - 26f).coerceAtLeast(0f).dp)
                         .align(Alignment.CenterStart)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(RoundedCornerShape(percent = 50))
                         .background(c.acc)
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                        .padding(horizontal = 10.dp, vertical = 2.dp),
                 ) {
                     Text(formatTime(now), style = numberStyle(14.sp), color = c.accTx, maxLines = 1)
                 }
@@ -904,6 +905,11 @@ private fun Cell(
         else -> c.s1
     }
     val fg = if (focused) c.invTx else if (muted) c.t2 else c.tx
+    // Focus lift: the cell grows a little (transform only) and its fill turns solid.
+    val reduce = com.rcx.tv.theme.LocalReduceMotion.current
+    val lift by androidx.compose.animation.core.animateFloatAsState(
+        if (focused) 1.04f else 1f, com.rcx.tv.theme.RcxMotion.focusSpec(focused, reduce), label = "guideLift",
+    )
     Box(
         Modifier
             .offset(x = xDp)
@@ -911,7 +917,8 @@ private fun Cell(
             .fillMaxHeight()
             .padding(vertical = 3.dp)
             .then(if (past && !focused) Modifier.alpha(0.5f) else Modifier)
-            .clip(RoundedCornerShape(5.dp))
+            .graphicsLayer { scaleX = lift; scaleY = lift }
+            .clip(RoundedCornerShape(8.dp))
             .background(bg)
             .padding(horizontal = 10.dp),
         contentAlignment = Alignment.CenterStart,

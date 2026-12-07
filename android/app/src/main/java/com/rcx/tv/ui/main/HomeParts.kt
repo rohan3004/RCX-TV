@@ -90,9 +90,10 @@ fun ChannelRow(
         onLongClick = onLongClick,
         // Min height, not fixed: a large system font grows the row instead of clipping it.
         modifier = modifier.fillMaxWidth().heightIn(min = m.height),
+        shape = RoundedCornerShape(14.dp),
         container = if (isMoving) c.acc else Color.Transparent,
         focusedContainer = if (isMoving) c.acc else c.inv,
-        focusedScale = if (Rcx.isTv && !isMoving) 1.02f else 1f,
+        focusedScale = if (Rcx.isTv && !isMoving) 1.03f else 1f,
     ) { focused ->
         val inverted = focused || isMoving
         val fg = if (isMoving) c.accTx else if (focused) c.invTx else c.tx
@@ -165,13 +166,19 @@ fun CategoryRow(
     RcxClickable(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().height(height),
+        shape = RoundedCornerShape(percent = 50),
         container = if (selected) c.s2 else Color.Transparent,
         focusedScale = if (Rcx.isTv) 1.04f else 1f,
     ) { focused ->
         Row(
-            Modifier.padding(horizontal = 12.dp).align(Alignment.CenterStart),
+            Modifier.padding(horizontal = 16.dp).align(Alignment.CenterStart),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // The chosen category keeps a small amber dot, so it stays readable while focus is elsewhere.
+            if (selected && !focused) {
+                Box(Modifier.size(6.dp).background(c.acc, androidx.compose.foundation.shape.CircleShape))
+                Box(Modifier.width(8.dp))
+            }
             Text(
                 label, style = textStyle(fontSize, if (selected || focused) FontWeight.SemiBold else FontWeight.Normal),
                 color = if (focused) c.invTx else if (selected) c.tx else c.t2, maxLines = 1,
@@ -193,10 +200,11 @@ fun CategoryChip(label: String, count: Int, selected: Boolean, onClick: () -> Un
         onClick = onClick,
         modifier = Modifier.height(36.dp),
         shape = RoundedCornerShape(18.dp),
-        container = if (selected) c.inv else c.s1,
+        container = if (selected) c.acc else c.s1,
         focusedContainer = c.inv,
+        focusedScale = 1.04f,
     ) { focused ->
-        val fg = if (selected || focused) c.invTx else c.t2
+        val fg = if (focused) c.invTx else if (selected) c.accTx else c.t2
         Row(Modifier.align(Alignment.Center).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = textStyle(14.sp, if (selected) FontWeight.SemiBold else FontWeight.Normal), color = fg, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 200.dp))

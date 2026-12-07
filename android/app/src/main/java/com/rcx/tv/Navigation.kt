@@ -393,15 +393,17 @@ fun MainNavigation() {
         // Show blank loading screen while evaluating autoplay
         LoadingScreen()
     } else Box(Modifier.fillMaxSize()) {
+      val reduceMotion = com.rcx.tv.theme.LocalReduceMotion.current
       androidx.compose.runtime.CompositionLocalProvider(LocalMiniBarInset provides miniBarInset, com.rcx.tv.ui.main.LocalSimpleMode provides (uiMode == SettingsManager.UI_SIMPLE || jioEnabled == false)) {
         NavDisplay(
             backStack = backStack,
             onBack = pop,
-            // One short cross-fade for every screen change — forward, Back, tab switch AND the system
-            // predictive-back gesture (which otherwise shrinks the page), so going home always looks the same.
-            transitionSpec = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
-            popTransitionSpec = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
-            predictivePopTransitionSpec = { _ -> androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
+            // One short slide + fade for every screen change: tab switches and detail screens move in from the
+            // right a few percent, Back and the predictive-back gesture from the left. Nothing slides out (the
+            // old screen just fades), so it stays cheap. Instant with reduce motion.
+            transitionSpec = { screenChange(reduceMotion, forward = true) },
+            popTransitionSpec = { screenChange(reduceMotion, forward = false) },
+            predictivePopTransitionSpec = { _ -> screenChange(reduceMotion, forward = false) },
             // While the player is expanded it covers everything: skip drawing the screens under it
             // (read in the draw phase only, so this never recomposes them).
             modifier = Modifier.fillMaxSize().drawWithContent { if (session.value?.mini != false) drawContent() },
@@ -649,4 +651,16 @@ private fun PlayerForChannel(
         onRemoteScreen = onRemoteScreen,
         isActive = isActive,
     )
+}
+
+
+/** The shared screen transition: fade in with a slight slide (1/24 of the width), the old screen fades out. */
+private fun screenChange(reduce: Boolean, forward: Boolean): androidx.compose.animation.ContentTransform {
+    if (reduce) return androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+    val ease = com.rcx.tv.theme.RcxMotion.Decelerate
+    val enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(com.rcx.tv.theme.RcxMotion.ScreenChange, easing = ease)) +
+        androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(com.rcx.tv.theme.RcxMotion.ScreenChange, easing = ease)) { w ->
+            if (forward) w / 24 else -w / 24
+        }
+    return enter togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
 }
