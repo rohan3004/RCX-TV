@@ -68,6 +68,24 @@ internal fun remoteButtonsAvailable(): Boolean {
 internal fun remoteProfileLabel(map: RemoteKeyMap): String =
     stringResource(map.matchingProfile()?.labelRes ?: R.string.remote_custom)
 
+/** Every [RemoteAction], grouped for the list (a test checks none is missing). */
+internal val remoteGroups: List<Pair<Int, List<RemoteAction>>> = listOf(
+    R.string.remote_section_navigate to listOf(
+        RemoteAction.ChannelUp, RemoteAction.ChannelDown, RemoteAction.PreviousChannel, RemoteAction.ChannelList,
+        RemoteAction.NumberEntry, RemoteAction.Guide, RemoteAction.Search,
+    ),
+    R.string.remote_section_playback to listOf(
+        RemoteAction.PlayPause, RemoteAction.SeekBack, RemoteAction.SeekForward, RemoteAction.GoLive,
+    ),
+    R.string.remote_section_menus to listOf(
+        RemoteAction.QuickMenu, RemoteAction.Options, RemoteAction.Info, RemoteAction.Favourite,
+    ),
+    R.string.remote_section_sound_picture to listOf(
+        RemoteAction.Language, RemoteAction.Quality, RemoteAction.Aspect, RemoteAction.VoiceBoost, RemoteAction.AutoVolume,
+        RemoteAction.Sleep, RemoteAction.Mute, RemoteAction.VolumeUp, RemoteAction.VolumeDown,
+    ),
+)
+
 private sealed interface RemoteSheet {
     data object None : RemoteSheet
     data object Profile : RemoteSheet
@@ -146,14 +164,16 @@ internal fun RemoteButtonsScreen(modifier: Modifier, onClose: () -> Unit) {
                     description = stringResource(R.string.remote_up_arrow_desc), destructive = false, modifier = Modifier,
                 ) { scope.launch { settings.setUpIsNextChannel(!upIsNext) } }
             }
-            item(key = "s:actions", contentType = "section") { SettingsSection(stringResource(R.string.remote_section_actions)) }
-            items(RemoteAction.entries, key = { it.id }, contentType = { "row" }) { a ->
-                val keys = map.keysFor(a)
-                SettingsRow(
-                    label = stringResource(a.labelRes),
-                    value = if (keys.isEmpty()) stringResource(R.string.remote_not_set) else keys.map { it.label.text() }.joinToString(", "),
-                    description = null, destructive = false, modifier = Modifier,
-                ) { sheet = RemoteSheet.Capture(a) }
+            remoteGroups.forEach { (titleRes, actions) ->
+                item(key = "s:$titleRes", contentType = "section") { SettingsSection(stringResource(titleRes)) }
+                items(actions, key = { it.id }, contentType = { "row" }) { a ->
+                    val keys = map.keysFor(a)
+                    SettingsRow(
+                        label = stringResource(a.labelRes),
+                        value = if (keys.isEmpty()) stringResource(R.string.remote_not_set) else keys.map { it.label.text() }.joinToString(", "),
+                        description = null, destructive = false, modifier = Modifier,
+                    ) { sheet = RemoteSheet.Capture(a) }
+                }
             }
             item(key = "note", contentType = "note") {
                 Text(

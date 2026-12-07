@@ -1561,6 +1561,18 @@ fun TvPlayerScreen(
                 )
             com.rcx.tv.data.RemoteAction.Search -> onRemoteScreen(a)
             com.rcx.tv.data.RemoteAction.GoLive -> if (ts.seekable) { doGoLive(); flash(rcxRes.getString(R.string.common_live)) }
+            com.rcx.tv.data.RemoteAction.Info ->
+                if (ov == PlayerOverlay.Banner) ui.overlay = PlayerOverlay.None else if (ov == PlayerOverlay.None) ui.showBanner()
+            com.rcx.tv.data.RemoteAction.SeekBack, com.rcx.tv.data.RemoteAction.SeekForward ->
+                if (ts.seekable && ov != PlayerOverlay.Browse && ov != PlayerOverlay.Options && ov != PlayerOverlay.Menu) {
+                    val base = if (ts.atLive && !ts.vod) ts.spanMs else ts.positionMs
+                    commitSeek(base + if (a == com.rcx.tv.data.RemoteAction.SeekForward) 10_000 else -10_000)
+                    if (isTv) ui.openControls(ControlFocus.Bar) else ui.showBanner()
+                }
+            com.rcx.tv.data.RemoteAction.AutoVolume -> {
+                actions.toggleAutoVolume()
+                flash(rcxRes.getString(if (audioNormalize) R.string.player_auto_volume_off else R.string.player_auto_volume_on))
+            }
             com.rcx.tv.data.RemoteAction.NumberEntry -> {
                 if (ov == PlayerOverlay.Options || ov == PlayerOverlay.Menu || ov == PlayerOverlay.Browse) ui.overlay = PlayerOverlay.None
                 ui.numberMiss = null

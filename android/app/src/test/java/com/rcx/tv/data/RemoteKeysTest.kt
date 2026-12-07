@@ -26,7 +26,7 @@ class RemoteKeysTest {
         // Keys with a built-in job and no action stay unmapped, so the player's own handling runs.
         assertNull(std.actionFor(KeyEvent.KEYCODE_CHANNEL_UP, 0, false))
         assertNull(std.actionFor(KeyEvent.KEYCODE_CHANNEL_DOWN, 0, false))
-        assertNull(std.actionFor(KeyEvent.KEYCODE_INFO, 0, false))
+        assertEquals(RemoteAction.Info, std.actionFor(KeyEvent.KEYCODE_INFO, 0, false))
         assertNull(std.actionFor(KeyEvent.KEYCODE_5, 0, false))
     }
 

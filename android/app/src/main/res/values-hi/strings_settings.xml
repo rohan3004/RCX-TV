@@ -425,4 +425,15 @@
     <string name="home_no_sources_title">अपनी पहली प्लेलिस्ट जोड़ें</string>
     <string name="home_no_sources_desc">यहाँ रिमोट से या अपने फ़ोन से M3U लिंक या Xtream लॉगिन जोड़ें। या JioTV चालू करें।</string>
     <string name="home_turn_on_jiotv">JioTV चालू करें</string>
+    <string name="remote_action_info">चैनल की जानकारी</string>
+    <string name="remote_action_seek_back">10 सेकंड पीछे</string>
+    <string name="remote_action_seek_forward">10 सेकंड आगे</string>
+    <string name="remote_action_auto_volume">आवाज़ बराबर रखना चालू या बंद</string>
+    <string name="player_auto_volume_on">बराबर आवाज़ चालू</string>
+    <string name="player_auto_volume_off">बराबर आवाज़ बंद</string>
+    <string name="remote_section_navigate">चैनल और स्क्रीन</string>
+    <string name="remote_section_playback">चलाना</string>
+    <string name="remote_section_menus">मेन्यू और पसंदीदा</string>
+    <string name="remote_section_sound_picture">आवाज़ और तस्वीर</string>
+    <string name="remote_press_a_key">असाइन करने के लिए रिमोट का कोई बटन दबाएँ। लंबे दबाव वाली जगह के लिए बटन को दबाए रखें।</string>
 </resources>

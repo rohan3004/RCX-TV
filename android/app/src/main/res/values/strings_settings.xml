@@ -425,4 +425,15 @@
     <string name="home_no_sources_title">Add your first playlist</string>
     <string name="home_no_sources_desc">Add an M3U link or an Xtream login, here with the remote or from your phone. Or turn JioTV on.</string>
     <string name="home_turn_on_jiotv">Turn on JioTV</string>
+    <string name="remote_action_info">Channel info</string>
+    <string name="remote_action_seek_back">Rewind 10 seconds</string>
+    <string name="remote_action_seek_forward">Forward 10 seconds</string>
+    <string name="remote_action_auto_volume">Even out loudness on or off</string>
+    <string name="player_auto_volume_on">Even loudness on</string>
+    <string name="player_auto_volume_off">Even loudness off</string>
+    <string name="remote_section_navigate">Channels and screens</string>
+    <string name="remote_section_playback">Playback</string>
+    <string name="remote_section_menus">Menus and favourites</string>
+    <string name="remote_section_sound_picture">Sound and picture</string>
+    <string name="remote_press_a_key">Press a button on the remote to assign it. Press and hold for a long-press slot.</string>
 </resources>

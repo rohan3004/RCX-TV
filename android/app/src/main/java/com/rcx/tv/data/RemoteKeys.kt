@@ -36,7 +36,11 @@ enum class RemoteAction(val id: String, @StringRes val labelRes: Int) {
     VolumeDown("volume_down", R.string.remote_action_volume_down),
     Search("search", R.string.remote_action_search),
     GoLive("go_live", R.string.remote_action_go_live),
-    NumberEntry("number_entry", R.string.remote_action_number_entry);
+    NumberEntry("number_entry", R.string.remote_action_number_entry),
+    Info("info", R.string.remote_action_info),
+    SeekBack("seek_back", R.string.remote_action_seek_back),
+    SeekForward("seek_forward", R.string.remote_action_seek_forward),
+    AutoVolume("auto_volume", R.string.remote_action_auto_volume);
 
     companion object {
         fun byId(id: String): RemoteAction? = entries.firstOrNull { it.id == id }
@@ -285,6 +289,9 @@ object RemoteKeys {
                 RemoteAction.PlayPause to listOf(tap(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)),
                 RemoteAction.Search to listOf(tap(KeyEvent.KEYCODE_SEARCH)),
                 RemoteAction.Favourite to listOf(tap(KeyEvent.KEYCODE_BOOKMARK)),
+                RemoteAction.Info to listOf(tap(KeyEvent.KEYCODE_INFO)),
+                RemoteAction.SeekBack to listOf(tap(KeyEvent.KEYCODE_MEDIA_REWIND)),
+                RemoteAction.SeekForward to listOf(tap(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)),
             )
             RemoteProfile.FireTv -> mapOf(
                 RemoteAction.QuickMenu to listOf(tap(KeyEvent.KEYCODE_MENU), hold(KeyEvent.KEYCODE_DPAD_CENTER)),
@@ -295,6 +302,9 @@ object RemoteKeys {
                 RemoteAction.ChannelList to listOf(hold(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)),
                 RemoteAction.Favourite to listOf(hold(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)),
                 RemoteAction.Search to listOf(tap(KeyEvent.KEYCODE_SEARCH)),
+                RemoteAction.Info to listOf(tap(KeyEvent.KEYCODE_INFO)),
+                RemoteAction.SeekBack to listOf(tap(KeyEvent.KEYCODE_MEDIA_REWIND)),
+                RemoteAction.SeekForward to listOf(tap(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)),
             )
             RemoteProfile.Basic -> mapOf(
                 RemoteAction.QuickMenu to listOf(hold(KeyEvent.KEYCODE_DPAD_CENTER)),
@@ -308,6 +318,9 @@ object RemoteKeys {
                 RemoteAction.Guide to listOf(tap(KeyEvent.KEYCODE_GUIDE)),
                 RemoteAction.PreviousChannel to listOf(tap(KeyEvent.KEYCODE_LAST_CHANNEL)),
                 RemoteAction.Search to listOf(tap(KeyEvent.KEYCODE_SEARCH)),
+                RemoteAction.Info to listOf(tap(KeyEvent.KEYCODE_INFO)),
+                RemoteAction.SeekBack to listOf(tap(KeyEvent.KEYCODE_MEDIA_REWIND)),
+                RemoteAction.SeekForward to listOf(tap(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)),
             )
         },
     )
