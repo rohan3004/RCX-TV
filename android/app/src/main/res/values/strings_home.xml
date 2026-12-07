@@ -1,7 +1,7 @@
 <resources>
     <!-- Navigation: bottom bar, tablet rail, TV tabs and remote key hints -->
-    <string name="nav_live_tv">Live TV</string>
-    <string name="nav_guide">Guide</string>
+    <string name="nav_live_tv">Live Channels</string>
+    <string name="nav_guide">TV Guide</string>
     <string name="nav_search">Search</string>
     <string name="nav_settings">Settings</string>
     <string name="nav_key_ok" translatable="false">OK</string>
@@ -24,8 +24,8 @@
     <string name="nav_hint_close_search">close search</string>
     <string name="nav_hint_close_guide">close guide</string>
 
-    <!-- Home (Live TV) -->
-    <string name="home_title">Live TV</string>
+    <!-- Home (Live Channels) -->
+    <string name="home_title">Live Channels</string>
     <string name="home_cat_favourites">Favourites</string>
     <string name="home_cat_recent">Recent</string>
     <string name="home_cat_all_channels">All channels</string>

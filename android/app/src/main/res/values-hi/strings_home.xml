@@ -1,6 +1,6 @@
 <resources>
-    <string name="nav_live_tv">लाइव TV</string>
-    <string name="nav_guide">गाइड</string>
+    <string name="nav_live_tv">लाइव चैनल</string>
+    <string name="nav_guide">टीवी गाइड</string>
     <string name="nav_search">खोजें</string>
     <string name="nav_settings">सेटिंग्स</string>
     <string name="nav_key_hold_ok">OK दबाए रखें</string>
@@ -21,7 +21,7 @@
     <string name="nav_hint_close_search">खोज बंद करें</string>
     <string name="nav_hint_close_guide">गाइड बंद करें</string>
 
-    <string name="home_title">लाइव TV</string>
+    <string name="home_title">लाइव चैनल</string>
     <string name="home_cat_favourites">फ़ेवरेट</string>
     <string name="home_cat_recent">हाल में देखे</string>
     <string name="home_cat_all_channels">सभी चैनल</string>
