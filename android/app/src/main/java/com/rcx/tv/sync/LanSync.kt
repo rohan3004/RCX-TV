@@ -14,6 +14,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.rcx.tv.R
 import com.rcx.tv.data.SettingsManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -94,6 +95,9 @@ object LanSync {
     private lateinit var app: Context
     private lateinit var store: PeerStore
     private lateinit var settings: SettingsManager
+    // Process-lifetime by design: LanSync is a singleton `object` and these jobs (state flows, one-shot
+    // pushes, rename/auto-sync writes) must outlive any screen. The start()/stop() session scope below is
+    // the one tied to the app being in the foreground and is cancelled in stop().
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // ── State the UI reads ──
@@ -183,6 +187,8 @@ object LanSync {
                 server = srv
                 Log.i(TAG, "listening on port $port as $selfKind")
                 withContext(Dispatchers.Main) { register(); discover() }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w(TAG, "start failed: ${e.javaClass.simpleName}")
             }

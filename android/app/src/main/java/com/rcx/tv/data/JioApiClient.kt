@@ -309,6 +309,7 @@ object JioApiClient {
                 Result.failure(Exception("Failed to send OTP: $responseCode"))
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "Exception in sendOTP", e)
             Result.failure(e)
         }
@@ -375,6 +376,7 @@ object JioApiClient {
                 Result.failure(Exception("Failed to verify OTP: $responseCode"))
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "Exception in verifyOTP", e)
             Result.failure(e)
         }
@@ -564,6 +566,7 @@ object JioApiClient {
                 crmid = json.optString("subscriberId").ifEmpty { auth.crmid }
             )
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.w(TAG, "Session recovery failed: ${e.message}")
             null
         }
@@ -642,6 +645,7 @@ object JioApiClient {
             // the network. [refreshThirdPartyChannels] updates them in the background afterwards.
             mergeThirdParty(channels, ZeeRepository.loadZeeChannels(context, network = false) + CustomPlaylist.load(context, network = false)).ifEmpty { null }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "Failed to read channel cache", e)
             null
         }
@@ -725,6 +729,7 @@ object JioApiClient {
                     dictOk = map.isNotEmpty()
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 Log.e(TAG, "Failed to fetch dictionary", e)
             }
             if (!dictOk) categoryMap = ChannelSources.FALLBACK_CATEGORIES
@@ -805,6 +810,7 @@ object JioApiClient {
                         return true
                     }
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     Log.e(TAG, "Failed to fetch channels: ${e.javaClass.simpleName}")
                 }
                 return false
@@ -895,6 +901,7 @@ object JioApiClient {
 
             Result.success(finalChannels)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "Exception in getMobileChannelList", e)
             Result.failure(e)
         }
@@ -1234,6 +1241,7 @@ object JioApiClient {
                 Result.failure(Exception("Failed to get stream URL: $responseCode"))
             }
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log.e(TAG, "Exception in getStreamUrl", e)
             Result.failure(e)
         }
