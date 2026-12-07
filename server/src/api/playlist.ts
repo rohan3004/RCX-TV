@@ -125,7 +125,7 @@ export async function registerPlaylistRoutes(app: FastifyInstance): Promise<void
     }
 
     reply.header("content-type", "audio/x-mpegurl; charset=utf-8");
-    reply.header("content-disposition", 'attachment; filename="jtv-playlist.m3u"');
+    reply.header("content-disposition", 'attachment; filename="rcx-playlist.m3u"');
     return reply.send(lines.join("\n") + "\n");
   });
 
@@ -388,7 +388,7 @@ function xmlEscape(s: string): string {
 
 async function channelOnlyXmltv(): Promise<string> {
   const channels = await getChannels();
-  const parts = ['<?xml version="1.0" encoding="UTF-8"?>', '<tv generator-info-name="JTV Server">'];
+  const parts = ['<?xml version="1.0" encoding="UTF-8"?>', '<tv generator-info-name="RCX-TV Server">'];
   for (const c of channels as Channel[]) {
     parts.push(
       `<channel id="${xmlEscape(c.id)}"><display-name>${xmlEscape(c.name)}</display-name>` +

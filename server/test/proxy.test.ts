@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 
 // db.ts opens SQLite in DATA_DIR at import time, so point it at a throwaway dir first.
-process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "jtv-test-"));
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "rcx-test-"));
 
 /** Replaces global fetch for one test; records every URL + headers it was asked for. */
 function mockFetch(answer: (url: string) => Response) {

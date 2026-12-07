@@ -7,7 +7,7 @@ import Fastify from "fastify";
 import rateLimit from "@fastify/rate-limit";
 
 // db.ts / settings open DATA_DIR at import time, so point it at a throwaway dir first.
-process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "jtv-test-"));
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "rcx-test-"));
 
 const CODE = "ABC123";
 

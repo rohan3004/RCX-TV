@@ -17,7 +17,7 @@ export function hasCert(): boolean {
 }
 
 export function generateCert(): void {
-  const pems = selfsigned.generate([{ name: "commonName", value: "jtv-server" }], {
+  const pems = selfsigned.generate([{ name: "commonName", value: "rcx-server" }], {
     days: 3650,
     keySize: 2048,
     algorithm: "sha256",

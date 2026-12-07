@@ -1,6 +1,6 @@
-# JTV Server (companion)
+# RCX-TV Server (companion)
 
-Self-hostable **credential broker + streaming proxy + web player + M3U provider** for the JTV
+Self-hostable **credential broker + streaming proxy + web player + M3U provider** for the RCX-TV
 Android TV app — and a full JioTV experience in any browser.
 
 - **Log in once, everywhere** — stores your Jio login and refreshes the tokens centrally; every TV
@@ -24,7 +24,7 @@ Jio CDN directly and never sees an expired token.
 
 ## Install
 
-The ready-made image is `ghcr.io/f-e-n-y-x/jiotv-server:latest` (amd64 and arm64). It uses **one port,
+The ready-made image is `ghcr.io/rohan3004/rcx-server:latest` (amd64 and arm64). It uses **one port,
 29180**, for the web page, the app and finding the server on your network. Pick one way:
 
 ### Portainer (stack)
@@ -33,44 +33,44 @@ The ready-made image is `ghcr.io/f-e-n-y-x/jiotv-server:latest` (amd64 and arm64
 
 ```yaml
 services:
-  jtv-server:
-    image: ghcr.io/f-e-n-y-x/jiotv-server:latest
-    container_name: jtv-server
+  rcx-server:
+    image: ghcr.io/rohan3004/rcx-server:latest
+    container_name: rcx-server
     restart: unless-stopped
     init: true
     environment:
-      - SERVER_NAME=JTV server
+      - SERVER_NAME=RCX-TV server
     ports:
       - "29180:29180"
       - "8443:8443"   # optional: HTTPS, only for DRM channels in the browser
     volumes:
-      - jtv-data:/app/data
+      - rcx-data:/app/data
 
 volumes:
-  jtv-data:
+  rcx-data:
 ```
 
-To update later: **Stacks → jtv → Editor → Update the stack** with *Re-pull image* on.
+To update later: **Stacks → rcx → Editor → Update the stack** with *Re-pull image* on.
 
 ### docker run
 
 ```bash
-docker volume create jtv-data
-docker run -d --name jtv-server --restart unless-stopped --init \
+docker volume create rcx-data
+docker run -d --name rcx-server --restart unless-stopped --init \
   -p 29180:29180 -p 8443:8443 \
-  -e SERVER_NAME="JTV server" \
-  -v jtv-data:/app/data \
-  ghcr.io/f-e-n-y-x/jiotv-server:latest
+  -e SERVER_NAME="RCX-TV server" \
+  -v rcx-data:/app/data \
+  ghcr.io/rohan3004/rcx-server:latest
 ```
 
-Update: `docker pull ghcr.io/f-e-n-y-x/jiotv-server:latest && docker rm -f jtv-server`, then run the
-same `docker run` again (your login and codes stay in the `jtv-data` volume).
+Update: `docker pull ghcr.io/rohan3004/rcx-server:latest && docker rm -f rcx-server`, then run the
+same `docker run` again (your login and codes stay in the `rcx-data` volume).
 
 ### docker compose
 
 ```bash
-mkdir jtv && cd jtv
-curl -fsSLo compose.yml https://raw.githubusercontent.com/F-e-n-y-x/JioTV-AndroidTV-/main/server/stack.yml
+mkdir rcx && cd rcx
+curl -fsSLo compose.yml https://raw.githubusercontent.com/rohan3004/RCX-TV/main/server/stack.yml
 docker compose up -d
 ```
 
@@ -85,12 +85,43 @@ Then set everything up **in the browser** (nothing to edit on disk):
    **“Continue without a password”** (open on your LAN). Saved to `data/config.json`.
 2. **Account** tab → **Send OTP → Verify** with your Jio number (one time). All TVs pick this up.
 3. **TV access codes** → add a short code per device.
-4. On each TV: **Settings → Sign-in Method → Connect to JTV Proxy Server**, enter the server URL +
+4. On each TV: **Settings → Sign-in method → your own server**, enter the server URL +
    a code. Add as many TVs as you like — no per-device login.
 
 > DRM channels in the **browser** need HTTPS. The server also listens on `https://<host>:8443` with a
 > self-signed cert (accept the one-time warning), or use the optional Caddy profile for a real domain:
 > edit `Caddyfile`, then `docker compose --profile https up -d`.
+
+## Upgrading from the old `jtv-server` image or compose file
+
+The image, container and service were renamed (`ghcr.io/f-e-n-y-x/jiotv-server` → `ghcr.io/rohan3004/rcx-server`,
+`jtv-server` → `rcx-server`). **Your data is not renamed**: the volume that held your Jio login and access
+codes is still called `jtv-data` on an existing install. To keep it, point the new service at it instead of
+creating an empty `rcx-data`:
+
+```yaml
+    volumes:
+      - jtv-data:/app/data
+volumes:
+  jtv-data:
+    external: true     # the volume you already have
+```
+
+The database file inside is still `jtv.sqlite` (unchanged). The self-signed HTTPS certificate is regenerated
+with the new name, so a browser asks you to trust it once more.
+
+### Environment variables
+
+| New | Old (still accepted) |
+|---|---|
+| `RCX_SERVER_TOKEN` | `JTV_SERVER_TOKEN` (logs a deprecation line) |
+
+### Access code required for credentials
+
+`GET /api/credentials` and `POST /api/refresh` hand out your Jio tokens. They now answer **401 when the server
+has no access code / admin password configured**, unless the request comes from the machine itself (a direct
+loopback connection). Set up a password and a TV access code in the dashboard. On a trusted home network where
+you deliberately run without one, set `ALLOW_OPEN_CREDENTIALS=1` to restore the old behaviour.
 
 ## Upgrading: data volume permissions
 
@@ -100,9 +131,9 @@ named volume gets the right owner automatically. A volume (or bind-mounted folde
 server refuses to start with a message listing them. Fix it **once**, then start the new image:
 
 ```bash
-docker stop jtv-server
-# named volume (compose default; Portainer stacks prefix it, e.g. jtv_jtv-data — check `docker volume ls`)
-docker run --rm -v jtv-data:/app/data alpine chown -R 1000:1000 /app/data
+docker stop rcx-server
+# named volume (compose default; Portainer stacks prefix it, e.g. rcx_rcx-data — check `docker volume ls`)
+docker run --rm -v rcx-data:/app/data alpine chown -R 1000:1000 /app/data
 # bind mount instead of a volume
 sudo chown -R 1000:1000 /path/to/data
 ```
@@ -113,14 +144,14 @@ command `chown -R 1000:1000 /app/data`), then pull/redeploy the stack.
 
 ## Found automatically on your network
 
-The app's **Self-hosted server** screen lists the JTV servers on your home network. Each server answers
-on port **29180** (`GET /jtv-server`). By default that one port also serves the web page and the app,
+The app's **Self-hosted server** screen lists the RCX-TV servers on your home network. Each server answers
+on port **29180** (`GET /rcx-server`; the old `GET /jtv-server` and mDNS type `_jtv-server._tcp` are still answered for one release so older apps keep working). By default that one port also serves the web page and the app,
 so it's the only port to open on your LAN.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `SERVER_NAME` | `JTV server` | Name shown in the app's list |
-| `PORT` | `29180` | Web page + app port (older setups may keep `8080`; then also map `29180:29180` for discovery) |
+| `SERVER_NAME` | `RCX-TV server` | Name shown in the app's list |
+| `PORT` | `29180` | Web page + app port (a setup that sets `PORT=8080` must also map `29180:29180` for discovery) |
 | `PUBLIC_PORT` | `PORT` | The host port the app should use, if Docker maps a different one |
 | `DISCOVERY_PORT` | `29180` | Discovery port; `0` turns discovery off |
 

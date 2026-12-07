@@ -5,10 +5,10 @@ x-logging: &default-logging
     max-file: "3"
 
 services:
-  jtv-server:
+  rcx-server:
     build: .
-    image: jiotv-server
-    container_name: jtv-server
+    image: rcx-server
+    container_name: rcx-server
     restart: unless-stopped
     # Tiny init as PID 1: forwards SIGTERM to node (graceful shutdown) and reaps zombies.
     init: true
@@ -23,23 +23,23 @@ services:
       # for rate limits). Empty = only from loopback / private-network peers (see README).
       - TRUST_PROXY=${TRUST_PROXY:-}
       # Shown in the app's "Servers on your network" list.
-      - SERVER_NAME=${SERVER_NAME:-JTV server}
+      - SERVER_NAME=${SERVER_NAME:-RCX-TV server}
     ports:
       - "${PORT:-29180}:${PORT:-29180}"
       # Only when PORT isn't 29180: the app still finds the server through 29180.
       # - "29180:29180"
     volumes:
-      - jtv-data:/app/data
+      - rcx-data:/app/data
     logging: *default-logging
 
   # Optional automatic HTTPS (required for browser Widevine playback in Phase 2).
   # Enable with:  docker compose --profile https up -d   (after editing Caddyfile with your domain)
   caddy:
     image: caddy:2-alpine
-    container_name: jtv-caddy
+    container_name: rcx-caddy
     profiles: ["https"]
     restart: unless-stopped
-    depends_on: [jtv-server]
+    depends_on: [rcx-server]
     ports:
       - "80:80"
       - "443:443"
@@ -50,6 +50,6 @@ services:
     logging: *default-logging
 
 volumes:
-  jtv-data:
+  rcx-data:   # an install from the old compose file has `jtv-data`: see README "Upgrading from the old jtv-server"
   caddy-data:
   caddy-config:

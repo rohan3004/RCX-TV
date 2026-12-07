@@ -48,16 +48,46 @@ export function parseTrustProxy(raw: string | undefined): boolean | number | str
   return v.includes(",") ? v.split(",").map((s) => s.trim()).filter(Boolean) : v;
 }
 
+/** `RCX_SERVER_TOKEN`, falling back to the old `JTV_SERVER_TOKEN` (with a one-line deprecation notice). */
+export function serverTokenFromEnv(env: NodeJS.ProcessEnv, warn: (m: string) => void = console.warn): string {
+  if (env.RCX_SERVER_TOKEN) return env.RCX_SERVER_TOKEN;
+  if (env.JTV_SERVER_TOKEN) {
+    warn("[config] JTV_SERVER_TOKEN is deprecated: rename it to RCX_SERVER_TOKEN (the old name still works for now).");
+    return env.JTV_SERVER_TOKEN;
+  }
+  return "";
+}
+
+/** The value that used to be shown in `.env.example`: public, so never accepted as a real key. */
+export const SAMPLE_MASTER_KEY = "291100";
+
+/** Refuses the published sample key, warns about a short one. Returns the key unchanged otherwise. */
+export function checkMasterKey(key: string, warn: (m: string) => void = console.warn): string {
+  if (key === SAMPLE_MASTER_KEY) {
+    throw new Error(
+      "MASTER_KEY is set to the sample value from the old .env.example (it is public). Pick your own: openssl rand -hex 24",
+    );
+  }
+  if (key && key.length < 12) warn("[config] MASTER_KEY is shorter than 12 characters; use a longer one (openssl rand -hex 24).");
+  return key;
+}
+
+/** `ALLOW_OPEN_CREDENTIALS=1|true|yes|on`. */
+export function credentialsOpenAllowed(env: NodeJS.ProcessEnv): boolean {
+  return /^(1|true|yes|on)$/i.test((env.ALLOW_OPEN_CREDENTIALS ?? "").trim());
+}
+
 /** Runtime configuration, read once from the environment. */
 export const config = {
   port: Number(process.env.PORT ?? 29180),
   httpsPort: Number(process.env.HTTPS_PORT ?? 8443),
   host: process.env.HOST ?? "0.0.0.0",
-  serverToken: process.env.JTV_SERVER_TOKEN ?? "",
+  // RCX_SERVER_TOKEN is the current name; JTV_SERVER_TOKEN is still accepted (see [serverTokenFromEnv]).
+  serverToken: serverTokenFromEnv(process.env),
   adminPassword: process.env.ADMIN_PASSWORD ?? "",
   // Master key that unlocks the settings/admin dashboard. When set (e.g. in .env), the dashboard is
   // ALWAYS gated — even if "no password" was chosen — and this key unlocks it.
-  masterKey: process.env.MASTER_KEY ?? "",
+  masterKey: checkMasterKey(process.env.MASTER_KEY ?? ""),
   dataDir: path.resolve(process.env.DATA_DIR ?? "./data"),
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   // LAN discovery (see discovery.ts): fixed port the app scans; 0 turns it off. The main port (default

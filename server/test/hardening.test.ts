@@ -56,9 +56,9 @@ test("baseUrl honours X-Forwarded-Proto/Host only with trustProxy", async () => 
     app.get("/b", async (req) => baseUrl(req));
     const res = await app.inject({
       url: "/b",
-      headers: { host: "internal:8080", "x-forwarded-proto": "https", "x-forwarded-host": "jtv.example.com" },
+      headers: { host: "internal:8080", "x-forwarded-proto": "https", "x-forwarded-host": "rcx.example.com" },
     });
-    assert.equal(res.body, trustProxy ? "https://jtv.example.com" : "http://internal:8080");
+    assert.equal(res.body, trustProxy ? "https://rcx.example.com" : "http://internal:8080");
     await app.close();
   }
 });
