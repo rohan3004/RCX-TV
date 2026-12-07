@@ -110,6 +110,7 @@
     <string name="player_sound_off">आवाज़ बंद</string>
     <string name="player_sound_on">आवाज़ चालू</string>
 
+    <string name="player_reconnecting">फिर से कनेक्ट हो रहा है…</string>
     <string name="player_err_picture_stopped">पिक्चर रुक गई।</string>
     <string name="player_err_not_signed_in">आपने Jio में लॉग इन नहीं किया है।</string>
     <string name="player_err_no_replay">यह शो अभी दोबारा नहीं देखा जा सकता।</string>

@@ -119,6 +119,7 @@
     <string name="player_sound_on">Sound on</string>
 
     <!-- Player: errors and their buttons -->
+    <string name="player_reconnecting">Reconnecting…</string>
     <string name="player_err_picture_stopped">The picture stopped.</string>
     <string name="player_err_not_signed_in">You aren\'t signed in to Jio.</string>
     <string name="player_err_no_replay">This show can\'t be replayed right now.</string>

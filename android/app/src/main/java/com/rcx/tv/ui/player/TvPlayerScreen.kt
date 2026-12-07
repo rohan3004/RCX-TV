@@ -294,6 +294,14 @@ fun TvPlayerScreen(
     val retryCount = remember { mutableIntStateOf(0) }
     val retryReset = remember { object { var job: kotlinx.coroutines.Job? = null } }
     var streamRefreshTrigger by remember { mutableIntStateOf(0) }
+    // PlaybackRecovery (player/PlaybackRecovery.kt) decides what to do after an error or a stall; this is
+    // the executor. `reconnecting` drives the glass chip while a recovery is pending or loading. The decoder
+    // fallback is held here, not saved: it only lasts for this player screen.
+    val recovery = remember { com.rcx.tv.player.PlaybackRecovery(clock = android.os.SystemClock::elapsedRealtime) }
+    val recoveryRun = remember { object { var job: kotlinx.coroutines.Job? = null } }
+    var reconnecting by remember { mutableStateOf(false) }
+    var decoderFallback by remember { mutableStateOf(false) }
+    val pausedNow = rememberUpdatedState(userPaused)
     // Bumping this re-attaches the audio effect (see the buffering watchdog + AudioEnhancer) to kick a
     // stalled AudioTrack alive without touching the stream.
     var audioKick by remember { mutableIntStateOf(0) }
@@ -321,19 +329,19 @@ fun TvPlayerScreen(
         Box(modifier.fillMaxSize().background(Color.Black))
         return
     }
-    val dialogueProcessor = remember(hardwareOnlyPref, tunnelingPref, bufferSecPref) {
+    val dialogueProcessor = remember(hardwareOnlyPref, tunnelingPref, bufferSecPref, decoderFallback) {
         com.rcx.tv.player.DialogueAudioProcessor()
     }
 
     // ExoPlayer is built using our custom factory to ensure Android TV optimizations. Keyed on the
     // settings that can only be applied at construction so changing any of them rebuilds the player;
     // the DisposableEffect below releases the previous instance when that happens.
-    val exoPlayer = remember(hardwareOnlyPref, tunnelingPref, bufferSecPref) {
+    val exoPlayer = remember(hardwareOnlyPref, tunnelingPref, bufferSecPref, decoderFallback) {
         com.rcx.tv.player.RcxPlayerFactory.create(
             context,
             language,
-            tunneling = tunnelingOn,
-            hardwareOnly = hardwareOnly,
+            tunneling = tunnelingOn && !decoderFallback,
+            hardwareOnly = hardwareOnly && !decoderFallback,
             maxBufferSec = bufferSec,
             dialogueProcessor = dialogueProcessor
         )
@@ -439,6 +447,59 @@ fun TvPlayerScreen(
         exoPlayer.trackSelectionParameters = builder.build()
     }
 
+    // Carries out what PlaybackRecovery decided: wait the backoff, then act, unless the user zapped away in the
+    // meantime (a stale retry must not reload the new channel). One recovery at a time: a new one replaces it.
+    fun act(a: com.rcx.tv.player.PlaybackRecovery.Action) {
+        recoveryRun.job?.cancel()
+        if (a is com.rcx.tv.player.PlaybackRecovery.Action.GiveUp) {
+            android.util.Log.d("TvPlayer", "Recovery gave up (${a.category})")
+            reconnecting = false
+            isBuffering = false
+            playbackError = PlayerError(R.string.player_err_picture_stopped, ErrorAction.Retry, ErrorAction.NextChannel)
+            return
+        }
+        val failed = playingRef.value
+        reconnecting = true
+        // Reloading the URL: a non-zero retryCount also makes a Zee channel use Jio's own stream, as before.
+        fun reload() { if (retryCount.intValue == 0) retryCount.intValue = 1; streamRefreshTrigger++ }
+        recoveryRun.job = scope.launch {
+            android.util.Log.d("TvPlayer", "Recovery: $a")
+            delay(a.delayMs)
+            if (playingRef.value != failed) return@launch
+            when (a) {
+                is com.rcx.tv.player.PlaybackRecovery.Action.ResyncLive -> {
+                    ts.reset()
+                    exoPlayer.seekToDefaultPosition()
+                    exoPlayer.prepare()
+                }
+                is com.rcx.tv.player.PlaybackRecovery.Action.RePrepare ->
+                    // Nothing loaded yet (the URL fetch is what stalled): load it instead.
+                    if (exoPlayer.mediaItemCount == 0) reload() else exoPlayer.prepare()
+                is com.rcx.tv.player.PlaybackRecovery.Action.RefreshToken -> {
+                    val ch = playingRef.value
+                    if (ch != null && !com.rcx.tv.data.CustomPlaylist.isCustom(ch.channelNumber)) {
+                        val auth = settingsManager.authDataFlow.first()
+                        if (auth != null) com.rcx.tv.data.suspendRunCatching {
+                            com.rcx.tv.data.JioApiClient.refreshCredentials(context, failedAuthToken = auth.authToken)
+                        }
+                    }
+                    if (playingRef.value == failed) reload()
+                }
+                is com.rcx.tv.player.PlaybackRecovery.Action.ReResolveUrl -> reload()
+                is com.rcx.tv.player.PlaybackRecovery.Action.ResetDrm -> {
+                    exoPlayer.stop()
+                    exoPlayer.clearMediaItems()
+                    reload()
+                }
+                is com.rcx.tv.player.PlaybackRecovery.Action.DecoderFallback ->
+                    // Rebuilds the player (software decoders allowed, no tunneling); the load effect then
+                    // gives the new instance its media source.
+                    if (decoderFallback) exoPlayer.prepare() else decoderFallback = true
+                is com.rcx.tv.player.PlaybackRecovery.Action.GiveUp -> Unit
+            }
+        }
+    }
+
     // Listen for errors (keyed on exoPlayer so a rebuilt player gets its own listener)
     DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
@@ -501,6 +562,11 @@ fun TvPlayerScreen(
                     streamRefreshTrigger++
                 }
                 isBuffering = state == Player.STATE_BUFFERING
+                when {
+                    state == Player.STATE_BUFFERING && !pausedNow.value -> recovery.onBuffering()
+                    state == Player.STATE_READY && exoPlayer.playWhenReady -> recovery.onPlaying()
+                    else -> recovery.onIdle()
+                }
                 // Any non-READY state (incl. a stall) means this READY spell wasn't steady.
                 retryReset.job?.cancel()
                 if (state == Player.STATE_READY) {
@@ -512,38 +578,16 @@ fun TvPlayerScreen(
                         retryCount.intValue = 0
                     }
                     playbackError = null
+                    reconnecting = false
                 }
             }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) recovery.onPlaying()
+            }
             override fun onPlayerError(error: PlaybackException) {
-                // Paused (or rewound) past the start of the DVR window: the stream itself is fine, so go
-                // back to live on the same source instead of re-fetching the URL.
-                if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
-                    android.util.Log.d("TvPlayer", "Behind the live window: back to live")
-                    ts.reset()
-                    exoPlayer.seekToDefaultPosition()
-                    exoPlayer.prepare()
-                    return
-                }
-                // Token/cookie expiration (often 403 Forbidden) causes a black screen.
-                // We MUST re-fetch the stream URL entirely, not just retry the same expired URL.
-                if (retryCount.intValue < 5) {
-                    retryCount.intValue++
-                    // Small backoff so a flapping CDN doesn't get hammered. Driven via the
-                    // streamRefreshTrigger LaunchedEffect which re-fetches the stream URL.
-                    val backoffMs = 800L * retryCount.intValue
-                    // Only for the stream that failed: a zap in the meantime already loads afresh (a
-                    // stale bump here re-ran the new channel's load ~0.6 s after the zap).
-                    val failed = playingRef.value
-                    scope.launch {
-                        delay(backoffMs)
-                        if (playingRef.value == failed) streamRefreshTrigger++
-                    }
-                } else {
-                    // Auto-recovery exhausted: stop the spinner and show an actionable message
-                    // instead of an indefinite black screen.
-                    isBuffering = false
-                    playbackError = PlayerError(R.string.player_err_picture_stopped, ErrorAction.Retry, ErrorAction.NextChannel)
-                }
+                // Classify, then back off, refresh the token, re-resolve the URL, reset DRM, resync to live or
+                // rebuild with software decoding (PlaybackRecovery); it gives up after its budget.
+                act(recovery.onError(com.rcx.tv.player.PlaybackRecovery.infoFrom(error)))
             }
         }
         exoPlayer.addListener(listener)
@@ -559,6 +603,9 @@ fun TvPlayerScreen(
     LaunchedEffect(playingChannel) {
         retryCount.intValue = 0 // Reset retries on intentional channel/language change
         playbackError = null
+        recoveryRun.job?.cancel()
+        reconnecting = false
+        recovery.reset() // fresh budget per zap
     }
     // A quality change doesn't reload the stream, so it must not hide an error (that left a black screen).
     LaunchedEffect(quality) { retryCount.intValue = 0 }
@@ -787,37 +834,29 @@ fun TvPlayerScreen(
         }
     }
 
-    // Buffering watchdog. A stuck first load (common right after setup: the stream is fetched and
-    // prepare()d, but playback never leaves STATE_BUFFERING and no PlaybackException is thrown, so the
-    // onPlayerError retry path can't fire) used to sit on the spinner forever until the user changed a
-    // player setting by hand. The real cause is the AudioTrack for our explicit audio session not
-    // starting until an audio effect is bound (see AudioEnhancer) — so recovery ESCALATES:
-    //   1) re-attach the audio effect (audioKick) — the same thing the manual "Voice Boost" toggle did;
-    //   2) if that still doesn't help, re-fetch the stream URL (streamRefreshTrigger);
-    //   3) finally, surface an actionable error instead of an endless spinner.
-    // Reset per channel so every zap gets a fresh recovery budget.
+    // Buffering watchdog. A stuck first load (the stream is prepare()d but playback never leaves
+    // STATE_BUFFERING and no PlaybackException is thrown, so onPlayerError can't fire) used to sit on the
+    // spinner forever. The real cause can be the AudioTrack for our explicit audio session not starting until
+    // an audio effect is bound (see AudioEnhancer), so it escalates:
+    //   1) at 6 s re-attach the audio effect (audioKick, up to 3 per channel), the manual "Voice Boost" fix;
+    //   2) PlaybackRecovery.checkStall(): after 10 s buffering it re-prepares (x2), re-resolves the URL,
+    //      and finally gives up with the "picture stopped" panel.
+    // The per-channel kick budget resets on every zap.
     LaunchedEffect(playingChannel) { kickCount.intValue = 0 }
-    LaunchedEffect(isBuffering, playingChannel, streamRefreshTrigger, audioKick) {
-        if (isBuffering && playingChannel != null && playbackError == null && !userPaused) {
-            delay(6_000)
-            if (isBuffering && playbackError == null && !userPaused) {
-                when {
-                    kickCount.intValue < 3 -> {
-                        kickCount.intValue++
-                        android.util.Log.d("TvPlayer", "Buffering watchdog: audio kick ${kickCount.intValue}")
-                        audioKick++
-                    }
-                    retryCount.intValue < 5 -> {
-                        retryCount.intValue++
-                        android.util.Log.d("TvPlayer", "Buffering watchdog: re-fetch ${retryCount.intValue}")
-                        streamRefreshTrigger++
-                    }
-                    else -> {
-                        isBuffering = false
-                        playbackError = PlayerError(R.string.player_err_picture_stopped, ErrorAction.Retry, ErrorAction.NextChannel)
-                    }
-                }
+    LaunchedEffect(isBuffering, playingChannel, streamRefreshTrigger) {
+        if (!isBuffering || playingChannel == null || playbackError != null || userPaused) return@LaunchedEffect
+        var waited = 0
+        while (isBuffering && playbackError == null && !userPaused) {
+            // Also covers the URL fetch (isBuffering is set before the player has anything to buffer).
+            recovery.onBuffering()
+            delay(1_000)
+            waited++
+            if (waited == 6 && kickCount.intValue < 3) {
+                kickCount.intValue++
+                android.util.Log.d("TvPlayer", "Buffering watchdog: audio kick ${kickCount.intValue}")
+                audioKick++
             }
+            recovery.checkStall()?.let(::act)
         }
     }
 
@@ -1224,6 +1263,9 @@ fun TvPlayerScreen(
     }
 
     fun doRetry() {
+        recoveryRun.job?.cancel()
+        reconnecting = false
+        recovery.reset()
         playbackError = null
         retryCount.intValue = 0
         isBuffering = true
@@ -1927,6 +1969,10 @@ fun TvPlayerScreen(
                 Box(Modifier.fillMaxSize()) { status() }
                 if (isTv) TvOverlays(ui, overlayData)
                 else TouchOverlays(ui, overlayData, compact = isPhone, exitFullScreen = isPhone || isTablet)
+            }
+
+            if (!mini && !inPip && playbackError == null) {
+                ReconnectingChip(reconnecting, Modifier.align(Alignment.TopCenter).padding(top = if (isTv) 40.dp else 16.dp))
             }
 
             val err = playbackError

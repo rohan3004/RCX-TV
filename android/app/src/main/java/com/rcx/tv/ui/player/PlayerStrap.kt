@@ -55,6 +55,9 @@ import androidx.tv.material3.Text
 import com.rcx.tv.data.Channel
 import com.rcx.tv.data.EpgProgram
 import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.LocalReduceMotion
+import com.rcx.tv.theme.RcxMotion
+import androidx.compose.ui.graphics.graphicsLayer
 import com.rcx.tv.ui.components.ChannelPlate
 import com.rcx.tv.ui.components.EndsSoonPill
 import com.rcx.tv.ui.components.JText
@@ -392,6 +395,33 @@ internal fun NumberEntry(digits: String, match: Channel?, miss: String?, modifie
 }
 
 // ───────────────────────── Status: buffering, paused, error ─────────────────────────
+
+/**
+ * "Reconnecting…" glass chip, shown while PlaybackRecovery is retrying. Fades and settles in/out with alpha and
+ * translation only; stays out of composition once it has faded away. Instant with reduce motion.
+ */
+@Composable
+internal fun ReconnectingChip(visible: Boolean, modifier: Modifier = Modifier) {
+    val c = Rcx.colors
+    val reduce = LocalReduceMotion.current
+    val p = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(visible, reduce) {
+        p.animateTo(if (visible) 1f else 0f, androidx.compose.animation.core.tween(if (reduce) 0 else 220, easing = RcxMotion.Decelerate))
+    }
+    if (!visible && p.value == 0f) return
+    val rise = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.toPx() }
+    Row(
+        modifier
+            .graphicsLayer { alpha = p.value; translationY = (1f - p.value) * -rise }
+            .playerGlass(CircleShape)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircularProgressIndicator(color = c.acc, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(R.string.player_reconnecting), style = Rcx.type.caption, color = c.tx, maxLines = 1)
+    }
+}
 
 @Composable
 internal fun BufferingIndicator(name: String?, modifier: Modifier = Modifier) {
