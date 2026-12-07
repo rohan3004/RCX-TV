@@ -78,18 +78,19 @@ fun RcxColors.withAccent(key: String?): RcxColors {
 }
 
 /**
- * Anek: each text weight is one file holding Anek Latin (Latin + punctuation) and Anek Devanagari (Hindi letters),
- * merged (third_party/fonts/build_devanagari.py). Compose picks a font per weight, not per character, so the two
- * scripts must share a file for Hindi to use Anek too; any other script falls back to the system font.
- * `wide` is the extended Latin cut for numbers.
+ * Inter (Latin) merged with Anek Devanagari (Hindi letters) in one file per weight (third_party/fonts/build_inter.py).
+ * Compose picks a font per weight, not per character, so both scripts must share a file for Hindi to use the same
+ * family; any other script falls back to the system font. `wide` is Inter Display Bold (Latin) for numbers; pair it
+ * with the "tnum" feature.
  */
 object RcxFonts {
     val text = FontFamily(
         Font(R.font.rcx_text_regular, FontWeight.Normal),
+        Font(R.font.rcx_text_medium, FontWeight.Medium),
         Font(R.font.rcx_text_semibold, FontWeight.SemiBold),
         Font(R.font.rcx_text_bold, FontWeight.Bold),
     )
-    val wide = FontFamily(Font(R.font.rcx_text_wide_bold, FontWeight.Bold))
+    val wide = FontFamily(Font(R.font.rcx_num_bold, FontWeight.Bold))
 }
 
 enum class FormFactor { Tv, Phone, Tablet }

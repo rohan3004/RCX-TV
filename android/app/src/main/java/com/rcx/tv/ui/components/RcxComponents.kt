@@ -124,7 +124,7 @@ fun EpgProgram.minutesLeft(now: Long): Int = ((stopMs - now) / 60_000).toInt().c
 
 // ───────────────────────── Text helpers ─────────────────────────
 
-/** Channel numbers, clock, times: Anek extended cut, tabular figures. */
+/** Channel numbers, clock, times: Inter Display Bold, tabular figures. */
 fun numberStyle(size: TextUnit) = TextStyle(
     fontFamily = RcxFonts.wide, fontWeight = FontWeight.Bold, fontSize = size,
     fontFeatureSettings = "tnum", lineHeight = size * 1.1f,
