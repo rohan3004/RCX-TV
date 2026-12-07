@@ -58,12 +58,14 @@ class RcxApplication : Application(), ImageLoaderFactory {
 
     private fun startDeferred() {
         if (!deferredStarted.compareAndSet(false, true)) return
+        // Process-lifetime scope by design: one-shot startup work, runs once (guarded above), nothing to
+        // cancel it for. It dies with the process.
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
             val settings = com.rcx.tv.data.SettingsManager(this@RcxApplication)
             // Re-encrypt secrets an older version stored as plaintext, and read the first settings snapshot
             // so the DataStore file is warm when the UI asks for it.
-            runCatching { settings.migrateSecrets() }
-            runCatching { settings.openOnStartFlow.first() }
+            com.rcx.tv.data.suspendRunCatching { settings.migrateSecrets() }
+            com.rcx.tv.data.suspendRunCatching { settings.openOnStartFlow.first() }
             runCatching { com.rcx.tv.data.TokenRefreshScheduler.schedule(this@RcxApplication) }
             // Pre-open connections to Jio's video servers so the first channel starts sooner (own thread).
             com.rcx.tv.data.Net.warmUp()
@@ -90,7 +92,7 @@ class RcxApplication : Application(), ImageLoaderFactory {
         kotlinx.coroutines.delay(5_000)
         val reports = com.rcx.tv.crash.CrashReports
         reports.collectExitReasons(this)
-        runCatching {
+        com.rcx.tv.data.suspendRunCatching {
             val mode = settings.setupModeFlow.first()
             if (SetupMode.isServerBacked(mode)) {
                 val urls = com.rcx.tv.data.ServerClient.candidateUrls(mode, settings.serverUrlFlow.first())

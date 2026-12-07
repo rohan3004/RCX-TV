@@ -45,10 +45,13 @@ class TokenRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
         val app = context.applicationContext
+        // One scope per broadcast, bounded by the 9 s timeout and ended by pending.finish() in `finally`.
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 // goAsync gives us ~10 s; a refresh is one HTTP call.
                 withTimeoutOrNull(9_000) { JioApiClient.ensureFreshAccessToken(app) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w("TokenRefresh", "Background refresh failed: ${e.javaClass.simpleName}")
             } finally {
