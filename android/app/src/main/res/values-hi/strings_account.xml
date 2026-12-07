@@ -1,4 +1,5 @@
 <resources>
+    <string name="setup_language">भाषा</string>
     <string name="setup_welcome">RCX - Live TV+ में आपका स्वागत है</string>
     <string name="setup_how_sign_in">आप कैसे लॉग इन करना चाहते हैं?</string>
     <string name="setup_code_title">कोड से जुड़ें</string>

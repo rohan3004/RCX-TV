@@ -1,9 +1,8 @@
 package com.rcx.tv.ui.setup
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Lock
@@ -22,7 +21,6 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import androidx.compose.ui.res.stringResource
 import com.rcx.tv.R
-import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.theme.rcxEnter
 import com.rcx.tv.theme.rcxGlass
@@ -46,8 +44,6 @@ fun SetupScreen(
     modifier: Modifier = Modifier
 ) {
     val c = Rcx.colors
-    val isTv = Rcx.isTv
-    val isPhone = Rcx.form == FormFactor.Phone
     val firstCard = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { firstCard.requestFocus() } }
 
@@ -56,52 +52,68 @@ fun SetupScreen(
         Triple(stringResource(R.string.setup_phone_title), stringResource(R.string.setup_phone_card_subtitle), Icons.Default.Phone) to onChoosePhone,
         Triple(stringResource(R.string.setup_own_server_title), stringResource(R.string.setup_server_subtitle), Icons.Default.Build) to onChooseServer,
     )
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val appLang = remember { com.rcx.tv.i18n.AppLocale.current(context) }
+    val activeLang = if (appLang == com.rcx.tv.i18n.AppLocale.SYSTEM) androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language else appLang
 
     Box(Modifier.fillMaxSize().background(c.bg)) {
+        // Fits the 5 % safe area at 960x540 dp: nothing here may be taller than the screen, so the
+        // spacing is tight and the cards size to their text instead of a fixed height (text used to clip).
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .then(if (isPhone) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                .padding(horizontal = if (isTv) 48.dp else 16.dp, vertical = if (isTv) 27.dp else 24.dp)
-                .then(if (isPhone) Modifier else Modifier.wrapContentSize(Alignment.Center).widthIn(max = 1120.dp).rcxEnter(Unit, offset = 14.dp)
-                    .rcxGlass(androidx.compose.foundation.shape.RoundedCornerShape(28.dp), c.tx, 0.6f).padding(horizontal = 44.dp, vertical = 36.dp)),
-            horizontalAlignment = if (isPhone) Alignment.Start else Alignment.CenterHorizontally,
-            verticalArrangement = if (isPhone) Arrangement.Top else Arrangement.Center
+                .padding(horizontal = 48.dp, vertical = 27.dp)
+                .wrapContentSize(Alignment.Center).widthIn(max = 1000.dp).rcxEnter(Unit, offset = 14.dp)
+                .rcxGlass(androidx.compose.foundation.shape.RoundedCornerShape(28.dp), c.tx, 0.6f).padding(horizontal = 36.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Text(stringResource(R.string.setup_welcome), style = if (isPhone) Rcx.type.title2 else Rcx.type.title1, color = c.tx)
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.setup_how_sign_in), style = Rcx.type.body, color = c.t2)
-            Spacer(Modifier.height(if (isPhone) 24.dp else 32.dp))
-
-            if (isPhone) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    options.forEachIndexed { i, (o, onClick) ->
-                        SetupCard(o.first, o.second, o.third, onClick,
-                            Modifier.fillMaxWidth().then(if (i == 0) Modifier.focusRequester(firstCard) else Modifier), compact = true)
+            // App language: English / हिन्दी, applied at once (the activity restarts; the setup step is stored).
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.focusGroup()) {
+                Text(stringResource(R.string.setup_language), style = Rcx.type.caption, color = c.t2)
+                listOf("en" to R.string.settings_app_language_en, "hi" to R.string.settings_app_language_hi).forEach { (tag, label) ->
+                    val sel = tag == activeLang
+                    RcxClickable(
+                        onClick = { if (!sel) context.findActivity()?.let { com.rcx.tv.i18n.AppLocale.set(it, tag) } },
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                        container = if (sel) c.acc.copy(alpha = 0.25f) else c.s2,
+                        modifier = Modifier.height(36.dp),
+                    ) { focused ->
+                        Text(
+                            stringResource(label), style = Rcx.type.caption.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (focused) c.invTx else c.tx, maxLines = 1,
+                            modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp),
+                        )
                     }
                 }
-            } else {
-                // fillMaxWidth + weight(1f) so the three cards SHARE the row width equally and always fit any
-                // screen — fixed widths overflowed narrow TVs and clipped the third card.
-                Row(modifier = Modifier.fillMaxWidth().widthIn(max = 1000.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    options.forEachIndexed { i, (o, onClick) ->
-                        SetupCard(o.first, o.second, o.third, onClick,
-                            Modifier.weight(1f).then(if (i == 0) Modifier.focusRequester(firstCard) else Modifier), compact = false)
-                    }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.setup_welcome), style = Rcx.type.title1, color = c.tx, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.setup_how_sign_in), style = Rcx.type.body, color = c.t2)
+            Spacer(Modifier.height(20.dp))
+
+            // weight(1f): the three cards share the row width, so they always fit.
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                options.forEachIndexed { i, (o, onClick) ->
+                    SetupCard(o.first, o.second, o.third, onClick,
+                        Modifier.weight(1f).fillMaxHeight().then(if (i == 0) Modifier.focusRequester(firstCard) else Modifier))
                 }
             }
             if (onSkip != null) {
-                Spacer(Modifier.height(if (isPhone) 20.dp else 28.dp))
+                Spacer(Modifier.height(16.dp))
                 com.rcx.tv.ui.components.RcxButton(stringResource(R.string.setup_skip_playlists), onSkip, fontSize = Rcx.type.callout.fontSize)
-                Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.setup_skip_playlists_desc), style = Rcx.type.caption, color = c.t3)
-            }
-            if (isTv) {
-                Spacer(Modifier.height(32.dp))
-                KeyHint(listOf(stringResource(R.string.setup_hint_left_right) to stringResource(R.string.setup_hint_choose), stringResource(R.string.common_ok) to stringResource(R.string.setup_hint_continue)))
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.setup_skip_playlists_desc), style = Rcx.type.caption, color = c.t3, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
     }
+}
+
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable
@@ -111,38 +123,17 @@ private fun SetupCard(
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier,
-    compact: Boolean,
 ) {
     val c = Rcx.colors
-    RcxClickable(
-        onClick = onClick,
-        modifier = modifier.then(if (compact) Modifier.heightIn(min = 96.dp) else Modifier.height(220.dp)),
-        container = c.s1,
-        focusedScale = 1.03f,
-    ) { focused ->
+    RcxClickable(onClick = onClick, modifier = modifier, container = c.s1, focusedScale = 1.03f) { focused ->
         val fg = if (focused) c.invTx else c.tx
         val fg2 = if (focused) c.invTx.copy(alpha = 0.75f) else c.t2
-        if (compact) {
-            Row(
-                Modifier.fillMaxWidth().padding(16.dp).align(Alignment.CenterStart),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Icon(icon, contentDescription = null, tint = if (focused) c.invTx else c.acc, modifier = Modifier.size(32.dp))
-                Column {
-                    Text(title, style = textStyle(Rcx.type.body.fontSize, FontWeight.SemiBold), color = fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(subtitle, style = textStyle(Rcx.type.caption.fontSize), color = fg2, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        } else {
-            Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-                Icon(icon, contentDescription = null, tint = if (focused) c.invTx else c.acc, modifier = Modifier.size(36.dp))
-                Spacer(Modifier.height(16.dp))
-                // Two lines reserved for title and subtitle so every card lines up.
-                Text(title, style = Rcx.type.title3.copy(fontWeight = FontWeight.Bold), color = fg, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(6.dp))
-                Text(subtitle, style = Rcx.type.callout, color = fg2, minLines = 2, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            }
+        Column(Modifier.fillMaxWidth().padding(20.dp)) {
+            Icon(icon, contentDescription = null, tint = if (focused) c.invTx else c.acc, modifier = Modifier.size(32.dp))
+            Spacer(Modifier.height(10.dp))
+            Text(title, style = Rcx.type.headline.copy(fontWeight = FontWeight.Bold), color = fg, maxLines = 3)
+            Spacer(Modifier.height(4.dp))
+            Text(subtitle, style = Rcx.type.caption, color = fg2, maxLines = 5)
         }
     }
 }

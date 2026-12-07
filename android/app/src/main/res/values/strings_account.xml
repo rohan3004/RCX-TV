@@ -1,5 +1,6 @@
 <resources>
     <!-- Setup: how to sign in (ui/setup/SetupScreen.kt) -->
+    <string name="setup_language">Language</string>
     <string name="setup_welcome">Welcome to RCX - Live TV+</string>
     <string name="setup_how_sign_in">How do you want to sign in?</string>
     <string name="setup_code_title">Connect with a code</string>
