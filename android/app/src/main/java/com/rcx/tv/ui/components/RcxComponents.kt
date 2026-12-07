@@ -58,6 +58,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.rcx.tv.data.EpgProgram
 import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.RcxDimens
 import com.rcx.tv.theme.RcxFonts
 import com.rcx.tv.theme.Surface
 import java.text.SimpleDateFormat
@@ -160,7 +161,7 @@ fun RcxClickable(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(6.dp),
+    shape: Shape = RoundedCornerShape(10.dp),
     container: Color = Color.Transparent,
     focusedContainer: Color = Rcx.colors.inv,
     focusedScale: Float = 1f,
@@ -188,7 +189,7 @@ fun RcxClickable(
 
 // ───────────────────────── Channel bits ─────────────────────────
 
-private val PlateShape = RoundedCornerShape(4.dp)
+private val PlateShape = RoundedCornerShape(8.dp)
 
 /** Logo on a fixed dark plate (logos are made for dark backgrounds, so the plate stays dark in light mode). */
 @Composable
@@ -280,19 +281,19 @@ fun RcxButton(
     minHeight: Dp = if (Rcx.isTv) 40.dp else 52.dp,
 ) {
     val c = Rcx.colors
+    // tvOS buttons: filled accent (primary) or quiet elevated fill, no outline; focus turns the fill solid white
+    // and lifts the button slightly.
     RcxClickable(
         onClick = onClick,
-        modifier = modifier
-            .heightIn(min = minHeight)
-            .then(if (primary) Modifier else Modifier.border(1.dp, c.line, RoundedCornerShape(6.dp))),
-        container = if (primary) c.inv else Color.Transparent,
-        focusedContainer = if (primary) c.acc else c.inv,
-        focusedScale = 1.03f,
+        modifier = modifier.heightIn(min = minHeight),
+        shape = RoundedCornerShape(RcxDimens.radiusButton),
+        container = if (primary) c.acc else c.s2,
+        focusedContainer = c.inv,
+        focusedScale = 1.05f,
     ) { focused ->
         val fg = when {
-            primary && focused -> c.accTx
-            primary -> c.invTx
             focused -> c.invTx
+            primary -> c.accTx
             else -> c.tx
         }
         Row(

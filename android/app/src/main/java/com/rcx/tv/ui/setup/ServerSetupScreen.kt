@@ -45,7 +45,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.CircularProgressIndicator
+import com.rcx.tv.ui.components.RcxSpinner
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Icon
 import kotlinx.coroutines.flow.first
@@ -300,7 +300,7 @@ private fun ServerList(
         }
         if (scanning) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CircularProgressIndicator(color = c.acc, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                RcxSpinner(color = c.acc, size = 16.dp, strokeWidth = 2.dp)
                 Text(stringResource(R.string.setup_scanning), style = textStyle(16.sp), color = c.t2)
             }
         } else if (servers.isEmpty()) {

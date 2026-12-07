@@ -46,7 +46,10 @@ import com.rcx.tv.data.Channel
 import com.rcx.tv.data.EpgProgram
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.ChannelPlate
+import com.rcx.tv.ui.components.RcxCard
 import com.rcx.tv.ui.components.RcxClickable
+import com.rcx.tv.ui.components.RcxFocusMath
+import com.rcx.tv.theme.RcxDimens
 import com.rcx.tv.ui.components.RcxProgress
 import com.rcx.tv.ui.components.NumberBlock
 import com.rcx.tv.ui.components.formatTime
@@ -78,7 +81,7 @@ val PhoneCard = CardMetrics(128.dp, 10.dp, 16.sp, 48.dp, 28.dp, 16.sp, 14.sp, 15
 
 /**
  * One channel as a grid card: big number + logo, name (2 lines), and at the bottom what's on now with a
- * thin progress bar (guide on) or the category (guide off). Focus = inverted fill + a 1.03 scale.
+ * thin progress bar (guide on) or the category (guide off). Focus = lift + 1.05 scale + shadow + sheen.
  */
 @Composable
 fun ChannelCard(
@@ -95,19 +98,20 @@ fun ChannelCard(
     number: Int = channel.shownNo,
 ) {
     val c = Rcx.colors
-    RcxClickable(
+    // tvOS card: focus lifts + scales it (1.05 here: the grid is dense) and adds a soft shadow and a
+    // specular sheen, with no colour swap, so text colours never depend on focus.
+    RcxCard(
         onClick = onClick,
         onLongClick = onLongClick,
         // Min height, not fixed: a large system font grows the card instead of clipping it.
         modifier = modifier.fillMaxWidth().heightIn(min = m.height),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(RcxDimens.radiusCard),
         container = if (isMoving) c.acc else c.s1,
-        focusedContainer = if (isMoving) c.acc else c.inv,
-        focusedScale = 1.03f,
-    ) { focused ->
-        val inverted = focused || isMoving
-        val fg = if (isMoving) c.accTx else if (focused) c.invTx else c.tx
-        val fg2 = if (isMoving) c.accTx else if (focused) c.invTx.copy(alpha = 0.75f) else c.t2
+        focusedScale = RcxFocusMath.GridScale,
+    ) { _ ->
+        val inverted = isMoving
+        val fg = if (isMoving) c.accTx else c.tx
+        val fg2 = if (isMoving) c.accTx else c.t2
         // Top block (number, logo, name) and bottom block (what's on) pinned apart; works with a min height.
         Column(
             Modifier.fillMaxWidth().heightIn(min = m.height).padding(m.pad),

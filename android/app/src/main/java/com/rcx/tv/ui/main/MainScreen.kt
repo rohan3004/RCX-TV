@@ -39,7 +39,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material3.CircularProgressIndicator
+import com.rcx.tv.ui.components.RcxSpinner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -423,7 +423,7 @@ fun MainScreen(
                 Spacer(Modifier.height(10.dp))
                 RcxButton(stringResource(R.string.home_turn_on_jiotv), onClick = { scope.launch { settingsManager.setSetupMode(null); settingsManager.setJioEnabled(true) } })
             }
-            isLoading && shown.isEmpty() -> CenterMessage { CircularProgressIndicator(color = c.acc) ; Spacer(Modifier.height(14.dp)); Text(stringResource(R.string.home_loading_channels), style = textStyle(16.sp), color = c.t2) }
+            isLoading && shown.isEmpty() -> CenterMessage { RcxSpinner(color = c.acc); Spacer(Modifier.height(14.dp)); Text(stringResource(R.string.home_loading_channels), style = textStyle(16.sp), color = c.t2) }
             error != null && shown.isEmpty() -> CenterMessage {
                 Text(error ?: "", style = textStyle(17.sp), color = c.tx, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(16.dp))
@@ -439,7 +439,7 @@ fun MainScreen(
                     state = gridState,
                     modifier = Modifier.fillMaxSize().focusRestorer { if (restoreId != null && targetAttached[0]) targetFocus else FocusRequester.Default }.focusGroup(),
                     // 4dp sides: the focused card scales up 3% and the grid clips what overflows it.
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(cm.gap),
                     horizontalArrangement = Arrangement.spacedBy(cm.gap),
                 ) {
@@ -624,11 +624,8 @@ private fun WideHome(
             // Up from the channels reaches this (and the tabs next to it).
             if (!simple) ViewToggle(grid, onViewSelect, Modifier.padding(end = 20.dp, top = 2.dp))
             else SimpleToggle(categories, selected, onSelect, Modifier.padding(end = 20.dp, top = 2.dp))
-            // TV: section tabs (Up from the list). Tablet: the left navigation rail does this job.
-            if (tv) TvTabs(PhoneTab.Live, { t ->
-                when (t) { PhoneTab.Guide -> onGuide(); PhoneTab.Search -> onSearch(); PhoneTab.Settings -> onSettings(); else -> {} }
-            }, Modifier.padding(end = 20.dp, top = 2.dp))
-            RcxClock(now)
+            // TV: the shell tab bar above does the section tabs and the clock. Tablet: the rail does tabs.
+            if (!tv) RcxClock(now)
         }
         Spacer(Modifier.height(14.dp))
         // Favourites arrive after the channel list; without this the column keeps "All" pinned at the
