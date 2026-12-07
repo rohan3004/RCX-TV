@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -97,6 +98,8 @@ fun TvShell(
     var focusTick by remember { mutableIntStateOf(0) }
     val focusManager = LocalFocusManager.current
     val contentFocus = remember { FocusRequester() }
+    var contentHasFocus by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     BackHandler(enabled = !barHasFocus) { chrome.hidden = false; focusTick++ }
     LaunchedEffect(focusTick) {
         if (focusTick == 0) return@LaunchedEffect
@@ -120,14 +123,21 @@ fun TvShell(
                     }
                     Key.DirectionDown -> {
                         if (!barHasFocus) return@onKeyEvent false
-                        runCatching { contentFocus.requestFocus() }.isSuccess
+                        val ok = runCatching { contentFocus.requestFocus() }.isSuccess
+                        // A restore that lands on nothing visible (the child is gone) falls back to a normal Down.
+                        scope.launch {
+                            withFrameNanos { }
+                            withFrameNanos { }
+                            if (!contentHasFocus) focusManager.moveFocus(FocusDirection.Down)
+                        }
+                        ok
                     }
                     else -> false
                 }
             },
     ) {
         CompositionLocalProvider(LocalShellChrome provides chrome) {
-            Box(Modifier.fillMaxSize().focusRequester(contentFocus).focusRestorer().focusGroup()) {
+            Box(Modifier.fillMaxSize().onFocusChanged { contentHasFocus = it.hasFocus }.focusRequester(contentFocus).focusRestorer().focusGroup()) {
                 content(if (overlay) Modifier else Modifier.padding(top = RcxDimens.tabBarReserve))
             }
         }

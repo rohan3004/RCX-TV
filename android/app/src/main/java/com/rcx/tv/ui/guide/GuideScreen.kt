@@ -388,7 +388,8 @@ fun GuideScreen(
 
                 Box(
                     Modifier
-                        .fillMaxSize()
+                        .weight(1f)
+                        .fillMaxWidth()
                         .clipToBounds()
                         // Now-line drawn OVER the cells (owner's choice), kept at low opacity so names stay readable.
                         .drawWithContent {
