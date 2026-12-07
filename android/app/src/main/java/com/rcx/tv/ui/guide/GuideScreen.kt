@@ -265,7 +265,7 @@ fun GuideScreen(
                             .fillMaxWidth()
                             .heightIn(min = 44.dp)
                             .then(if (selected) Modifier.focusRequester(catFocus) else Modifier)
-                            .onFocusChanged { if (it.isFocused && key != category) category = key },
+                            .onFocusChanged { if (it.hasFocus && key != category) category = key },
                         container = if (selected) c.s1 else androidx.compose.ui.graphics.Color.Transparent,
                     ) { focused ->
                         Text(
@@ -448,7 +448,7 @@ private fun ChannelRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .onFocusChanged { if (it.isFocused) onFocused() },
+            .onFocusChanged { if (it.hasFocus) onFocused() },
         container = c.s1.copy(alpha = 0.35f),
     ) { focused ->
         Row(
