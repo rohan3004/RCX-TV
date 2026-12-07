@@ -38,11 +38,9 @@ android {
     }
 
     buildTypes {
-        debug {
-            if (keystorePropertiesFile.exists()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
-        }
+        // Debug builds use the default debug key. Signing a debuggable APK with the release key would let it
+        // replace a production install (plan S12).
+        debug { }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
