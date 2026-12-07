@@ -169,7 +169,7 @@ fun TvShell(
                 .onFocusChanged { contentHasFocus = it.hasFocus }
                 .focusGroup(),
         ) {
-            CompositionLocalProvider(LocalPrimaryFocus provides primaryFocus) { content(Modifier) }
+            CompositionLocalProvider(LocalPrimaryFocus provides primaryFocus, LocalRailEntry provides { transferToRail() }) { content(Modifier) }
         }
         // Dark scrim over the content (the only blur fallback below API 31). Alpha-only animation.
         Box(Modifier.fillMaxSize().drawBehind { if (dim > 0f) drawRect(Color.Black, alpha = dim) })
