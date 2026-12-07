@@ -84,6 +84,11 @@ class SettingsManager(private val context: Context) {
         private val SERVER_TOKEN = stringPreferencesKey("server_token")
 
         // v2 appearance: "system" | "dark" | "light". Absent = system on phone/tablet, dark on TV.
+        /** Every key whose value is encrypted at rest. */
+        private val SECRET_KEYS: List<Preferences.Key<String>> by lazy {
+            listOf(AUTH_SSO_TOKEN, AUTH_AUTH_TOKEN, AUTH_REFRESH_TOKEN, AUTH_MOBILE, AUTH_CRMID, AUTH_UNIQUE_ID,
+                AUTH_DEVICE_ID, AUTH_USER_ID, SERVER_TOKEN, PLAYLISTS)
+        }
         private val THEME_MODE = stringPreferencesKey("theme_mode")
         // v2 accent colour key (see theme/Rcx.kt ACCENTS); absent = amber.
         private val ACCENT = stringPreferencesKey("accent")
@@ -128,7 +133,7 @@ class SettingsManager(private val context: Context) {
 
     val setupModeFlow: Flow<String?> = context.dataStore.data.map { SetupMode.normalize(it[SETUP_MODE]) }.distinctUntilChanged()
     val serverUrlFlow: Flow<String> = context.dataStore.data.map { it[SERVER_URL] ?: "" }.distinctUntilChanged()
-    val serverTokenFlow: Flow<String> = context.dataStore.data.map { it[SERVER_TOKEN] ?: "" }.distinctUntilChanged()
+    val serverTokenFlow: Flow<String> = context.dataStore.data.map { it.secret(SERVER_TOKEN) ?: "" }.distinctUntilChanged()
 
     suspend fun setSetupMode(mode: String?) {
         context.dataStore.edit { prefs ->
@@ -139,7 +144,7 @@ class SettingsManager(private val context: Context) {
     suspend fun setServerConfig(url: String, token: String) {
         context.dataStore.edit { prefs ->
             prefs[SERVER_URL] = url
-            prefs[SERVER_TOKEN] = token
+            prefs.putSecret(SERVER_TOKEN, token)
         }
     }
 
@@ -213,7 +218,7 @@ class SettingsManager(private val context: Context) {
     }.distinctUntilChanged()
 
     val playlistsFlow: Flow<List<Playlist>> = context.dataStore.data.map { p ->
-        Playlist.listFromJson(p[PLAYLISTS]).ifEmpty {
+        Playlist.listFromJson(p.secret(PLAYLISTS)).ifEmpty {
             // Shown until the next write; [setPlaylists] then stores it for good.
             p[CUSTOM_PLAYLIST_URL]?.takeIf { it.isNotBlank() }?.let { listOf(Playlist(id = "p1", name = "My playlist", url = it).normalized()) }.orEmpty()
         }
@@ -221,7 +226,7 @@ class SettingsManager(private val context: Context) {
 
     suspend fun setPlaylists(list: List<Playlist>) {
         context.dataStore.edit {
-            it[PLAYLISTS] = Playlist.listToJson(list.map(Playlist::normalized)).toString()
+            it.putSecret(PLAYLISTS, Playlist.listToJson(list.map(Playlist::normalized)).toString())
             it.remove(CUSTOM_PLAYLIST_URL)
         }
     }
@@ -232,10 +237,10 @@ class SettingsManager(private val context: Context) {
      */
     suspend fun removePlaylist(p: Playlist) {
         context.dataStore.edit { s ->
-            val rest = Playlist.listFromJson(s[PLAYLISTS]).ifEmpty {
+            val rest = Playlist.listFromJson(s.secret(PLAYLISTS)).ifEmpty {
                 s[CUSTOM_PLAYLIST_URL]?.takeIf { it.isNotBlank() }?.let { listOf(Playlist(id = "p1", name = "My playlist", url = it).normalized()) }.orEmpty()
             }.filterNot { it.id == p.id }
-            s[PLAYLISTS] = Playlist.listToJson(rest).toString()
+            s.putSecret(PLAYLISTS, Playlist.listToJson(rest).toString())
             s.remove(CUSTOM_PLAYLIST_URL)
             val favs = parseFavorites(s[FAVORITE_CHANNELS])
             val keptFavs = withoutPlaylist(favs, p)
@@ -354,18 +359,18 @@ class SettingsManager(private val context: Context) {
     }
 
     val authDataFlow: Flow<JioApiClient.AuthData?> = context.dataStore.data.map { preferences ->
-        val ssoToken = preferences[AUTH_SSO_TOKEN]
+        val ssoToken = preferences.secret(AUTH_SSO_TOKEN)
         if (ssoToken.isNullOrEmpty()) {
             null
         } else {
             JioApiClient.AuthData(
                 ssoToken = ssoToken,
-                authToken = preferences[AUTH_AUTH_TOKEN] ?: "",
-                crmid = preferences[AUTH_CRMID] ?: "",
-                uniqueId = preferences[AUTH_UNIQUE_ID] ?: "",
-                deviceId = preferences[AUTH_DEVICE_ID] ?: "",
-                userId = preferences[AUTH_USER_ID] ?: "",
-                refreshToken = preferences[AUTH_REFRESH_TOKEN] ?: ""
+                authToken = preferences.secret(AUTH_AUTH_TOKEN) ?: "",
+                crmid = preferences.secret(AUTH_CRMID) ?: "",
+                uniqueId = preferences.secret(AUTH_UNIQUE_ID) ?: "",
+                deviceId = preferences.secret(AUTH_DEVICE_ID) ?: "",
+                userId = preferences.secret(AUTH_USER_ID) ?: "",
+                refreshToken = preferences.secret(AUTH_REFRESH_TOKEN) ?: ""
             )
         }
     }
@@ -513,26 +518,60 @@ class SettingsManager(private val context: Context) {
         }
     }
 
+    // ── Encrypted values (see SecretBox) ──
+    private fun Preferences.secret(key: Preferences.Key<String>): String? = SecretBox.open(this[key])
+
+    /** Stores [value] encrypted; if the key store fails the value is dropped, never written as plaintext. */
+    private fun androidx.datastore.preferences.core.MutablePreferences.putSecret(key: Preferences.Key<String>, value: String) {
+        val sealed = SecretBox.seal(value)
+        if (sealed == null) remove(key) else this[key] = sealed
+    }
+
+    /**
+     * Re-encrypts values still stored as plaintext by an older version, and drops encrypted values that can
+     * no longer be opened (key lost after a restore/factory reset): the user just signs in again.
+     * Safe to call repeatedly; call it off the main thread.
+     */
+    suspend fun migrateSecrets(): Int {
+        var changed = 0
+        runCatching {
+            context.dataStore.edit { p ->
+                for (key in SECRET_KEYS) {
+                    val raw = p[key] ?: continue
+                    if (raw.isEmpty()) continue
+                    if (SecretBox.isEncrypted(raw)) {
+                        if (SecretBox.open(raw) == null) { p.remove(key); changed++ }
+                    } else {
+                        val sealed = SecretBox.seal(raw)
+                        if (sealed == null) p.remove(key) else p[key] = sealed
+                        changed++
+                    }
+                }
+            }
+        }
+        return changed
+    }
+
     private fun parseFavorites(serialized: String?): List<String> =
         if (serialized.isNullOrEmpty()) emptyList()
         else serialized.split(",").filter { it.isNotBlank() }.distinct()
 
     suspend fun saveAuthData(authData: JioApiClient.AuthData) {
         context.dataStore.edit { preferences ->
-            preferences[AUTH_SSO_TOKEN] = authData.ssoToken
-            preferences[AUTH_AUTH_TOKEN] = authData.authToken
-            preferences[AUTH_REFRESH_TOKEN] = authData.refreshToken
-            preferences[AUTH_CRMID] = authData.crmid
-            preferences[AUTH_UNIQUE_ID] = authData.uniqueId
-            preferences[AUTH_DEVICE_ID] = authData.deviceId
-            preferences[AUTH_USER_ID] = authData.userId
+            preferences.putSecret(AUTH_SSO_TOKEN, authData.ssoToken)
+            preferences.putSecret(AUTH_AUTH_TOKEN, authData.authToken)
+            preferences.putSecret(AUTH_REFRESH_TOKEN, authData.refreshToken)
+            preferences.putSecret(AUTH_CRMID, authData.crmid)
+            preferences.putSecret(AUTH_UNIQUE_ID, authData.uniqueId)
+            preferences.putSecret(AUTH_DEVICE_ID, authData.deviceId)
+            preferences.putSecret(AUTH_USER_ID, authData.userId)
         }
     }
 
-    val authMobileFlow: Flow<String> = context.dataStore.data.map { it[AUTH_MOBILE] ?: "" }
+    val authMobileFlow: Flow<String> = context.dataStore.data.map { it.secret(AUTH_MOBILE) ?: "" }
 
     suspend fun setAuthMobile(mobile: String) {
-        context.dataStore.edit { it[AUTH_MOBILE] = mobile }
+        context.dataStore.edit { it.putSecret(AUTH_MOBILE, mobile) }
     }
 
     suspend fun clearAuthData() {
@@ -595,7 +634,7 @@ class SettingsManager(private val context: Context) {
             backupBooleans.forEach { k -> p[k]?.let { put(k.name, it) } }
             backupInts.forEach { k -> p[k]?.let { put(k.name, it) } }
             // Without passwords: the backup file sits in Downloads in plain text.
-            Playlist.listFromJson(p[PLAYLISTS]).takeIf { it.isNotEmpty() }?.let { put(PLAYLISTS.name, Playlist.listToJson(it, withPasswords = false)) }
+            Playlist.listFromJson(p.secret(PLAYLISTS)).takeIf { it.isNotEmpty() }?.let { put(PLAYLISTS.name, Playlist.listToJson(it, withPasswords = false)) }
         }
     }
 
@@ -607,8 +646,8 @@ class SettingsManager(private val context: Context) {
             backupBooleans.forEach { k -> (json.opt(k.name) as? Boolean)?.let { p[k] = it; n++ } }
             backupInts.forEach { k -> (json.opt(k.name) as? Int)?.let { p[k] = it; n++ } }
             (json.opt(PLAYLISTS.name) as? org.json.JSONArray)?.let { a ->
-                val merged = mergeRestoredPlaylists(Playlist.listFromJson(p[PLAYLISTS]), Playlist.listFromJson(a.toString()))
-                p[PLAYLISTS] = Playlist.listToJson(merged.map(Playlist::normalized)).toString(); n++
+                val merged = mergeRestoredPlaylists(Playlist.listFromJson(p.secret(PLAYLISTS)), Playlist.listFromJson(a.toString()))
+                p.putSecret(PLAYLISTS, Playlist.listToJson(merged.map(Playlist::normalized)).toString()); n++
             }
         }
         return n
