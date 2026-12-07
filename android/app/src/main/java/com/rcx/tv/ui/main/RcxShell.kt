@@ -196,7 +196,7 @@ fun TvShell(
     val numberPad = rememberChannelNumberPad() // Menu key: quick channel number pad (ChannelNumberPad.kt)
     Box(
         Modifier.fillMaxSize().background(Rcx.colors.bg)
-            .onKeyEvent { e -> numberPad.onKey(e) },
+            .onPreviewKeyEvent { e -> numberPad.onKey(e) }, // preview: Menu always opens the pad, before any screen handler
     ) {
         val blurNow = expanded && Build.VERSION.SDK_INT >= 31
         Box(
