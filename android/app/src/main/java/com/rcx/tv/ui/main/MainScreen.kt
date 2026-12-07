@@ -621,21 +621,16 @@ private fun WideHome(
     val c = Rcx.colors
     val now = LocalNow.current
     Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp)) {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.home_title), style = textStyle(26.sp, FontWeight.Bold), color = c.tx)
-                Text(
-                    if (movingName != null) stringResource(R.string.home_moving, movingName, movingPos, total)
-                    else stringResource(
-                        R.string.home_header_line,
-                        categories.firstOrNull { it.key == selected }?.label ?: stringResource(R.string.home_cat_all_channels),
-                        pluralStringResource(R.plurals.common_channel_count, total, total),
-                    ),
-                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    style = textStyle(14.sp, if (movingName != null) FontWeight.SemiBold else FontWeight.Normal),
-                    color = if (movingName != null) c.acc else c.t3,
-                )
-            }
+        com.rcx.tv.ui.components.PageHeader(
+            title = stringResource(R.string.home_title),
+            subtitle = if (movingName != null) stringResource(R.string.home_moving, movingName, movingPos, total)
+            else stringResource(
+                R.string.home_header_line,
+                categories.firstOrNull { it.key == selected }?.label ?: stringResource(R.string.home_cat_all_channels),
+                pluralStringResource(R.plurals.common_channel_count, total, total),
+            ),
+            subtitleAccent = movingName != null,
+        ) {
             // Up from the channels reaches this (and the tabs next to it).
             // Channel languages (which languages the channels are in), separate from the app language in Settings.
             LanguagesChip(onLanguages, Modifier.padding(end = 12.dp, top = 2.dp), languageSummary)

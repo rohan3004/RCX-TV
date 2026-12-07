@@ -53,6 +53,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -75,6 +76,7 @@ import com.rcx.tv.data.SettingsManager
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.ChannelPlate
 import com.rcx.tv.ui.components.JText
+import com.rcx.tv.ui.components.PageHeader
 import com.rcx.tv.ui.components.RcxButton
 import com.rcx.tv.ui.components.RcxClickable
 import com.rcx.tv.ui.components.RcxProgress
@@ -83,10 +85,12 @@ import com.rcx.tv.ui.components.numberStyle
 import com.rcx.tv.ui.components.progress
 import com.rcx.tv.ui.components.rememberMinuteClock
 import com.rcx.tv.ui.components.textStyle
+import com.rcx.tv.ui.main.LanguagesChip
 import com.rcx.tv.ui.main.LocalPrimaryFocus
 import com.rcx.tv.ui.main.MainViewModel
 import com.rcx.tv.ui.main.rcxLeftEdgeToRail
 import com.rcx.tv.ui.main.rcxPrimaryFocus
+import com.rcx.tv.ui.main.rememberLanguageSummary
 import com.rcx.tv.ui.player.shownNumber
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -108,7 +112,7 @@ private const val WINDOW_FWD_H = 30
 
 private val ROW_HEIGHT = 72.dp
 private val CHANNEL_COL = 132.dp
-private val HEADER_HEIGHT = 150.dp
+private val HEADER_HEIGHT = 124.dp
 private val RULER_HEIGHT = 28.dp
 private val CELL_GAP = 6.dp
 
@@ -164,6 +168,8 @@ fun GuideScreen(
     val lastId = lastRaw?.takeIf { it.isNotEmpty() }
 
     LaunchedEffect(Unit) { viewModel.fetchChannels() }
+    var showLanguages by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = showLanguages) { showLanguages = false }
 
     // ── Categories ──
     var category by rememberSaveable { mutableStateOf(MainViewModel.GROUP_ALL) }
@@ -344,6 +350,10 @@ fun GuideScreen(
         return first == null || first.startMs == p.startMs
     }
 
+    if (showLanguages) {
+        com.rcx.tv.ui.settings.ChannelLanguagesScreen(modifier, viewModel, onClose = { showLanguages = false })
+        return
+    }
     androidx.compose.runtime.CompositionLocalProvider(com.rcx.tv.ui.player.LocalFavNumbers provides favNumbers) {
         Box(
             modifier
@@ -369,7 +379,20 @@ fun GuideScreen(
                     onTurnOn = { scope.launch { settings.setEpgMode(true) } },
                     onOpenSettings = onOpenSettings,
                 )
-                true -> Row(Modifier.fillMaxSize().padding(start = 12.dp, end = 32.dp, top = 24.dp, bottom = 16.dp)) {
+                true -> Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp)) {
+                    // Same header and spacing as Live Channels, so the categories line up on both pages.
+                    PageHeader(
+                        title = stringResource(R.string.nav_guide),
+                        subtitle = stringResource(
+                            R.string.home_header_line,
+                            categoryItems.firstOrNull { it.key == category }?.label ?: stringResource(R.string.home_cat_all_channels),
+                            pluralStringResource(R.plurals.common_channel_count, channels.size, channels.size),
+                        ),
+                    ) {
+                        LanguagesChip({ showLanguages = true }, Modifier.padding(end = 12.dp, top = 2.dp), rememberLanguageSummary(viewModel))
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(Modifier.weight(1f).fillMaxWidth()) {
                     // ── Categories: the shared column (same as Live Channels). Left goes to the rail. ──
                     com.rcx.tv.ui.components.CategoryColumn(
                         items = categoryItems, selected = category, onSelect = { category = it },
@@ -380,7 +403,7 @@ fun GuideScreen(
                     )
 
                     // ── Main area ──
-                    Column(Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp)) {
+                    Column(Modifier.weight(1f).fillMaxHeight().padding(start = 20.dp)) {
                         InfoHeader(focusState, channels.firstOrNull(), now)
                         if (channels.isEmpty()) {
                             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -445,6 +468,7 @@ fun GuideScreen(
                                 )
                             }
                         }
+                    }
                     }
                 }
             }
