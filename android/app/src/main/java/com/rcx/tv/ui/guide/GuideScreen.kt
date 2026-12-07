@@ -65,7 +65,6 @@ import com.rcx.tv.ui.components.JText
 import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.RcxButton
 import com.rcx.tv.ui.components.RcxClickable
-import com.rcx.tv.ui.components.formatDay
 import com.rcx.tv.ui.components.formatTime
 import com.rcx.tv.ui.components.numberStyle
 import com.rcx.tv.ui.components.rememberMinuteClock
@@ -76,10 +75,9 @@ import com.rcx.tv.ui.player.shownNumber
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import java.util.Calendar
 
 private const val MIN = 60_000L
-private const val UPCOMING_COUNT = 5
+private const val UPCOMING_COUNT = 3
 
 /** Guide-only pseudo category: channels with Jio catch-up. */
 private const val GROUP_REPLAY = "__REPLAY__"
@@ -221,13 +219,9 @@ fun GuideScreen(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 JText(stringResource(R.string.tv_guide_title), Rcx.type.title2.fontSize, weight = FontWeight.Bold)
-                JText(
-                    stringResource(R.string.guide_header_line, dayLabel(now, now), categoryLabel(category)),
-                    Rcx.type.caption.fontSize, color = c.t2,
-                )
             }
             // Active channel-language filter ("Hindi, English +1"); nothing when every language is shown.
-            if (languageSummary != null) JText(languageSummary, Rcx.type.caption.fontSize, color = c.acc, modifier = Modifier.padding(top = 6.dp))
+            if (languageSummary != null) JText(languageSummary, Rcx.type.caption.fontSize, color = c.t2, modifier = Modifier.padding(top = 6.dp))
         }
 
         if (epgMode == null) return@Column // setting still loading; draw nothing rather than flash
@@ -239,13 +233,13 @@ fun GuideScreen(
             return@Column
         }
 
-        Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Spacer(Modifier.height(20.dp))
+        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
             // ── LEFT: categories. Left is not intercepted here, so it reaches the app's left rail. ──
             LazyColumn(
                 state = catState,
                 modifier = Modifier
-                    .width(190.dp)
+                    .weight(0.22f)
                     .fillMaxHeight()
                     .focusGroup()
                     .onPreviewKeyEvent { e ->
@@ -255,7 +249,7 @@ fun GuideScreen(
                             true
                         } else false
                     },
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 itemsIndexed(categories, key = { _, k -> k }) { _, key ->
                     val selected = key == category
@@ -266,14 +260,15 @@ fun GuideScreen(
                             .heightIn(min = 44.dp)
                             .then(if (selected) Modifier.focusRequester(catFocus) else Modifier)
                             .onFocusChanged { if (it.hasFocus && key != category) category = key },
-                        container = if (selected) c.s1 else androidx.compose.ui.graphics.Color.Transparent,
-                    ) { focused ->
+                        container = androidx.compose.ui.graphics.Color.Transparent,
+                        focusedContainer = c.s1,
+                    ) { _ ->
                         Text(
                             categoryLabel(key),
                             style = textStyle(Rcx.type.callout.fontSize, if (selected) FontWeight.Bold else FontWeight.Medium),
-                            color = if (focused) c.invTx else if (selected) c.acc else c.t2,
+                            color = if (selected) c.acc else c.t2,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 14.dp, vertical = 8.dp),
+                            modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 16.dp, vertical = 8.dp),
                         )
                     }
                 }
@@ -292,7 +287,7 @@ fun GuideScreen(
                     )
                 }
             } else {
-                Column(Modifier.weight(1.15f).fillMaxHeight()) {
+                Column(Modifier.weight(0.45f).fillMaxHeight()) {
                     LazyColumn(
                         state = listState,
                         modifier = Modifier
@@ -318,12 +313,12 @@ fun GuideScreen(
                                     else -> false
                                 }
                             },
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         itemsIndexed(channels, key = { _, ch -> ch.id }, contentType = { _, _ -> "guide-row" }) { row, ch ->
                             val nn = nowNext(epgData[ch.id], now)
                             ChannelRow(
-                                channel = ch, nn = nn, now = now,
+                                channel = ch, nn = nn,
                                 onClick = { indexOf(ch.id)?.let { onPlay(it, playGroup) } },
                                 onLongClick = { details = DetailsRequest(row, nn.first) },
                                 onFocused = { focusedId = ch.id },
@@ -340,7 +335,7 @@ fun GuideScreen(
                     channel = focusedChannel,
                     programs = focusedChannel?.let { epgData[it.id] },
                     now = now,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier.weight(0.33f).fillMaxHeight(),
                 )
             }
         }
@@ -391,17 +386,6 @@ private fun nowNext(programs: List<EpgProgram>?, now: Long): Pair<EpgProgram?, E
 }
 
 @Composable
-private fun dayLabel(t: Long, now: Long): String {
-    fun dayNo(ms: Long) = Calendar.getInstance().run { timeInMillis = ms; get(Calendar.YEAR) * 400 + get(Calendar.DAY_OF_YEAR) }
-    return when (dayNo(t) - dayNo(now)) {
-        0 -> stringResource(R.string.time_today)
-        1 -> stringResource(R.string.time_tomorrow)
-        -1 -> stringResource(R.string.time_yesterday)
-        else -> formatDay(t)
-    }
-}
-
-@Composable
 private fun categoryLabel(group: String): String = when (group) {
     GROUP_REPLAY -> stringResource(R.string.guide_cat_replay)
     else -> com.rcx.tv.ui.main.groupLabel(group)
@@ -430,53 +414,47 @@ private fun GuideOff(onTurnOn: () -> Unit, onOpenSettings: () -> Unit) {
     }
 }
 
-/** One channel: number, logo, name, what is on now (with progress) and what is next. */
+/** One channel: number, logo, name, and the programme on now as a muted second line. */
 @Composable
 private fun ChannelRow(
     channel: Channel,
     nn: Pair<EpgProgram?, EpgProgram?>,
-    now: Long,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onFocused: () -> Unit,
 ) {
     val c = Rcx.colors
-    val (cur, next) = nn
+    val cur = nn.first
     RcxClickable(
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .heightIn(min = 68.dp)
             .onFocusChanged { if (it.hasFocus) onFocused() },
-        container = c.s1.copy(alpha = 0.35f),
-    ) { focused ->
+        container = androidx.compose.ui.graphics.Color.Transparent,
+        focusedContainer = c.s1,
+    ) { _ ->
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 shownNumber(channel).let { if (it > 0) it.toString() else "" },
                 modifier = Modifier.widthIn(min = 40.dp),
                 style = numberStyle(Rcx.type.callout.fontSize), softWrap = false,
-                color = if (focused) c.invTx else c.t2, textAlign = TextAlign.End, maxLines = 1,
+                color = c.t2, textAlign = TextAlign.End, maxLines = 1,
             )
             ChannelPlate(channel.logoUrl, 56.dp, 32.dp)
             Column(Modifier.weight(1f)) {
                 Text(
                     channel.name, style = textStyle(Rcx.type.callout.fontSize, FontWeight.SemiBold),
-                    color = if (focused) c.invTx else c.tx, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = c.tx, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     cur?.title ?: stringResource(R.string.guide_no_guide_for_channel),
-                    style = textStyle(Rcx.type.caption.fontSize), color = if (focused) c.invTx else c.t2,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                if (cur != null) ProgressBar(cur, now, Modifier.padding(vertical = 2.dp))
-                if (next != null) Text(
-                    stringResource(R.string.guide_next_line, formatTime(next.startMs), next.title),
-                    style = textStyle(Rcx.type.caption.fontSize), color = if (focused) c.invTx else c.t3,
+                    style = textStyle(Rcx.type.caption.fontSize), color = c.t2,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -488,12 +466,12 @@ private fun ChannelRow(
 private fun ProgressBar(p: EpgProgram, now: Long, modifier: Modifier = Modifier) {
     val c = Rcx.colors
     val frac = ((now - p.startMs).toFloat() / (p.stopMs - p.startMs).coerceAtLeast(1L)).coerceIn(0f, 1f)
-    Box(modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(c.line)) {
+    Box(modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(c.t2.copy(alpha = 0.25f))) {
         Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(c.acc))
     }
 }
 
-/** Details of the focused channel: current programme (title, time range, date, progress, description) and what follows. */
+/** Details of the focused channel: current programme (title, times, progress, description) and up to three upcoming. */
 @Composable
 private fun DetailsPane(channel: Channel?, programs: List<EpgProgram>?, now: Long, modifier: Modifier = Modifier) {
     val c = Rcx.colors
@@ -501,43 +479,30 @@ private fun DetailsPane(channel: Channel?, programs: List<EpgProgram>?, now: Lon
     val upcoming = remember(programs, now, cur) {
         programs.orEmpty().filter { it.startMs >= (cur?.stopMs ?: (now + 1)) }.sortedBy { it.startMs }.take(UPCOMING_COUNT)
     }
-    Column(
-        modifier.clip(RoundedCornerShape(12.dp)).background(c.s1.copy(alpha = 0.6f)).padding(18.dp).verticalScroll(rememberScrollState()),
-    ) {
+    Column(modifier.padding(horizontal = 8.dp).verticalScroll(rememberScrollState())) {
         if (channel == null) return@Column
         Text(
             cur?.title ?: channel.name, style = textStyle(Rcx.type.headline.fontSize, FontWeight.Bold), color = c.tx,
             maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
         if (cur != null) {
-            // Time range, with its date on the line below.
-            Text("${formatTime(cur.startMs)} – ${formatTime(cur.stopMs)}", style = textStyle(Rcx.type.callout.fontSize, FontWeight.SemiBold), color = c.t2)
-            val lbl = dayLabel(cur.startMs, now)
-            val date = formatDay(cur.startMs)
-            Text(if (lbl == date) date else "$lbl · $date", style = textStyle(Rcx.type.caption.fontSize), color = c.t3)
-            ProgressBar(cur, now, Modifier.padding(vertical = 8.dp))
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.guide_time_range, formatTime(cur.startMs), formatTime(cur.stopMs)), style = textStyle(Rcx.type.callout.fontSize), color = c.t2)
+            ProgressBar(cur, now, Modifier.padding(vertical = 16.dp))
             if (cur.description.isNotBlank()) Text(
-                cur.description, style = textStyle(Rcx.type.caption.fontSize), color = c.t2, maxLines = 6, overflow = TextOverflow.Ellipsis,
+                cur.description, style = textStyle(Rcx.type.caption.fontSize), color = c.t2, maxLines = 4, overflow = TextOverflow.Ellipsis,
             )
         } else {
+            Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.guide_no_programme_info), style = textStyle(Rcx.type.caption.fontSize), color = c.t2)
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            (shownNumber(channel).let { if (it > 0) "$it " else "" }) + channel.name,
-            style = textStyle(Rcx.type.caption.fontSize), color = c.t3, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
         if (upcoming.isNotEmpty()) {
-            Spacer(Modifier.height(14.dp))
-            Text(stringResource(R.string.guide_coming_up), style = textStyle(Rcx.type.caption.fontSize, FontWeight.Bold), color = c.acc)
+            Spacer(Modifier.height(28.dp))
+            Text(stringResource(R.string.guide_up_next), style = textStyle(Rcx.type.caption.fontSize, FontWeight.Bold), color = c.t2)
             upcoming.forEach { p ->
-                val today = dayLabel(p.startMs, now) == stringResource(R.string.time_today)
-                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        if (today) formatTime(p.startMs) else "${formatDay(p.startMs)} ${formatTime(p.startMs)}",
-                        style = numberStyle(Rcx.type.caption.fontSize), color = c.t2, maxLines = 1, softWrap = false,
-                    )
-                    Text(p.title, style = textStyle(Rcx.type.caption.fontSize), color = c.tx, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(formatTime(p.startMs), style = numberStyle(Rcx.type.caption.fontSize), color = c.t2, maxLines = 1, softWrap = false)
+                    Text(p.title, style = textStyle(Rcx.type.caption.fontSize), color = c.t2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -598,7 +563,7 @@ private fun GuideDetails(
                         else -> stringResource(R.string.time_starts_at, formatTime(prog.startMs))
                     }
                     JText(
-                        stringResource(R.string.guide_detail_line, dayLabel(prog.startMs, now), formatTime(prog.startMs), formatTime(prog.stopMs), state),
+                        stringResource(R.string.guide_detail_times, formatTime(prog.startMs), formatTime(prog.stopMs), state),
                         Rcx.type.callout.fontSize, color = c.t2,
                     )
                     if (prog.description.isNotBlank()) {
