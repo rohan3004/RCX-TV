@@ -31,6 +31,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import com.rcx.tv.ui.main.rcxPrimaryFocus
+import com.rcx.tv.ui.main.rcxLeftEdgeToRail
+import com.rcx.tv.ui.main.LocalRailEntry
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -117,7 +123,9 @@ fun SearchScreen(
         }
     }
 
-    var query by rememberSaveable { mutableStateOf("") }
+    var fieldValue by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
+    val query = fieldValue.text
+    val toRail = LocalRailEntry.current
     val results = remember(query, activeChannels) {
         val q = query.trim()
         if (q.isEmpty()) emptyList()
@@ -163,7 +171,7 @@ fun SearchScreen(
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
     ) { r ->
         r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            ?.takeIf { it.isNotBlank() }?.let { query = it }
+            ?.takeIf { it.isNotBlank() }?.let { fieldValue = TextFieldValue(it, TextRange(it.length)) }
     }
     fun speak() { runCatching { voiceLauncher.launch(voiceIntent) } }
 
@@ -217,7 +225,7 @@ fun SearchScreen(
         // ─── Search field: one large solid pill, amber ring while it has focus ───
         val fieldShape = RoundedCornerShape(percent = 50)
         val ring by animateColorAsState(if (fieldFocused) c.acc else Color.Transparent, tween(if (reduceMotion) 0 else 160), label = "searchRing")
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.rcxLeftEdgeToRail(), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -236,10 +244,17 @@ fun SearchScreen(
                         Text(stringResource(R.string.search_placeholder), style = Rcx.type.title3, color = c.t3, maxLines = 1)
                     }
                     BasicTextField(
-                        value = query,
-                        onValueChange = { query = it },
+                        value = fieldValue,
+                        onValueChange = { fieldValue = it },
                         modifier = Modifier
                             .fillMaxWidth()
+                            // Left moves the cursor; at position 0 (or an empty field) it opens the rail.
+                            .onPreviewKeyEvent { e ->
+                                if (e.key == Key.DirectionLeft && fieldValue.selection.collapsed && fieldValue.selection.start == 0) {
+                                    if (e.type == KeyEventType.KeyDown) toRail()
+                                    true
+                                } else false
+                            }
                             .onFocusChanged { fieldFocused = it.hasFocus }
                             .focusRequester(fieldFocus)
                             .rcxPrimaryFocus()
@@ -271,7 +286,7 @@ fun SearchScreen(
         Spacer(modifier = Modifier.height(14.dp))
 
         // ─── Scope: all channels, or only the active languages ───
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.rcxLeftEdgeToRail(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             ScopeChip(stringResource(R.string.search_scope_global), globalSearch) { globalSearch = true }
             ScopeChip(stringResource(R.string.search_scope_filtered), !globalSearch) { globalSearch = false }
         }
@@ -307,7 +322,7 @@ fun SearchScreen(
                         Column {
                             ShelfTitle(title)
                             LazyRow(
-                                modifier = Modifier.focusRestorer(),
+                                modifier = Modifier.rcxLeftEdgeToRail().focusRestorer(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                             ) {
@@ -333,7 +348,7 @@ fun SearchScreen(
                         Column {
                             ShelfTitle(stringResource(R.string.search_shows))
                             LazyRow(
-                                modifier = Modifier.focusRestorer(),
+                                modifier = Modifier.rcxLeftEdgeToRail().focusRestorer(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                             ) {

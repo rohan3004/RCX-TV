@@ -3,6 +3,7 @@ package com.rcx.tv.ui.settings
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import com.rcx.tv.ui.main.rcxPrimaryFocus
+import com.rcx.tv.ui.main.rcxLeftEdgeToRail
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -124,7 +125,7 @@ internal fun SettingsTwoPane(
                 stringResource(R.string.common_settings), style = Rcx.type.title2, color = c.tx,
                 modifier = Modifier.padding(start = 14.dp, bottom = 14.dp), maxLines = 1,
             )
-            LazyColumn(Modifier.weight(1f).focusRequester(sidebarFocus).focusRestorer(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LazyColumn(Modifier.weight(1f).focusRequester(sidebarFocus).focusRestorer().rcxLeftEdgeToRail(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(groups, key = { it.title }) { g ->
                     val isSel = g.title == selected?.title
                     val label = if (g.items.firstOrNull()?.key == "hw") stringResource(R.string.settings_group_problems) else g.title

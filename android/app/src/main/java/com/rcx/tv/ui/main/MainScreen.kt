@@ -94,6 +94,7 @@ import com.rcx.tv.ui.components.rememberMinuteClock
 import com.rcx.tv.ui.components.textStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** A category entry shown in the column (TV/tablet) or the chips (phone). */
@@ -136,7 +137,9 @@ fun MainScreen(
     val grid = if (simple) simpleGrid else gridPref == true
     val scope = rememberCoroutineScope()
     com.rcx.tv.ui.settings.UpdatePrompt(viewModel)
-    val lastChannelId by settingsManager.lastChannelIdFlow.collectAsState(initial = null)
+    // null until the saved last channel has loaded ("" = none saved), so the page never decides its focus too early.
+    val lastChannelRaw by remember { settingsManager.lastChannelIdFlow.map { it ?: "" } }.collectAsState(initial = null)
+    val lastChannelId = lastChannelRaw?.takeIf { it.isNotEmpty() }
     val remoteMap by settingsManager.remoteKeyMapFlow.collectAsState(initial = com.rcx.tv.data.RemoteKeys.Default)
     // Paired TVs on the same Wi-Fi, for "Play on <TV>" in the channel options.
     val playTargets by com.rcx.tv.sync.LanSync.playTargets.collectAsState()
@@ -308,14 +311,19 @@ fun MainScreen(
     var catFocused by remember { mutableStateOf(false) }
     // Simple mode has no category column, and Favourites lands on its first item: the primary target is the channel focus normally lands on.
     val primaryHolder = LocalPrimaryFocus.current
-    if (simple || isFavoritesGroup) androidx.compose.runtime.DisposableEffect(primaryHolder, simple || isFavoritesGroup) {
+    // Live Channels opens on the most recently played channel (in the selected category). When it is not in
+    // this category the selected category row is the primary target instead (see WideHome).
+    val lastInShown = lastChannelId != null && shown.any { it.id == lastChannelId }
+    val channelPrimary = simple || isFavoritesGroup || lastInShown || restoreId != null
+    if (channelPrimary) androidx.compose.runtime.DisposableEffect(primaryHolder, channelPrimary) {
         primaryHolder?.register(targetFocus)
         onDispose { primaryHolder?.unregister(targetFocus) }
     }
     // Touch devices get no initial focus highlight (a focus ring there reads as "selected").
     LaunchedEffect(focusTargetId, gridPref, gridCols) {
         if (initialFocusDone || focusTargetId == null || movingId != null || gridPref == null) return@LaunchedEffect
-        if (catFocused) { initialFocusDone = true; return@LaunchedEffect }
+        if (lastChannelRaw == null) return@LaunchedEffect // wait for the saved last channel
+        if (catFocused || !channelPrimary) { initialFocusDone = true; return@LaunchedEffect } // the category row is the target
         if (grid && gridCols == 0) return@LaunchedEffect // wait for the grid's first measure
         val idx = shown.indexOfFirst { it.id == focusTargetId }
         if (grid) gridState.scrollToItem(gridScrollTarget(idx.coerceAtLeast(0), gridCols))
@@ -437,7 +445,8 @@ fun MainScreen(
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(cols),
                     state = gridState,
-                    modifier = Modifier.fillMaxSize().focusRestorer { if (restoreId != null && targetAttached[0]) targetFocus else FocusRequester.Default }.focusGroup(),
+                    modifier = Modifier.fillMaxSize().focusRestorer { if (restoreId != null && targetAttached[0]) targetFocus else FocusRequester.Default }
+                        .then(if (simple) Modifier.rcxLeftEdgeToRail() else Modifier.focusGroup()),
                     // 4dp sides: the focused card scales up 3% and the grid clips what overflows it.
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(cm.gap),
@@ -465,7 +474,8 @@ fun MainScreen(
             }
             else -> LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().focusRestorer { if (restoreId != null && targetAttached[0]) targetFocus else FocusRequester.Default }.focusGroup(),
+                modifier = Modifier.fillMaxSize().focusRestorer { if (restoreId != null && targetAttached[0]) targetFocus else FocusRequester.Default }
+                        .then(if (simple) Modifier.rcxLeftEdgeToRail() else Modifier.focusGroup()),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 contentPadding = PaddingValues(vertical = 4.dp),
             ) {
@@ -504,7 +514,7 @@ fun MainScreen(
                     categories = categories, selected = group, count = displayChannels.size, simple = simple,
                     sources = sources, source = source, sourceCounts = sourceCounts, onSource = ::selectSource,
                     onSelect = { viewModel.setSelectedGroup(it) }, selectOnFocus = movingId == null,
-                    onSearch = onSearchClick, onSettings = onSettingsClick, onCategoriesFocus = { catFocused = it },
+                    onSearch = onSearchClick, onSettings = onSettingsClick, onCategoriesFocus = { catFocused = it }, channelPrimary = channelPrimary,
                     movingName = movingId?.let { id -> shown.firstOrNull { it.id == id }?.name },
                     movingPos = movingId?.let { id -> shown.indexOfFirst { it.id == id } + 1 } ?: 0, total = shown.size,
                     grid = grid, onViewSelect = onViewSelect, onLanguages = { showLanguages = true },
@@ -587,6 +597,7 @@ private fun WideHome(
     selectOnFocus: Boolean,
     onSearch: () -> Unit,
     onCategoriesFocus: (Boolean) -> Unit = {},
+    channelPrimary: Boolean = false,
     onSettings: () -> Unit,
     movingName: String?,
     movingPos: Int,
@@ -638,7 +649,7 @@ private fun WideHome(
           if (!simple) {
             LazyColumn(
                 state = catState,
-                modifier = Modifier.width(190.dp).fillMaxHeight().onFocusChanged { onCategoriesFocus(it.hasFocus) }.focusRestorer().focusGroup(),
+                modifier = Modifier.width(190.dp).fillMaxHeight().onFocusChanged { onCategoriesFocus(it.hasFocus) }.focusRestorer().rcxLeftEdgeToRail(),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 // Sources first (only when there is more than one), then the chosen source's categories.
@@ -660,7 +671,7 @@ private fun WideHome(
                         cat.label, cat.count, cat.key == selected, onClick = { onSelect(cat.key) },
                         modifier = (if (selectOnFocus) Modifier.onFocusChanged { if (it.isFocused && cat.key != selected) onSelect(cat.key) } else Modifier)
                             // Where focus lands when the user enters the page from the rail: the selected category.
-                            .then(if (cat.key == selected && selected != MainViewModel.GROUP_FAVORITES) Modifier.rcxPrimaryFocus() else Modifier),
+                            .then(if (!channelPrimary && cat.key == selected && selected != MainViewModel.GROUP_FAVORITES) Modifier.rcxPrimaryFocus() else Modifier),
                         height = 36.dp, fontSize = 15.sp,
                     )
                 }

@@ -46,6 +46,17 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toIntSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -117,7 +128,40 @@ fun TvShell(
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     val reduce = LocalReduceMotion.current
-    val dim by animateFloatAsState(if (expanded) 0.45f else 0f, if (reduce) tween(0) else tween(180), label = "railDim")
+    // Blur behind the expanded rail: Modifier.blur on API 31+, a one-shot CPU-blurred snapshot below that.
+    val softBlur = Build.VERSION.SDK_INT < 31
+    val layer = rememberGraphicsLayer()
+    var capturing by remember { mutableStateOf(false) }
+    var blurred by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    val blurShown = (!softBlur && expanded) || blurred != null
+    val dim by animateFloatAsState(
+        if (expanded) (if (blurShown || !softBlur) 0.35f else 0.45f) else 0f,
+        if (reduce) tween(0) else tween(180), label = "railDim",
+    )
+    val blurAlpha by animateFloatAsState(if (expanded && blurred != null) 1f else 0f, if (reduce) tween(0) else tween(150), label = "railBlur")
+    if (softBlur) LaunchedEffect(expanded) {
+        if (!expanded) {
+            capturing = false
+            delay(200) // let the blur fade out, then free the bitmap
+            blurred = null
+            return@LaunchedEffect
+        }
+        try {
+            capturing = true
+            withFrameNanos { }
+            withFrameNanos { }
+            val shot = layer.toImageBitmap().asAndroidBitmap()
+            capturing = false
+            val small = withContext(Dispatchers.Default) { softBlurBitmap(shot) }
+            if (small != null) blurred = small.asImageBitmap()
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            blurred = null // capture failed: the dim scrim alone
+        } finally {
+            capturing = false
+        }
+    }
 
     // The only way into the rail: arm it, wait for the focus properties to update, then focus the current tab.
     fun transferToRail() {
@@ -158,6 +202,13 @@ fun TvShell(
         Box(
             Modifier.fillMaxSize().padding(start = RailCollapsed)
                 .then(if (blurNow) Modifier.blur(16.dp) else Modifier)
+                // Below API 31 the content is recorded into [layer] only while the one-off snapshot is taken.
+                .then(
+                    if (capturing) Modifier.drawWithContent {
+                        layer.record(this, layoutDirection, size.toIntSize()) { this@drawWithContent.drawContent() }
+                        drawLayer(layer)
+                    } else Modifier,
+                )
                 // Bubbling: the content's own handlers (text fields, lists) see Left first. Left that it then
                 // cannot move anywhere (no focus target further left) is the one way into the rail.
                 .onKeyEvent { e ->
@@ -171,7 +222,16 @@ fun TvShell(
         ) {
             CompositionLocalProvider(LocalPrimaryFocus provides primaryFocus, LocalRailEntry provides { transferToRail() }) { content(Modifier) }
         }
-        // Dark scrim over the content (the only blur fallback below API 31). Alpha-only animation.
+        // The blurred snapshot (API < 31) over the content, under the dim scrim.
+        if (blurred != null) {
+            val img = blurred!!
+            Box(
+                Modifier.fillMaxSize().padding(start = RailCollapsed).drawBehind {
+                    if (blurAlpha > 0f) drawImage(img, dstSize = IntSize(size.width.toInt(), size.height.toInt()), alpha = blurAlpha, filterQuality = FilterQuality.Low)
+                },
+            )
+        }
+        // Dark scrim over the content. Alpha-only animation.
         Box(Modifier.fillMaxSize().drawBehind { if (dim > 0f) drawRect(Color.Black, alpha = dim) })
         NavRail(
             current, tabs,
