@@ -33,6 +33,7 @@ import com.rcx.tv.i18n.text
 import com.rcx.tv.data.userText
 import com.rcx.tv.theme.FormFactor
 import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.rcxGlass
 import com.rcx.tv.theme.rcxEnter
 import com.rcx.tv.ui.components.RcxButton
 import com.rcx.tv.ui.components.textStyle
@@ -158,10 +159,15 @@ fun ServerSetupScreen(
             // the empty lower area and NOTHING shifts when it opens.
             verticalArrangement = Arrangement.Top
         ) {
-            Spacer(Modifier.height(if (isPhone) 8.dp else 24.dp))
+          // Same centred glass card as Welcome and Sign in; phones keep the plain full-width form.
+          Column(
+            modifier = if (isPhone) Modifier.fillMaxWidth()
+                else Modifier.rcxGlass(RoundedCornerShape(28.dp), c.tx, 0.6f).padding(horizontal = 56.dp, vertical = 28.dp),
+            horizontalAlignment = if (isPhone) Alignment.Start else Alignment.CenterHorizontally,
+          ) {
             Text(
                 stringResource(if (codeMode) R.string.setup_code_title else R.string.setup_server_title),
-                style = if (isPhone) Rcx.type.title2 else Rcx.type.title1,
+                style = Rcx.type.title2,
                 color = c.tx
             )
             Spacer(Modifier.height(8.dp))
@@ -170,7 +176,7 @@ fun ServerSetupScreen(
                 style = Rcx.type.body,
                 color = c.t2
             )
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
 
             error?.let {
                 Text(
@@ -232,6 +238,7 @@ fun ServerSetupScreen(
                     minHeight = if (isTv) 48.dp else 56.dp
                 )
             }
+          }
         }
     }
 }
