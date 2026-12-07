@@ -261,7 +261,7 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
                 TvControls(ui, d)
             }
 
-            OptionsAndMenu(ui, d, touch = false, panelWidth = 520.dp, edge = 48.dp)
+            OptionsAndMenu(ui, d, panelWidth = 520.dp)
         }
     }
 }
@@ -370,13 +370,13 @@ internal fun OverVideoButton(
     text: String,
     onClick: () -> Unit,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    minHeight: Dp = if (Rcx.isTv) 44.dp else 56.dp,
+    minHeight: Dp = 44.dp,
     modifier: Modifier = Modifier,
 ) {
     RcxButton(
         text, onClick,
         modifier = modifier.clip(RoundedCornerShape(6.dp)).background(StrapBg),
-        icon = icon, minHeight = minHeight, fontSize = if (Rcx.isTv) 16.sp else 17.sp,
+        icon = icon, minHeight = minHeight, fontSize = 16.sp,
     )
 }
 
@@ -407,21 +407,13 @@ internal fun OverVideoIcon(
     }
 }
 
-/** Options panel (right) and quick menu (centre), shared by TV and touch. */
+/** Options panel (right) and quick menu (centre),  */
 @Composable
-internal fun OptionsAndMenu(ui: PlayerUi, d: OverlayData, touch: Boolean, panelWidth: Dp, edge: Dp) {
+internal fun OptionsAndMenu(ui: PlayerUi, d: OverlayData, panelWidth: Dp) {
     val c = Rcx.colors
     val reduce = com.rcx.tv.theme.LocalReduceMotion.current
     val ov = ui.overlay
     Box(Modifier.fillMaxSize()) {
-        // Touch: an invisible tap-catcher closes the panel/menu (no scrim is drawn).
-        if (touch && (ov == PlayerOverlay.Options || ov == PlayerOverlay.Menu)) {
-            Box(
-                Modifier.fillMaxSize().clickable(
-                    interactionSource = remember { MutableInteractionSource() }, indication = null,
-                ) { ui.overlay = PlayerOverlay.None },
-            )
-        }
         AnimatedVisibility(
             visible = ov == PlayerOverlay.Options, enter = PlayerMotion.sheetIn(reduce), exit = PlayerMotion.sheetOut(reduce),
             modifier = Modifier.align(Alignment.CenterEnd),
@@ -433,12 +425,9 @@ internal fun OptionsAndMenu(ui: PlayerUi, d: OverlayData, touch: Boolean, panelW
                 channel = d.playing,
                 epg = d.epg,
                 actions = d.actions,
-                touch = touch,
                 onPage = { ui.optionsPage = it },
                 onClose = { ui.overlay = PlayerOverlay.None },
-                modifier = if (touch) Modifier.width(panelWidth).fillMaxHeight().background(c.s1.copy(alpha = 0.92f))
-                    .padding(start = 24.dp, end = edge, top = 27.dp, bottom = 27.dp)
-                else Modifier.padding(end = 32.dp, top = 24.dp, bottom = 24.dp).width(panelWidth).fillMaxHeight()
+                modifier = Modifier.padding(end = 32.dp, top = 24.dp, bottom = 24.dp).width(panelWidth).fillMaxHeight()
                     .playerGlass(RoundedCornerShape(28.dp))
                     .padding(horizontal = 28.dp, vertical = 28.dp),
             )
@@ -448,7 +437,7 @@ internal fun OptionsAndMenu(ui: PlayerUi, d: OverlayData, touch: Boolean, panelW
             modifier = Modifier.align(Alignment.Center),
         ) {
             QuickMenu(
-                model = d.model, channel = d.playing, actions = d.actions, touch = touch,
+                model = d.model, channel = d.playing, actions = d.actions,
                 onOpenPage = { ui.openOptions(it) }, onClose = { ui.overlay = PlayerOverlay.None },
             )
         }
@@ -477,15 +466,15 @@ internal fun CategoryChips(
             val isSel = g == sel
             RcxClickable(
                 onClick = { onPick(g) },
-                modifier = Modifier.height(if (Rcx.isTv) 56.dp else 40.dp),
+                modifier = Modifier.height(56.dp),
                 shape = RoundedCornerShape(28.dp),
                 container = if (isSel) c.inv else if (overVideo) StrapBg else c.s1,
             ) { focused ->
                 JText(
-                    groupLabel(g), if (Rcx.isTv) 16.sp else 14.sp,
+                    groupLabel(g), 16.sp,
                     color = if (isSel || focused) c.invTx else c.tx,
                     weight = if (isSel) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier.align(Alignment.Center).padding(horizontal = if (Rcx.isTv) 18.dp else 14.dp),
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 18.dp),
                 )
             }
         }

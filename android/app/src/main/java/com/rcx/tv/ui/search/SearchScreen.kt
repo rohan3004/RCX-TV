@@ -73,8 +73,6 @@ fun SearchScreen(
 ) {
     val c = Rcx.colors
     val reduceMotion = LocalReduceMotion.current
-    val isTv = Rcx.isTv
-    val isPhone = false
     val displayChannels by viewModel.displayChannels.collectAsState()
     val rawAllChannels by viewModel.allChannels.collectAsState()
 
@@ -198,7 +196,7 @@ fun SearchScreen(
         com.rcx.tv.ui.main.ChannelActionsDialog(ch, actions) { menuChannel = null }
     }
 
-    val tileW = if (isPhone) 132.dp else 176.dp
+    val tileW = 176.dp
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -213,12 +211,12 @@ fun SearchScreen(
             }
             .background(c.bg)
             .padding(
-                horizontal = if (isTv) 48.dp else 16.dp,
-                vertical = if (isTv) 27.dp else 8.dp
+                horizontal = 48.dp,
+                vertical = 27.dp
             )
     ) {
         Text(stringResource(R.string.search_title), style = Rcx.type.title2, color = c.tx, maxLines = 1)
-        Spacer(Modifier.height(if (isTv) 16.dp else 10.dp))
+        Spacer(Modifier.height(16.dp))
 
         // ─── Search field: one large glass pill, amber ring while it has focus ───
         val fieldShape = RoundedCornerShape(percent = 50)
@@ -227,19 +225,19 @@ fun SearchScreen(
             Row(
                 modifier = Modifier
                     .weight(1f, fill = false)
-                    .then(if (isTv) Modifier.widthIn(max = 880.dp) else Modifier)
+                    .widthIn(max = 880.dp)
                     .fillMaxWidth()
-                    .heightIn(min = if (isTv) 72.dp else 56.dp)
+                    .heightIn(min = 72.dp)
                     .rcxGlass(fieldShape, c.tx)
                     .border(2.dp, ring, fieldShape)
-                    .padding(horizontal = if (isTv) 28.dp else 20.dp),
+                    .padding(horizontal = 28.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Search, contentDescription = null, tint = if (fieldFocused) c.acc else c.t2, modifier = Modifier.size(if (isTv) 32.dp else 24.dp))
+                Icon(Icons.Default.Search, contentDescription = null, tint = if (fieldFocused) c.acc else c.t2, modifier = Modifier.size(32.dp))
                 Spacer(modifier = Modifier.width(16.dp))
                 Box(modifier = Modifier.weight(1f)) {
                     if (query.isEmpty()) {
-                        Text(stringResource(R.string.search_placeholder), style = if (isTv) Rcx.type.title3 else Rcx.type.body, color = c.t3, maxLines = 1)
+                        Text(stringResource(R.string.search_placeholder), style = Rcx.type.title3, color = c.t3, maxLines = 1)
                     }
                     BasicTextField(
                         value = query,
@@ -249,7 +247,7 @@ fun SearchScreen(
                             .onFocusChanged { fieldFocused = it.hasFocus }
                             .focusRequester(fieldFocus)
                             .focusable(),
-                        textStyle = (if (isTv) Rcx.type.title3 else Rcx.type.body).copy(color = c.tx),
+                        textStyle = (Rcx.type.title3).copy(color = c.tx),
                         cursorBrush = SolidColor(c.acc),
                         singleLine = true,
                         // "Search" on the keyboard closes it and moves to the first result.
@@ -268,7 +266,7 @@ fun SearchScreen(
                     onClick = { speak() },
                     icon = ImageVector.vectorResource(R.drawable.ic_mic),
                     fontSize = Rcx.type.callout.fontSize,
-                    minHeight = if (isTv) 72.dp else 56.dp,
+                    minHeight = 72.dp,
                 )
             }
         }
@@ -345,7 +343,7 @@ fun SearchScreen(
                                 items(items = shows, key = { showKey(it) }, contentType = { "show" }) { hit ->
                                     ShowTile(
                                         hit = hit,
-                                        width = if (isPhone) 260.dp else 340.dp,
+                                        width = 340.dp,
                                         modifier = if (showKey(hit) == firstKey) Modifier.focusRequester(firstResultFocus) else Modifier,
                                         onClick = { playChannel(hit.channel) },
                                         onLongClick = { menuChannel = hit.channel },
@@ -360,8 +358,7 @@ fun SearchScreen(
             }
         }
 
-        if (isTv) {
-            Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(6.dp))
             KeyHint(listOfNotNull(
                 stringResource(R.string.nav_key_ok) to stringResource(R.string.nav_hint_watch),
                 stringResource(R.string.nav_key_hold_ok) to stringResource(R.string.nav_hint_options),
@@ -369,7 +366,7 @@ fun SearchScreen(
                 if (canSpeak) stringResource(R.string.search_key_search) to stringResource(R.string.search_hint_speak) else null,
                 stringResource(R.string.nav_key_back) to stringResource(R.string.nav_hint_close_search),
             ))
-        }
+        
     }
 }
 

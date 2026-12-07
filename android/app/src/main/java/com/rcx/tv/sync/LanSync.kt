@@ -143,11 +143,7 @@ object LanSync {
         app = context.applicationContext
         store = PeerStore(app)
         settings = SettingsManager(app)
-        selfKind = when {
-            com.rcx.tv.theme.DeviceKind.isTv(app) -> "tv"
-            app.resources.configuration.smallestScreenWidthDp >= 600 -> "tablet"
-            else -> "phone"
-        }
+        selfKind = "tv" // the app is TV-only
         version = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: ""
 
         val defaultName = Build.MODEL?.takeIf { it.isNotBlank() } ?: "RCX TV device"

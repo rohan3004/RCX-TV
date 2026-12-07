@@ -70,7 +70,6 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     val settingsManager = remember { SettingsManager(context) }
     val scope = rememberCoroutineScope()
     val c = Rcx.colors
-    val isTv = Rcx.isTv
 
     val language by settingsManager.defaultLanguageFlow.collectAsState(initial = "hi")
     val quality by settingsManager.defaultQualityFlow.collectAsState(initial = "auto")
@@ -128,7 +127,6 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     var sheet by remember { mutableStateOf(Sheet.None) }
 
     // Remote buttons (TV, or a keyboard/D-pad attached) and picture-in-picture (phone/tablet).
-    val showRemote = remoteButtonsAvailable()
     val remoteMap by settingsManager.remoteKeyMapFlow.collectAsState(initial = com.rcx.tv.data.RemoteKeys.Default)
     var remoteScreen by rememberSaveable { mutableStateOf(false) }
     var categoriesScreen by rememberSaveable { mutableStateOf(false) }
@@ -149,7 +147,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     // Initial focus so the first D-pad press works on entry (previously nothing was focused).
     val firstItemFocus = remember { FocusRequester() }
     // Touch screens get no initial focus highlight; TV lands on the first setting.
-    LaunchedEffect(Unit) { if (isTv) runCatching { firstItemFocus.requestFocus() } }
+    LaunchedEffect(Unit) { runCatching { firstItemFocus.requestFocus() } }
 
     val bufferOptions = listOf(
         30 to stringResource(R.string.settings_buffer_30),
@@ -190,7 +188,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     val appLanguageValue = remember { AppLocale.current(context) }
     val accents = com.rcx.tv.theme.ACCENTS.map { it.first to stringResource(it.second) }
     // No stored choice = dark on TV, device setting on phone/tablet (see RcxTheme).
-    val themeValue = themeMode ?: if (isTv) "dark" else "system"
+    val themeValue = themeMode ?: "dark"
     val accentMode by settingsManager.accentFlow.collectAsState(initial = null)
     val accentValue = accentMode ?: "amber"
     val openOnStartOptions = listOf(
@@ -259,7 +257,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
             description = stringResource(R.string.settings_channel_view_desc)) { sheet = Sheet.ChannelView })
         add(SRow.Item("start", stringResource(R.string.settings_start), value = stringResource(if (autoplayLastChannel) R.string.settings_start_last else R.string.settings_start_list),
             description = stringResource(R.string.settings_start_desc)) { sheet = Sheet.StartWith })
-        if (isTv) add(SRow.Item("openOnStart", stringResource(R.string.settings_open_on_start),
+        add(SRow.Item("openOnStart", stringResource(R.string.settings_open_on_start),
             value = (openOnStartOptions.firstOrNull { it.first == openOnStart } ?: openOnStartOptions.first()).second,
             description = if (openOnStart != com.rcx.tv.AutoStart.OFF && !canAutoOpen)
                 stringResource(R.string.settings_open_on_start_needs, context.packageName)
@@ -274,10 +272,10 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
         add(SRow.Item("buffer", stringResource(R.string.settings_buffer), value = bufferOptions.find { it.first == playbackBufferSec }?.second
             ?: pluralStringResource(R.plurals.settings_buffer_seconds, playbackBufferSec, playbackBufferSec),
             description = stringResource(R.string.settings_buffer_desc)) { sheet = Sheet.Buffer })
-        if (Rcx.isTv) add(SRow.Item("browser", stringResource(R.string.settings_browser_style),
+        add(SRow.Item("browser", stringResource(R.string.settings_browser_style),
             value = stringResource(if (browserPanel) R.string.settings_browser_panel else R.string.settings_browser_strip),
             description = stringResource(R.string.settings_browser_style_desc)) { sheet = Sheet.BrowserStyle })
-        if (showRemote) add(SRow.Item("remote", stringResource(R.string.settings_remote), value = remoteProfileLabel(remoteMap),
+        add(SRow.Item("remote", stringResource(R.string.settings_remote), value = remoteProfileLabel(remoteMap),
             description = stringResource(R.string.settings_remote_desc)) { remoteScreen = true })
 
         if (jioEnabled) add(SRow.Section(stringResource(R.string.settings_section_guide)))
@@ -450,7 +448,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
             }
     ) {
         Column(
-            Modifier.fillMaxSize().padding(horizontal = gutter, vertical = if (isTv) 27.dp else 8.dp),
+            Modifier.fillMaxSize().padding(horizontal = gutter, vertical = 27.dp),
             // Tablet: left-aligned under the title (the nav rail sits on the left); TV/phone fill anyway.
             horizontalAlignment = Alignment.Start,
         ) {
@@ -459,7 +457,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
             } else {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     // No Back button: phone has the bottom tab bar, tablet the navigation rail, TV the tabs.
-                    JText(stringResource(R.string.common_settings), if (isTv) 28.sp else 24.sp, Modifier.weight(1f), weight = FontWeight.Bold)
+                    JText(stringResource(R.string.common_settings), 28.sp, Modifier.weight(1f), weight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(8.dp))
                 LazyColumn(
@@ -488,10 +486,9 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
                         }
                     }
                 }
-                if (isTv) {
-                    Spacer(Modifier.height(6.dp))
+                                    Spacer(Modifier.height(6.dp))
                     KeyHint(listOf(stringResource(R.string.settings_hint_ok_key) to stringResource(R.string.settings_hint_change), stringResource(R.string.common_back) to stringResource(R.string.settings_hint_close)))
-                }
+                
 
             }
         }
@@ -664,7 +661,7 @@ internal fun SettingsSection(title: String) {
         title,
         style = textStyle(14.sp, FontWeight.SemiBold),
         color = Rcx.colors.t3,
-        modifier = Modifier.padding(top = if (Rcx.isTv) 20.dp else 14.dp, bottom = 4.dp, start = 12.dp)
+        modifier = Modifier.padding(top = 20.dp, bottom = 4.dp, start = 12.dp)
     )
 }
 
@@ -679,10 +676,9 @@ internal fun SettingsRow(
     onClick: () -> Unit,
 ) {
     val c = Rcx.colors
-    val isTv = Rcx.isTv
     RcxClickable(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = if (isTv) 56.dp else 52.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
         focusedScale = 1.02f,
     ) { focused ->
         androidx.compose.foundation.layout.Row(
@@ -693,7 +689,7 @@ internal fun SettingsRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     label,
-                    style = textStyle(if (isTv) 18.sp else 16.sp, FontWeight.SemiBold),
+                    style = textStyle(18.sp, FontWeight.SemiBold),
                     color = when {
                         focused -> c.invTx
                         destructive -> c.error
@@ -704,7 +700,7 @@ internal fun SettingsRow(
                 if (!description.isNullOrBlank()) {
                     Text(
                         description,
-                        style = textStyle(if (isTv) 14.sp else 13.sp),
+                        style = textStyle(14.sp),
                         color = if (focused) c.invTx.copy(alpha = 0.75f) else c.t2,
                         maxLines = 2, overflow = TextOverflow.Ellipsis
                     )
@@ -713,7 +709,7 @@ internal fun SettingsRow(
             if (value.isNotEmpty()) {
                 Text(
                     value,
-                    style = textStyle(if (isTv) 16.sp else 15.sp),
+                    style = textStyle(16.sp),
                     color = if (focused) c.invTx else c.t2,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.widthIn(max = 300.dp)
@@ -740,7 +736,7 @@ fun SettingsItem(
     val c = Rcx.colors
     RcxClickable(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = if (Rcx.isTv) 56.dp else 64.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
         container = c.s1,
         focusedScale = 1.02f,
     ) { focused ->
@@ -772,17 +768,14 @@ fun SettingsItem(
 @Composable
 internal fun DialogPanel(onDismiss: () -> Unit, width: androidx.compose.ui.unit.Dp = 480.dp, content: @Composable ColumnScope.() -> Unit) {
     val c = Rcx.colors
-    val isPhone = false
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
-            Modifier.fillMaxSize().background(c.bg.copy(alpha = 0.8f))
-                .then(if (Rcx.isTv) Modifier else Modifier.closeOnOutsideTap(onDismiss)).padding(16.dp),
+            Modifier.fillMaxSize().background(c.bg.copy(alpha = 0.8f)).padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
             Column(
                 Modifier
-                    .then(if (Rcx.isTv) Modifier else Modifier.keepTapsInside())
-                    .then(if (isPhone) Modifier.fillMaxWidth() else Modifier.width(width))
+                    .then(Modifier.width(width))
                     // Short screens (phone landscape): the whole panel scrolls instead of being cut off.
                     .heightIn(max = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp - 32.dp)
                     .clip(RoundedCornerShape(10.dp))
@@ -821,7 +814,7 @@ internal fun PickerDialog(
                     onClick = { onSelect(value) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = if (Rcx.isTv) 52.dp else 60.dp)
+                        .heightIn(min = 52.dp)
                         .then(if (isSelected || (!hasSelected && i == 0)) Modifier.focusRequester(selectedFocus) else Modifier),
                     container = if (isSelected) c.s2 else Color.Transparent,
                 ) { focused ->
@@ -988,7 +981,6 @@ private fun UpdateDialog(
     onIgnore: (() -> Unit)? = null,
 ) {
     val c = Rcx.colors
-    val isPhone = false
     val initialFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { initialFocus.requestFocus() } }
 
@@ -998,7 +990,7 @@ private fun UpdateDialog(
     ) {
         Column(
             modifier = Modifier
-                .then(if (isPhone) Modifier.fillMaxWidth() else Modifier.width(560.dp))
+                .then(Modifier.width(560.dp))
                 .clip(RoundedCornerShape(10.dp))
                 .background(c.s1)
                 .padding(24.dp)
@@ -1011,7 +1003,7 @@ private fun UpdateDialog(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 60.dp, max = if (Rcx.isTv) 120.dp else 180.dp)
+                    .heightIn(min = 60.dp, max = 120.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(c.bg)
                     .padding(12.dp)

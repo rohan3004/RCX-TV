@@ -268,7 +268,6 @@ internal fun LiveSeekBar(
     onFocus: (Boolean) -> Unit = {},
 ) {
     val c = Rcx.colors
-    val tv = Rcx.isTv
     val seekDescription = stringResource(R.string.player_seek_bar_description)
     val liveLabel = stringResource(R.string.common_live)
     var focused by remember { mutableStateOf(false) }
@@ -279,11 +278,11 @@ internal fun LiveSeekBar(
     Box(
         modifier
             .fillMaxWidth()
-            .height(if (tv) 32.dp else 44.dp)
+            .height(32.dp)
             .onSizeChanged { widthPx[0] = it.width.coerceAtLeast(1) }
             .then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
             .onFocusChanged { focused = it.isFocused; onFocus(it.isFocused) }
-            .focusable(enabled = tv)
+            .focusable(enabled = true)
             .semantics { contentDescription = seekDescription; role = Role.Button }
             .pointerInput(ts) {
                 awaitEachGesture {
@@ -331,7 +330,7 @@ internal fun LiveSeekBar(
                 val tr = when {
                     dragging -> 11.dp
                     focused -> 10.dp
-                    tv -> 6.dp
+                    true -> 6.dp
                     else -> 8.dp
                 }.toPx()
                 val x = (w * frac).coerceIn(tr, w - tr)
@@ -375,12 +374,12 @@ internal fun BehindTime(ts: Timeshift, modifier: Modifier = Modifier) {
         val text by remember(ts) {
             derivedStateOf { "${formatClock(ts.positionMs)} / ${formatBehind(ts.spanMs - ts.positionMs)}" }
         }
-        JText(text, if (Rcx.isTv) 16.sp else 14.sp, color = Rcx.colors.tx, weight = FontWeight.SemiBold, modifier = modifier)
+        JText(text, 16.sp, color = Rcx.colors.tx, weight = FontWeight.SemiBold, modifier = modifier)
         return
     }
     val secs by remember(ts) { derivedStateOf { if (ts.atLive) -1L else ts.behindMs / 1000 } }
     if (secs >= 0) {
-        JText(formatBehind(secs * 1000), if (Rcx.isTv) 16.sp else 14.sp, color = Rcx.colors.tx,
+        JText(formatBehind(secs * 1000), 16.sp, color = Rcx.colors.tx,
             weight = FontWeight.SemiBold, modifier = modifier)
     }
 }
@@ -457,7 +456,7 @@ internal fun LiveButton(ts: Timeshift, onClick: () -> Unit, modifier: Modifier =
         ) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
             Spacer(Modifier.width(6.dp))
-            JText(label, if (Rcx.isTv) 16.sp else 14.sp, color = fg, weight = FontWeight.SemiBold)
+            JText(label, 16.sp, color = fg, weight = FontWeight.SemiBold)
         }
     }
 }
@@ -485,7 +484,7 @@ internal fun SeekRow(
     val barQuiet by remember(ts) { derivedStateOf { ts.barQuiet } }
     val quiet = barQuiet && !barFocused
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (ts.seekable && !(quiet && !Rcx.isTv)) {
+        if (ts.seekable && true) {
             LiveSeekBar(
                 ts, onCommit = { actions.seekTo(it) }, onInteract = onInteract,
                 modifier = Modifier.weight(1f).alpha(if (quiet) 0f else 1f).then(

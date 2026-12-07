@@ -563,7 +563,7 @@ private fun initialWindowStart(now: Long): Long {
 
 /** 2.5 h on a TV; narrower screens show less time so cells stay readable (≥ ~3 dp per minute). */
 private fun windowSpan(timeline: Dp, isTv: Boolean): Long {
-    val dpPerMin = if (isTv) 4.4f else 3.2f
+    val dpPerMin = 4.4f
     val minutes = (timeline.value / dpPerMin).toInt().coerceIn(60, 150)
     return (minutes - minutes % 15) * MIN
 }

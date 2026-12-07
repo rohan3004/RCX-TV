@@ -587,9 +587,8 @@ class SettingsManager(private val context: Context) {
         }
     }
 
-    // ── Remote buttons (INTERACTION.md §6) and picture-in-picture ──
+    // ── Remote buttons (INTERACTION.md §6) ──
     private val remoteKeysKey = stringPreferencesKey("remote_keys")
-    private val pipKey = booleanPreferencesKey("pip_on_leave")
 
     /** The custom remote-button map; absent (or unreadable) = the Standard profile = today's keys. */
     val remoteKeyMapFlow: Flow<RemoteKeyMap> = context.dataStore.data.map { p ->
@@ -605,13 +604,6 @@ class SettingsManager(private val context: Context) {
         context.dataStore.edit { it.remove(remoteKeysKey) }
     }
 
-    /** Phone/tablet: go into picture-in-picture when leaving the app while a channel plays. On by default. */
-    val pipOnLeaveFlow: Flow<Boolean> = context.dataStore.data.map { it[pipKey] ?: true }.distinctUntilChanged()
-
-    suspend fun setPipOnLeave(enabled: Boolean) {
-        context.dataStore.edit { it[pipKey] = enabled }
-    }
-
     // ── Settings backup ──
     // Allow-list: a new setting is backed up only once it is added here. Never sign-in, server, pairing
     // or plan data (the file sits in public Downloads), and not device-only choices (open on start).
@@ -622,7 +614,7 @@ class SettingsManager(private val context: Context) {
     )
     private val backupBooleans = listOf(
         HARDWARE_DECODER, TUNNELING, AUDIO_NORMALIZE, GROUP_LANGUAGE_VARIANTS, HIDE_NOT_IN_PLAN, EPG_MODE,
-        CHANNEL_GRID, SIMPLE_GRID, AUTOPLAY_LAST_CHANNEL, UP_IS_NEXT_CHANNEL, pipKey,
+        CHANNEL_GRID, SIMPLE_GRID, AUTOPLAY_LAST_CHANNEL, UP_IS_NEXT_CHANNEL,
     )
     private val backupInts = listOf(PLAYBACK_BUFFER_SEC, VOICE_BOOST, PLAYER_RESIZE_MODE)
 

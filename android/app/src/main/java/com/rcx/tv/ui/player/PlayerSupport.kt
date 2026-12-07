@@ -24,7 +24,7 @@ internal fun isHlsKeyUri(uri: String): Boolean =
 @Composable
 internal fun TvPausedBadge(ui: PlayerUi, modifier: Modifier) {
     val ov = ui.overlay
-    if (ov == PlayerOverlay.None || ov == PlayerOverlay.Banner) PausedBadge(touch = false, onPlay = {}, modifier = modifier)
+    if (ov == PlayerOverlay.None || ov == PlayerOverlay.Banner) PausedBadge(modifier = modifier)
 }
 
 /** Jio's recorded-schedule channels hand out a SonyLIV programme file instead of a live stream. */

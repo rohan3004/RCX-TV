@@ -63,7 +63,6 @@ data class RowMetrics(
 )
 
 val TvRow = RowMetrics(56.dp, 46.dp, 16.sp, 52.dp, 30.dp, 16.sp, 14.sp)
-val TouchRow = RowMetrics(64.dp, 42.dp, 16.sp, 52.dp, 30.dp, 16.sp, 14.sp)
 
 /**
  * One channel in the list: number · logo · name / what's on · progress. Focus = inverted fill.
@@ -93,7 +92,7 @@ fun ChannelRow(
         shape = RoundedCornerShape(14.dp),
         container = if (isMoving) c.acc else Color.Transparent,
         focusedContainer = if (isMoving) c.acc else c.inv,
-        focusedScale = if (Rcx.isTv && !isMoving) 1.03f else 1f,
+        focusedScale = if (!isMoving) 1.03f else 1f,
     ) { focused ->
         val inverted = focused || isMoving
         val fg = if (isMoving) c.accTx else if (focused) c.invTx else c.tx
@@ -168,7 +167,7 @@ fun CategoryRow(
         modifier = modifier.fillMaxWidth().height(height),
         shape = RoundedCornerShape(percent = 50),
         container = if (selected) c.s2 else Color.Transparent,
-        focusedScale = if (Rcx.isTv) 1.04f else 1f,
+        focusedScale = 1.04f,
     ) { focused ->
         Row(
             Modifier.padding(horizontal = 16.dp).align(Alignment.CenterStart),
@@ -217,7 +216,7 @@ fun CategoryChip(label: String, count: Int, selected: Boolean, onClick: () -> Un
 @Composable
 fun HeaderAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Rcx.colors
-    RcxClickable(onClick = onClick, modifier = modifier.height(if (Rcx.isTv) 38.dp else 48.dp)) { focused ->
+    RcxClickable(onClick = onClick, modifier = modifier.height(38.dp)) { focused ->
         Row(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, tint = if (focused) c.invTx else c.t2, modifier = Modifier.size(20.dp))
             Box(Modifier.width(8.dp))

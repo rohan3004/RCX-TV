@@ -96,13 +96,12 @@ internal fun ReplayEndPanel(
     finished: String,
     next: EpgProgram?,
     firstFocus: FocusRequester,
-    touch: Boolean,
     onNext: () -> Unit,
     onLive: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = Rcx.colors
-    val h = if (touch) 56.dp else 44.dp
+    val h = 44.dp
     Column(
         modifier.widthIn(max = 640.dp).clip(RoundedCornerShape(8.dp)).background(StrapBg).padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

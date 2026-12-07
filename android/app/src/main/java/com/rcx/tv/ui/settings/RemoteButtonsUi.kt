@@ -53,15 +53,6 @@ import com.rcx.tv.ui.components.KeyHint
 import com.rcx.tv.ui.components.textStyle
 import kotlinx.coroutines.launch
 
-/** Who sees "Remote buttons": TV, or a phone/tablet with a hardware keyboard or D-pad attached. */
-@Composable
-internal fun remoteButtonsAvailable(): Boolean {
-    if (Rcx.isTv) return true
-    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
-    return cfg.keyboard != android.content.res.Configuration.KEYBOARD_NOKEYS ||
-        cfg.navigation == android.content.res.Configuration.NAVIGATION_DPAD
-}
-
 /** Value shown on the Settings row. */
 @Composable
 internal fun remoteProfileLabel(map: RemoteKeyMap): String =
@@ -103,12 +94,11 @@ internal fun RemoteButtonsScreen(modifier: Modifier, onClose: () -> Unit) {
     val settings = remember { SettingsManager(context) }
     val scope = rememberCoroutineScope()
     val c = Rcx.colors
-    val isTv = Rcx.isTv
     val map by settings.remoteKeyMapFlow.collectAsState(initial = RemoteKeys.Default)
     val upIsNext by settings.upIsNextChannelFlow.collectAsState(initial = true)
     var sheet by remember { mutableStateOf<RemoteSheet>(RemoteSheet.None) }
     val firstFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { if (isTv) runCatching { firstFocus.requestFocus() } }
+    LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
 
     BackHandler(enabled = sheet == RemoteSheet.None) { onClose() }
 
@@ -128,12 +118,12 @@ internal fun RemoteButtonsScreen(modifier: Modifier, onClose: () -> Unit) {
 
     val gutter = 48.dp
     Column(
-        modifier.fillMaxSize().background(c.bg).padding(horizontal = gutter, vertical = if (isTv) 27.dp else 8.dp),
+        modifier.fillMaxSize().background(c.bg).padding(horizontal = gutter, vertical = 27.dp),
     ) {
-        JText(stringResource(R.string.settings_remote), if (isTv) 28.sp else 24.sp, weight = FontWeight.Bold)
+        JText(stringResource(R.string.settings_remote), 28.sp, weight = FontWeight.Bold)
         Text(
             stringResource(R.string.remote_intro),
-            style = textStyle(if (isTv) 16.sp else 15.sp), color = c.t2,
+            style = textStyle(16.sp), color = c.t2,
         )
         Spacer(Modifier.height(8.dp))
         LazyColumn(
@@ -182,10 +172,9 @@ internal fun RemoteButtonsScreen(modifier: Modifier, onClose: () -> Unit) {
                 )
             }
         }
-        if (isTv) {
-            Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(6.dp))
             KeyHint(listOf(stringResource(R.string.settings_hint_ok_key) to stringResource(R.string.settings_hint_change), stringResource(R.string.common_back) to stringResource(R.string.remote_hint_back)))
-        }
+        
     }
 
     when (val s = sheet) {

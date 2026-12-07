@@ -1760,7 +1760,7 @@ fun TvPlayerScreen(
             if (err != null && !isBuffering) {
                 val errBox = Modifier.matchParentSize()
                 PlayerErrorLayer(
-                    box = errBox, error = err, channel = currentChannel, firstFocus = errorFocus, touch = false,
+                    box = errBox, error = err, channel = currentChannel, firstFocus = errorFocus,
                     onAction = { a ->
                         when (a) {
                             ErrorAction.Retry -> doRetry()
@@ -1783,7 +1783,7 @@ fun TvPlayerScreen(
                         ?.takeIf { ch != null && com.rcx.tv.data.Catchup.isReplayable(ch, it, System.currentTimeMillis()) }
                 }
                 ReplayEndLayer(
-                    box = errBox, finished = endedReplay.title, next = next, firstFocus = errorFocus, touch = false,
+                    box = errBox, finished = endedReplay.title, next = next, firstFocus = errorFocus,
                     onNext = { replayNext(next) }, onLive = { exitReplay() },
                 )
             }

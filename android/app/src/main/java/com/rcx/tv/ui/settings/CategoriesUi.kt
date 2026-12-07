@@ -49,7 +49,6 @@ internal fun CategoriesScreen(modifier: Modifier, groups: List<String>, onClose:
     val settings = remember { SettingsManager(ctx) }
     val scope = rememberCoroutineScope()
     val c = Rcx.colors
-    val isTv = Rcx.isTv
     val prefs by settings.categoryPrefsFlow.collectAsState(initial = com.rcx.tv.data.CategoryPrefs())
     val all = remember(groups) { listOf(MainViewModel.GROUP_FAVORITES, MainViewModel.GROUP_RECENT, MainViewModel.GROUP_ALL) + groups }
     val rows = prefs.reorderAll(all)
@@ -75,9 +74,9 @@ internal fun CategoriesScreen(modifier: Modifier, groups: List<String>, onClose:
     fun save(p: com.rcx.tv.data.CategoryPrefs) = scope.launch { settings.setCategoryPrefs(p) }
 
     val gutter = 48.dp
-    Column(modifier.fillMaxSize().background(c.bg).padding(horizontal = gutter, vertical = if (isTv) 27.dp else 8.dp)) {
-        JText(stringResource(R.string.settings_categories), if (isTv) 28.sp else 24.sp, weight = FontWeight.Bold)
-        Text(stringResource(R.string.categories_intro), style = textStyle(if (isTv) 16.sp else 15.sp), color = c.t2)
+    Column(modifier.fillMaxSize().background(c.bg).padding(horizontal = gutter, vertical = 27.dp)) {
+        JText(stringResource(R.string.settings_categories), 28.sp, weight = FontWeight.Bold)
+        Text(stringResource(R.string.categories_intro), style = textStyle(16.sp), color = c.t2)
         Spacer(Modifier.height(8.dp))
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 16.dp)) {
             itemsIndexed(rows, key = { _, k -> k }) { i, key ->
@@ -90,10 +89,9 @@ internal fun CategoriesScreen(modifier: Modifier, groups: List<String>, onClose:
                 ) { picked = key }
             }
         }
-        if (isTv) {
-            Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(6.dp))
             KeyHint(listOf(stringResource(R.string.settings_hint_ok_key) to stringResource(R.string.settings_hint_change), stringResource(R.string.common_back) to stringResource(R.string.remote_hint_back)))
-        }
+        
     }
 
     val key = picked ?: return

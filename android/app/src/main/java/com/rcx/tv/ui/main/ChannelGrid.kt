@@ -191,7 +191,7 @@ fun <T> SegmentToggle(options: List<Pair<T, String>>, current: T, onSelect: (T) 
             val sel = current == value
             RcxClickable(
                 onClick = { if (!sel) onSelect(value) },
-                modifier = Modifier.height(if (Rcx.isTv) 36.dp else 40.dp)
+                modifier = Modifier.height(36.dp)
                     .semantics { selected = sel; role = Role.RadioButton }
                     .then(
                         if (sel) Modifier.drawBehind {

@@ -434,7 +434,7 @@ internal fun BufferingIndicator(name: String?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun PausedBadge(touch: Boolean, onPlay: () -> Unit, modifier: Modifier = Modifier) {
+internal fun PausedBadge(modifier: Modifier = Modifier) {
     val c = Rcx.colors
     Column(
         modifier.playerGlass(RoundedCornerShape(20.dp)).padding(horizontal = 32.dp, vertical = 20.dp),
@@ -442,11 +442,7 @@ internal fun PausedBadge(touch: Boolean, onPlay: () -> Unit, modifier: Modifier 
     ) {
         JText(stringResource(R.string.player_paused), 22.sp, weight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-        if (touch) {
-            RcxButton(stringResource(R.string.player_play), onPlay, primary = true, minHeight = 56.dp, fontSize = 18.sp)
-        } else {
-            JText(stringResource(R.string.player_press_ok), 16.sp, color = c.t2, maxLines = 2)
-        }
+        JText(stringResource(R.string.player_press_ok), 16.sp, color = c.t2, maxLines = 2)
     }
 }
 
@@ -467,12 +463,11 @@ internal fun ErrorPanel(
     error: PlayerError,
     channel: Channel?,
     firstFocus: FocusRequester,
-    touch: Boolean,
     onAction: (ErrorAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = Rcx.colors
-    val h = if (touch) 48.dp else 44.dp
+    val h = 44.dp
     Column(
         modifier.widthIn(max = 520.dp).playerGlass(RoundedCornerShape(22.dp))
             .padding(horizontal = 28.dp, vertical = 24.dp),

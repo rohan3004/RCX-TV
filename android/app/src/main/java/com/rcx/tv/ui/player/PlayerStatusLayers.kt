@@ -17,12 +17,11 @@ internal fun PlayerErrorLayer(
     error: PlayerError,
     channel: Channel?,
     firstFocus: FocusRequester,
-    touch: Boolean,
     onAction: (ErrorAction) -> Unit,
 ) {
     Box(box, contentAlignment = Alignment.Center) {
         ErrorPanel(
-            error = error, channel = channel, firstFocus = firstFocus, touch = touch,
+            error = error, channel = channel, firstFocus = firstFocus,
             onAction = onAction, modifier = Modifier.padding(8.dp),
         )
     }
@@ -35,13 +34,12 @@ internal fun ReplayEndLayer(
     finished: String,
     next: EpgProgram?,
     firstFocus: FocusRequester,
-    touch: Boolean,
     onNext: () -> Unit,
     onLive: () -> Unit,
 ) {
     Box(box, contentAlignment = Alignment.Center) {
         ReplayEndPanel(
-            finished = finished, next = next, firstFocus = firstFocus, touch = touch,
+            finished = finished, next = next, firstFocus = firstFocus,
             onNext = onNext, onLive = onLive, modifier = Modifier.padding(24.dp),
         )
     }

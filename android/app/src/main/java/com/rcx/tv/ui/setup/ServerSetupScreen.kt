@@ -106,9 +106,7 @@ fun ServerSetupScreen(
 
     // RCX-TV mode starts on the code field (landing focus on a field opens the keyboard). Self-hosted mode
     // starts on "Scan again" on TV, above the server list, so no keyboard pops up over it.
-    // On touch devices nothing is pre-focused (a focused row would look picked).
-    val tv = Rcx.isTv
-    LaunchedEffect(Unit) { runCatching { if (codeMode) tokenFocus.requestFocus() else if (tv) scanFocus.requestFocus() } }
+    LaunchedEffect(Unit) { runCatching { if (codeMode) tokenFocus.requestFocus() else scanFocus.requestFocus() } }
 
     fun connect() {
         if (!codeMode && serverUrl.isBlank()) { error = UiText.of(R.string.setup_error_enter_url); return }
@@ -140,8 +138,6 @@ fun ServerSetupScreen(
     androidx.activity.compose.BackHandler { onBack() }
 
     val c = Rcx.colors
-    val isTv = Rcx.isTv
-    val isPhone = false
 
     // Full-bleed background across the WHOLE window (behind any keyboard/inset area) so the IME
     // opening doesn't reveal a black bar where safeDrawingPadding pushes the content up.
@@ -151,18 +147,17 @@ fun ServerSetupScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (isTv) 48.dp else 16.dp, vertical = if (isTv) 27.dp else 16.dp)
+                .padding(horizontal = 48.dp, vertical = 27.dp)
                 .rcxEnter(Unit, offset = 14.dp),
-            horizontalAlignment = if (isPhone) Alignment.Start else Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally,
             // Top-anchored (not centered) so the fields stay in the upper area — the keyboard overlays
             // the empty lower area and NOTHING shifts when it opens.
             verticalArrangement = Arrangement.Top
         ) {
-          // Same centred glass card as Welcome and Sign in; phones keep the plain full-width form.
+          // Same centred glass card as Welcome and Sign in.
           Column(
-            modifier = if (isPhone) Modifier.fillMaxWidth()
-                else Modifier.rcxGlass(RoundedCornerShape(28.dp), c.tx, 0.6f).padding(horizontal = 56.dp, vertical = 28.dp),
-            horizontalAlignment = if (isPhone) Alignment.Start else Alignment.CenterHorizontally,
+            modifier = Modifier.rcxGlass(RoundedCornerShape(28.dp), c.tx, 0.6f).padding(horizontal = 56.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
           ) {
             Text(
                 stringResource(if (codeMode) R.string.setup_code_title else R.string.setup_server_title),
@@ -227,14 +222,14 @@ fun ServerSetupScreen(
             Spacer(Modifier.height(28.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RcxButton(stringResource(R.string.common_back), { onBack() }, fontSize = Rcx.type.callout.fontSize, minHeight = if (isTv) 48.dp else 56.dp)
+                RcxButton(stringResource(R.string.common_back), { onBack() }, fontSize = Rcx.type.callout.fontSize, minHeight = 48.dp)
                 RcxButton(
                     stringResource(if (isConnecting) R.string.setup_connecting else R.string.setup_connect),
                     { if (!isConnecting) connect() },
                     Modifier.focusRequester(connectFocus),
                     primary = true,
                     fontSize = Rcx.type.callout.fontSize,
-                    minHeight = if (isTv) 48.dp else 56.dp
+                    minHeight = 48.dp
                 )
             }
           }

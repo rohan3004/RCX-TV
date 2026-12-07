@@ -50,7 +50,6 @@ internal fun ChannelLanguagesScreen(
 ) {
     val ctx = LocalContext.current
     val c = Rcx.colors
-    val isTv = Rcx.isTv
     val hiddenLangs by mainViewModel.hiddenLanguages.collectAsState()
     val langCounts = remember(mainViewModel) { mainViewModel.getAllLanguagesWithCounts() }
 
@@ -63,9 +62,9 @@ internal fun ChannelLanguagesScreen(
     BackHandler { onClose() }
 
     val gutter = 48.dp
-    Column(modifier.fillMaxSize().background(c.bg).padding(horizontal = gutter, vertical = if (isTv) 27.dp else 8.dp)) {
-        JText(stringResource(R.string.settings_channel_languages), if (isTv) 28.sp else 24.sp, weight = FontWeight.Bold)
-        Text(stringResource(R.string.channel_languages_intro), style = textStyle(if (isTv) 16.sp else 15.sp), color = c.t2)
+    Column(modifier.fillMaxSize().background(c.bg).padding(horizontal = gutter, vertical = 27.dp)) {
+        JText(stringResource(R.string.settings_channel_languages), 28.sp, weight = FontWeight.Bold)
+        Text(stringResource(R.string.channel_languages_intro), style = textStyle(16.sp), color = c.t2)
         Spacer(Modifier.height(12.dp))
 
         // Quick action buttons: Show all / Hide all
@@ -78,7 +77,7 @@ internal fun ChannelLanguagesScreen(
                 text = stringResource(R.string.channel_languages_show_all),
                 onClick = { mainViewModel.setHiddenLanguages(emptySet()) },
                 modifier = Modifier,
-                fontSize = if (isTv) 15.sp else 14.sp,
+                fontSize = 15.sp,
                 primary = hiddenLangs.isNotEmpty()
             )
             if (sortedLangs.size > 1) {
@@ -90,7 +89,7 @@ internal fun ChannelLanguagesScreen(
                         mainViewModel.setHiddenLanguages(sortedLangs.filter { it != topLang }.toSet())
                     },
                     modifier = Modifier,
-                    fontSize = if (isTv) 15.sp else 14.sp
+                    fontSize = 15.sp
                 )
             }
         }
@@ -119,12 +118,11 @@ internal fun ChannelLanguagesScreen(
             }
         }
 
-        if (isTv) {
-            Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(6.dp))
             KeyHint(listOf(
                 stringResource(R.string.settings_hint_ok_key) to stringResource(R.string.settings_hint_change),
                 stringResource(R.string.common_back) to stringResource(R.string.remote_hint_back)
             ))
-        }
+        
     }
 }

@@ -63,12 +63,12 @@ fun ChannelActionsDialog(channel: Channel, actions: List<ChannelAction>, startWi
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
       androidx.compose.foundation.layout.Box(
-          Modifier.fillMaxSize().ignoreHeldOk().then(if (Rcx.isTv) Modifier else Modifier.closeOnOutsideTap(onDismiss)),
+          Modifier.fillMaxSize().ignoreHeldOk(),
           contentAlignment = Alignment.Center,
       ) {
         Column(
-            Modifier.then(if (Rcx.isTv) Modifier else Modifier.keepTapsInside())
-                .width(if (Rcx.isTv) 440.dp else 360.dp).background(c.s1, RoundedCornerShape(10.dp)).padding(20.dp),
+            Modifier
+                .width(440.dp).background(c.s1, RoundedCornerShape(10.dp)).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -95,7 +95,7 @@ fun ChannelActionsDialog(channel: Channel, actions: List<ChannelAction>, startWi
                 actions.forEachIndexed { i, action ->
                     RcxClickable(
                         onClick = { if (action.confirm != null) confirming = action else { onDismiss(); action.run() } },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = if (Rcx.isTv) 48.dp else 56.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             .then(if (i == 0) Modifier.focusRequester(firstFocus) else Modifier),
                     ) { focused ->
                         Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 14.dp, vertical = 8.dp)) {

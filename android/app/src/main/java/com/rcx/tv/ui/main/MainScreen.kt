@@ -310,9 +310,8 @@ fun MainScreen(
     }
     var initialFocusDone by remember { mutableStateOf(false) }
     // Touch devices get no initial focus highlight (a focus ring there reads as "selected").
-    val requestInitialFocus = Rcx.isTv
     LaunchedEffect(focusTargetId, gridPref, gridCols) {
-        if (!requestInitialFocus || initialFocusDone || focusTargetId == null || movingId != null || gridPref == null) return@LaunchedEffect
+        if (initialFocusDone || focusTargetId == null || movingId != null || gridPref == null) return@LaunchedEffect
         if (grid && gridCols == 0) return@LaunchedEffect // wait for the grid's first measure
         val idx = shown.indexOfFirst { it.id == focusTargetId }
         if (grid) gridState.scrollToItem(gridScrollTarget(idx.coerceAtLeast(0), gridCols))
@@ -406,7 +405,7 @@ fun MainScreen(
         2 -> com.rcx.tv.ui.settings.WebSetupDialog(onDismiss = { addSource = 0 })
     }
 
-    val listContent: @Composable (RowMetrics, Boolean) -> Unit = { m, touch ->
+    val listContent: @Composable (RowMetrics) -> Unit = { m ->
         when {
             gridPref == null -> {}
             // JioTV off and no playlist channels: how to add one (or turn JioTV back on).
@@ -417,8 +416,7 @@ fun MainScreen(
                 Spacer(Modifier.height(20.dp))
                 // TV: no channel to focus, so the remote starts here.
                 val addFocus = remember { FocusRequester() }
-                val tvHere = Rcx.isTv
-                LaunchedEffect(Unit) { if (tvHere) runCatching { addFocus.requestFocus() } }
+                LaunchedEffect(Unit) { runCatching { addFocus.requestFocus() } }
                 RcxButton(stringResource(R.string.playlist_add), onClick = { addSource = 1 }, modifier = Modifier.focusRequester(addFocus), primary = true)
                 Spacer(Modifier.height(10.dp))
                 RcxButton(stringResource(R.string.playlist_web), onClick = { addSource = 2 })
@@ -505,12 +503,12 @@ fun MainScreen(
                 WideHome(
                     categories = categories, selected = group, count = displayChannels.size, simple = simple,
                     sources = sources, source = source, sourceCounts = sourceCounts, onSource = ::selectSource,
-                    onSelect = { viewModel.setSelectedGroup(it) }, selectOnFocus = Rcx.isTv && movingId == null,
+                    onSelect = { viewModel.setSelectedGroup(it) }, selectOnFocus = movingId == null,
                     onSearch = onSearchClick, onGuide = onGuideClick, onSettings = onSettingsClick,
                     movingName = movingId?.let { id -> shown.firstOrNull { it.id == id }?.name },
                     movingPos = movingId?.let { id -> shown.indexOfFirst { it.id == id } + 1 } ?: 0, total = shown.size,
                     grid = grid, onViewSelect = onViewSelect, onLanguages = { showLanguages = true },
-                    list = { listContent(if (Rcx.isTv) TvRow else TouchRow.copy(height = 64.dp), false) },
+                    list = { listContent(TvRow) },
                     info = {
                         focusedChannel?.let { ch ->
                             LaunchedEffect(ch.id) { delay(250); viewModel.fetchNativeEpgIfMissing(ch.id) }
@@ -600,9 +598,8 @@ private fun WideHome(
     preview: @Composable () -> Unit,
 ) {
     val c = Rcx.colors
-    val tv = Rcx.isTv
     val now = LocalNow.current
-    Column(Modifier.fillMaxSize().padding(horizontal = if (tv) 48.dp else 32.dp, vertical = if (tv) 27.dp else 24.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.home_title), style = textStyle(26.sp, FontWeight.Bold), color = c.tx)
@@ -623,8 +620,6 @@ private fun WideHome(
             LanguagesChip(onLanguages, Modifier.padding(end = 12.dp, top = 2.dp))
             if (!simple) ViewToggle(grid, onViewSelect, Modifier.padding(end = 20.dp, top = 2.dp))
             else SimpleToggle(categories, selected, onSelect, Modifier.padding(end = 20.dp, top = 2.dp))
-            // TV: the shell tab bar above does the section tabs and the clock. Tablet: the rail does tabs.
-            if (!tv) RcxClock(now)
         }
         Spacer(Modifier.height(14.dp))
         // Favourites arrive after the channel list; without this the column keeps "All" pinned at the
@@ -641,7 +636,7 @@ private fun WideHome(
           if (!simple) {
             LazyColumn(
                 state = catState,
-                modifier = Modifier.width(if (tv) 190.dp else 210.dp).fillMaxHeight().focusRestorer().focusGroup(),
+                modifier = Modifier.width(190.dp).fillMaxHeight().focusRestorer().focusGroup(),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 // Sources first (only when there is more than one), then the chosen source's categories.
@@ -651,7 +646,7 @@ private fun WideHome(
                         // other sources to reach this source's categories.
                         CategoryRow(
                             label, sourceCounts[id] ?: 0, id == source, onClick = { onSource(id) },
-                            height = if (tv) 36.dp else 48.dp, fontSize = if (tv) 15.sp else 16.sp,
+                            height = 36.dp, fontSize = 15.sp,
                         )
                     }
                     item(key = "src:divider") {
@@ -662,7 +657,7 @@ private fun WideHome(
                     CategoryRow(
                         cat.label, cat.count, cat.key == selected, onClick = { onSelect(cat.key) },
                         modifier = if (selectOnFocus) Modifier.onFocusChanged { if (it.isFocused && cat.key != selected) onSelect(cat.key) } else Modifier,
-                        height = if (tv) 36.dp else 48.dp, fontSize = if (tv) 15.sp else 16.sp,
+                        height = 36.dp, fontSize = 15.sp,
                     )
                 }
             }
@@ -678,10 +673,10 @@ private fun WideHome(
             } else {
                 Box(Modifier.weight(1f).fillMaxHeight().rcxEnter(selected)) { list() }
                 Spacer(Modifier.width(24.dp))
-                Box(Modifier.width(if (tv) 270.dp else 340.dp).fillMaxHeight()) { preview() }
+                Box(Modifier.width(270.dp).fillMaxHeight()) { preview() }
             }
         }
-        if (tv) {
+        run {
             Spacer(Modifier.height(8.dp))
             KeyHint(
                 if (movingName != null) listOf(
@@ -737,16 +732,15 @@ private fun PreviewPane(
     onOptions: () -> Unit,
 ) {
     val c = Rcx.colors
-    val tv = Rcx.isTv
     val nn = programs?.let { nowNext(it, now) }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(c.plate)) {
             ChannelPlate(ch.logoUrl, 132.dp, 74.dp, Modifier.align(Alignment.Center).padding(bottom = 20.dp))
             ShowPicture(nn?.now?.posterUrl, Modifier.matchParentSize())
-            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(if (tv) 42.dp else 48.dp).background(androidx.compose.ui.graphics.Color(0xFF141416))) {
-                NumberBlock(number, Modifier.fillMaxHeight().width(if (tv) 84.dp else 96.dp), fontSize = if (tv) 26.sp else 30.sp)
+            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(42.dp).background(androidx.compose.ui.graphics.Color(0xFF141416))) {
+                NumberBlock(number, Modifier.fillMaxHeight().width(84.dp), fontSize = 26.sp)
                 Text(
-                    ch.name, style = textStyle(if (tv) 16.sp else 17.sp, FontWeight.SemiBold), color = androidx.compose.ui.graphics.Color(0xFFECECEE),
+                    ch.name, style = textStyle(16.sp, FontWeight.SemiBold), color = androidx.compose.ui.graphics.Color(0xFFECECEE),
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 12.dp),
                 )
@@ -767,7 +761,7 @@ private fun PreviewPane(
                 )
             }
             Spacer(Modifier.height(6.dp))
-            Text(p.title, style = textStyle(if (tv) 20.sp else 22.sp, FontWeight.Bold), color = c.tx, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(p.title, style = textStyle(20.sp, FontWeight.Bold), color = c.tx, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             if (p.description.isNotBlank()) {
                 Spacer(Modifier.height(4.dp))
                 Text(p.description, style = textStyle(14.sp), color = c.t2, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -775,7 +769,7 @@ private fun PreviewPane(
             Spacer(Modifier.height(10.dp))
             RcxProgress(p.progress(now))
             Spacer(Modifier.height(8.dp))
-            nn.later.take(if (tv) 4 else 3).forEach { n ->
+            nn.later.take(4).forEach { n ->
                 Row(Modifier.padding(vertical = 4.dp)) {
                     Text(formatTime(n.startMs), style = numberStyle(15.sp).copy(fontWeight = FontWeight.Bold), color = c.t2, modifier = Modifier.width(88.dp))
                     Text(n.title, style = textStyle(15.sp), color = c.tx, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)

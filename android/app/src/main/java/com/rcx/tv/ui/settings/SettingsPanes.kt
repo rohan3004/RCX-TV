@@ -108,12 +108,11 @@ internal fun SettingsTwoPane(
     var selectedTitle by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(groups.firstOrNull()?.title.orEmpty()) }
     val selected = groups.firstOrNull { it.title == selectedTitle } ?: groups.firstOrNull()
     val detailFocus = remember { FocusRequester() }
-    val isTv = Rcx.isTv
 
-    Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(if (isTv) 32.dp else 20.dp)) {
+    Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
         // Sidebar
         Column(
-            Modifier.width(if (isTv) 340.dp else 280.dp).fillMaxHeight().rcxGlass(SidebarShape, c.tx).padding(horizontal = 14.dp, vertical = 20.dp),
+            Modifier.width(340.dp).fillMaxHeight().rcxGlass(SidebarShape, c.tx).padding(horizontal = 14.dp, vertical = 20.dp),
         ) {
             Text(
                 stringResource(R.string.common_settings), style = Rcx.type.title2, color = c.tx,
@@ -129,7 +128,7 @@ internal fun SettingsTwoPane(
                     val bar by animateFloatAsState(if (isSel) 1f else 0f, RcxMotion.focusSpec(isSel, LocalReduceMotion.current), label = "bar")
                     RcxClickable(
                         onClick = { runCatching { detailFocus.requestFocus() } },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = if (isTv) 56.dp else 52.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                             .then(if (g === groups.first()) Modifier.focusRequester(initialGroupFocus) else Modifier),
                         shape = RoundedCornerShape(14.dp),
                         container = Color.Transparent,
@@ -139,7 +138,7 @@ internal fun SettingsTwoPane(
                         Box(
                             Modifier.matchParentSize().graphicsLayer { alpha = if (f) 0f else bar }.background(c.tx.copy(alpha = 0.10f), RoundedCornerShape(14.dp)),
                         )
-                        Row(Modifier.fillMaxWidth().heightIn(min = if (isTv) 56.dp else 52.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 Modifier.width(4.dp).height(22.dp).graphicsLayer { alpha = if (f) 0f else bar; scaleY = 0.4f + 0.6f * bar }
                                     .background(c.acc, CircleShape),
@@ -153,14 +152,13 @@ internal fun SettingsTwoPane(
                     }
                 }
             }
-            if (isTv) {
-                Spacer(Modifier.height(10.dp))
+                            Spacer(Modifier.height(10.dp))
                 KeyHint(
                     listOf(stringResource(R.string.settings_hint_ok_key) to stringResource(R.string.settings_hint_change),
                         stringResource(R.string.common_back) to stringResource(R.string.settings_hint_close)),
                     modifier = Modifier.padding(start = 14.dp),
                 )
-            }
+            
         }
 
         // Detail
@@ -170,7 +168,6 @@ internal fun SettingsTwoPane(
                     selected?.title.orEmpty(), style = Rcx.type.title1, color = c.tx, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).rcxEnter(selected?.title, offset = 8.dp),
                 )
-                if (!isTv) RcxClock(now)
             }
             val listState = rememberLazyListState()
             LaunchedEffect(selected?.title) { listState.scrollToItem(0) }
@@ -198,7 +195,7 @@ private fun PaneRow(r: SRow.Item, on: Boolean?, destructive: Boolean, modifier: 
     val c = Rcx.colors
     RcxClickable(
         onClick = r.onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = if (Rcx.isTv) 76.dp else 68.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 76.dp),
         shape = DetailShape,
         container = c.tx.copy(alpha = 0.06f),
         focusedScale = 1.02f,
@@ -258,7 +255,7 @@ internal fun RcxSwitch(on: Boolean, rowFocused: Boolean) {
 private fun SegmentedRow(label: String, description: String?, seg: Seg) {
     val c = Rcx.colors
     Row(
-        Modifier.fillMaxWidth().heightIn(min = if (Rcx.isTv) 76.dp else 68.dp).background(c.tx.copy(alpha = 0.06f), DetailShape)
+        Modifier.fillMaxWidth().heightIn(min = 76.dp).background(c.tx.copy(alpha = 0.06f), DetailShape)
             .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -179,7 +179,7 @@ fun RcxClickable(
         colors = ClickableSurfaceDefaults.colors(
             containerColor = container, contentColor = c.tx,
             focusedContainerColor = focusedContainer, focusedContentColor = c.invTx,
-            pressedContainerColor = if (Rcx.isTv) focusedContainer else c.s2, pressedContentColor = if (Rcx.isTv) c.invTx else c.tx,
+            pressedContainerColor = focusedContainer, pressedContentColor = c.invTx,
         ),
         border = ClickableSurfaceDefaults.border(),
         glow = ClickableSurfaceDefaults.glow(),
@@ -278,7 +278,7 @@ fun RcxButton(
     icon: ImageVector? = null,
     primary: Boolean = false,
     fontSize: TextUnit = 16.sp,
-    minHeight: Dp = if (Rcx.isTv) 40.dp else 52.dp,
+    minHeight: Dp = 40.dp,
 ) {
     val c = Rcx.colors
     // tvOS buttons: filled accent (primary) or quiet elevated fill, no outline; focus turns the fill solid white

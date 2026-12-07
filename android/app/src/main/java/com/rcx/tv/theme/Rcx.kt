@@ -100,8 +100,6 @@ val LocalAccentKey = staticCompositionLocalOf<String?> { null }
 object Rcx {
     val colors: RcxColors @Composable @ReadOnlyComposable get() = LocalRcxColors.current
     val type: RcxTypography @Composable @ReadOnlyComposable get() = LocalRcxType.current
-    /** The app is TV-only (Fire TV, Android TV, Google TV). Kept so call sites read the same; always true. */
-    val isTv: Boolean @Composable @ReadOnlyComposable get() = true
 }
 
 /** The player is always dark, whatever the app theme. */

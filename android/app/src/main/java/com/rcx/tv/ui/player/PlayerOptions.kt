@@ -108,19 +108,17 @@ internal fun OptionsPanel(
     channel: Channel?,
     epg: EpgSource,
     actions: PlayerActions,
-    touch: Boolean,
     onPage: (OptionsPage) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val rowH = if (touch) 60.dp else 64.dp
+    val rowH = 64.dp
     val first = remember { FocusRequester() }
     val current = remember { FocusRequester() }
     var lastSub by remember { mutableStateOf<OptionsPage?>(null) }
     val subFocus = remember { OptionsPage.entries.associateWith { FocusRequester() } }
 
     LaunchedEffect(page) {
-        if (touch) return@LaunchedEffect // touch shows a press effect only, never a focus highlight
         withFrameNanos { }
         runCatching {
             when {
@@ -145,7 +143,7 @@ internal fun OptionsPanel(
             OptionsPage.Voice -> stringResource(R.string.player_voice_boost)
             OptionsPage.Sleep -> stringResource(R.string.player_sleep_timer)
         }
-        JText(title, if (touch) 22.sp else 28.sp, weight = FontWeight.Bold)
+        JText(title, 28.sp, weight = FontWeight.Bold)
         if (channel != null) {
             JText(
                 shownNumber(channel).let { if (it > 0) "$it  ${channel.name}" else channel.name },
@@ -156,7 +154,7 @@ internal fun OptionsPanel(
             JText(stringResource(R.string.player_voice_boost_hint), 14.sp, color = Rcx.colors.t2, maxLines = 2,
                 modifier = Modifier.padding(top = 6.dp))
         }
-        Spacer(Modifier.height(if (touch) 16.dp else 20.dp))
+        Spacer(Modifier.height(20.dp))
 
         when (page) {
             OptionsPage.Main -> {
@@ -189,16 +187,6 @@ internal fun OptionsPanel(
                         OptionRow(stringResource(R.string.player_refresh_sign_in), stringResource(if (model.refreshing) R.string.player_refreshing else R.string.player_refresh), rowH) { actions.refreshLogin() }
                     }
                     OptionRow(stringResource(R.string.common_settings), "", rowH) { actions.openSettings() }
-                    // LAN sync: send this channel to a paired TV on the same Wi-Fi (phone/tablet only).
-                    if (touch && channel != null) {
-                        val tvs by com.rcx.tv.sync.LanSync.playTargets.collectAsState()
-                        tvs.forEach { tv ->
-                            OptionRow(stringResource(R.string.player_play_on, tv.name), "", rowH) {
-                                com.rcx.tv.sync.LanSync.playOn(tv.id, channel.id); onClose()
-                            }
-                        }
-                    }
-                    if (touch) OptionRow(stringResource(R.string.common_close), "", rowH) { onClose() }
                 }
             }
             else -> {
@@ -228,7 +216,6 @@ internal fun OptionsPanel(
                             done()
                         }
                     }
-                    if (touch) OptionRow(stringResource(R.string.common_back), "", rowH) { done() }
                 }
             }
         }
@@ -289,23 +276,21 @@ internal fun QuickMenu(
     model: OptionsModel,
     channel: Channel?,
     actions: PlayerActions,
-    touch: Boolean,
     onOpenPage: (OptionsPage) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = Rcx.colors
-    val rowH = if (touch) 56.dp else 64.dp
+    val rowH = 64.dp
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) {
-        if (touch) return@LaunchedEffect
         withFrameNanos { }
         runCatching { first.requestFocus() }
     }
     Column(
-        modifier.width(if (touch) 380.dp else 540.dp)
-            .then(if (touch) Modifier.clip(RoundedCornerShape(8.dp)).background(c.s1) else Modifier.playerGlass(RoundedCornerShape(26.dp)))
-            .padding(if (touch) 14.dp else 18.dp)
+        modifier.width(540.dp)
+            .playerGlass(RoundedCornerShape(26.dp))
+            .padding(18.dp)
             .verticalScroll(rememberScrollState()),
     ) {
         if (channel != null) {
@@ -322,7 +307,6 @@ internal fun QuickMenu(
             OptionRow(stringResource(if (model.paused) R.string.player_play else R.string.player_pause), "", rowH) { actions.togglePause(); onClose() }
             OptionRow(stringResource(R.string.player_channel_list), "", rowH) { actions.openChannelList() }
             OptionRow(stringResource(R.string.common_settings), "", rowH) { actions.openSettings() }
-            if (touch) OptionRow(stringResource(R.string.common_close), "", rowH) { onClose() }
         }
     }
 }

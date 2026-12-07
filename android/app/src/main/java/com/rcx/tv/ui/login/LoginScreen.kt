@@ -116,8 +116,6 @@ fun LoginScreen(
     val scope = rememberCoroutineScope()
     val settingsManager = remember { SettingsManager(context) }
     val c = Rcx.colors
-    val isTv = Rcx.isTv
-    val isPhone = false
 
     var mobileNumber by remember { mutableStateOf("") }
     var otp by remember { mutableStateOf("") }
@@ -197,7 +195,7 @@ fun LoginScreen(
         Column(horizontalAlignment = Alignment.Start, modifier = Modifier.rcxEnter(step, offset = 12.dp)) {
             Text(
                 stringResource(if (step == 1) R.string.login_title_number else R.string.login_title_code),
-                style = if (isPhone) Rcx.type.title2 else Rcx.type.title1,
+                style = Rcx.type.title1,
                 color = c.tx
             )
             Spacer(Modifier.height(8.dp))
@@ -238,20 +236,20 @@ fun LoginScreen(
                     onSubmit,
                     primary = true,
                     fontSize = 18.sp,
-                    minHeight = if (isTv) 48.dp else 56.dp
+                    minHeight = 48.dp
                 )
                 if (step == 2) {
                     RcxButton(
                         stringResource(R.string.login_change_number),
                         { step = 1; otp = ""; errorMessage = null },
                         fontSize = 18.sp,
-                        minHeight = if (isTv) 48.dp else 56.dp
+                        minHeight = 48.dp
                     )
                 }
             }
             if (onChangeMethod != null) {
                 Spacer(Modifier.height(12.dp))
-                RcxButton(stringResource(R.string.login_other_method), onChangeMethod, fontSize = 16.sp, minHeight = if (isTv) 44.dp else 56.dp)
+                RcxButton(stringResource(R.string.login_other_method), onChangeMethod, fontSize = 16.sp, minHeight = 44.dp)
             }
         }
     }
@@ -273,7 +271,7 @@ fun LoginScreen(
         modifier = modifier
             .fillMaxSize()
             .background(c.bg)
-            .padding(horizontal = if (isTv) 48.dp else 16.dp, vertical = if (isTv) 27.dp else 16.dp)
+            .padding(horizontal = 48.dp, vertical = 27.dp)
             .onPreviewKeyEvent {
                 // Hardware keyboard support
                 if (it.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) {
@@ -296,15 +294,6 @@ fun LoginScreen(
             },
         contentAlignment = Alignment.Center
     ) {
-        if (isPhone) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
-            ) {
-                form()
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { numpad() }
-            }
-        } else {
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     Row(
@@ -317,9 +306,8 @@ fun LoginScreen(
                         numpad()
                     }
                 }
-                if (isTv) KeyHint(listOf(stringResource(R.string.login_hint_number_keys) to stringResource(R.string.login_hint_type), stringResource(R.string.common_ok) to stringResource(R.string.login_hint_press_key), stringResource(R.string.common_back) to stringResource(R.string.login_hint_go_back)))
+                KeyHint(listOf(stringResource(R.string.login_hint_number_keys) to stringResource(R.string.login_hint_type), stringResource(R.string.common_ok) to stringResource(R.string.login_hint_press_key), stringResource(R.string.common_back) to stringResource(R.string.login_hint_go_back)))
             }
-        }
     }
 }
 

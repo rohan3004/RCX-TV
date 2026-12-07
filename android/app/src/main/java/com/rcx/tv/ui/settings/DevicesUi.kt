@@ -151,7 +151,7 @@ internal fun SyncWithDeviceDialog(onDismiss: () -> Unit) {
                                     else PairStep.Done(UiText.of(R.string.devices_cannot_reach, d.name), UiText.of(R.string.devices_cannot_reach_message))
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = if (Rcx.isTv) 52.dp else 60.dp)
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
                                 .then(if (i == 0) Modifier.focusRequester(first) else Modifier),
                         ) { focused ->
                             Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 14.dp, vertical = 6.dp)) {
