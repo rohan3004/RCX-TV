@@ -166,6 +166,19 @@ fun ChannelCard(
 fun ViewToggle(grid: Boolean, onSelect: (Boolean) -> Unit, modifier: Modifier = Modifier) =
     SegmentToggle(listOf(false to stringResource(R.string.home_view_list), true to stringResource(R.string.home_view_grid)), grid, onSelect, modifier)
 
+/** "Channel languages" chip beside the List | Grid switch: opens the language filter (hide Tamil, show only Hindi...). */
+@Composable
+fun LanguagesChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Rcx.colors
+    RcxClickable(onClick = onClick, modifier = modifier.height(40.dp), shape = RoundedCornerShape(8.dp), container = c.s1) { focused ->
+        Text(
+            stringResource(R.string.settings_channel_languages), style = textStyle(16.sp, FontWeight.SemiBold),
+            color = if (focused) c.invTx else c.t2, maxLines = 1,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 14.dp),
+        )
+    }
+}
+
 /** A small two-or-more option switch (List | Grid, Favourites | All channels). */
 @Composable
 fun <T> SegmentToggle(options: List<Pair<T, String>>, current: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {

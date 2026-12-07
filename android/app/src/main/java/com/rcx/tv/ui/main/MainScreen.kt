@@ -497,8 +497,11 @@ fun MainScreen(
 
     val onViewSelect: (Boolean) -> Unit = { g -> restoreId = focusedId; scope.launch { settingsManager.setChannelGrid(g) } }
 
+    var showLanguages by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = showLanguages) { showLanguages = false }
     CompositionLocalProvider(LocalNow provides now) {
-        BoxWithConstraints(modifier.fillMaxSize().background(c.bg).then(keys)) {
+      if (showLanguages) com.rcx.tv.ui.settings.ChannelLanguagesScreen(modifier, viewModel, onClose = { showLanguages = false })
+      else BoxWithConstraints(modifier.fillMaxSize().background(c.bg).then(keys)) {
             val wide = Rcx.isTv || maxWidth >= 840.dp
             if (wide) {
                 WideHome(
@@ -508,7 +511,7 @@ fun MainScreen(
                     onSearch = onSearchClick, onGuide = onGuideClick, onSettings = onSettingsClick,
                     movingName = movingId?.let { id -> shown.firstOrNull { it.id == id }?.name },
                     movingPos = movingId?.let { id -> shown.indexOfFirst { it.id == id } + 1 } ?: 0, total = shown.size,
-                    grid = grid, onViewSelect = onViewSelect,
+                    grid = grid, onViewSelect = onViewSelect, onLanguages = { showLanguages = true },
                     list = { listContent(if (Rcx.isTv) TvRow else TouchRow.copy(height = 64.dp), false) },
                     info = {
                         focusedChannel?.let { ch ->
@@ -602,6 +605,7 @@ private fun WideHome(
     total: Int,
     grid: Boolean,
     onViewSelect: (Boolean) -> Unit,
+    onLanguages: () -> Unit,
     list: @Composable () -> Unit,
     info: @Composable () -> Unit,
     preview: @Composable () -> Unit,
@@ -626,6 +630,8 @@ private fun WideHome(
                 )
             }
             // Up from the channels reaches this (and the tabs next to it).
+            // Channel languages (which languages the channels are in), separate from the app language in Settings.
+            LanguagesChip(onLanguages, Modifier.padding(end = 12.dp, top = 2.dp))
             if (!simple) ViewToggle(grid, onViewSelect, Modifier.padding(end = 20.dp, top = 2.dp))
             else SimpleToggle(categories, selected, onSelect, Modifier.padding(end = 20.dp, top = 2.dp))
             // TV: the shell tab bar above does the section tabs and the clock. Tablet: the rail does tabs.

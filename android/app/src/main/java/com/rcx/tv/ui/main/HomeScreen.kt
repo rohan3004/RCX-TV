@@ -163,7 +163,11 @@ fun HomeScreen(
         columnState.scrollToItem(target.row)
     }
 
+    var showLanguages by rememberSaveable { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = showLanguages) { showLanguages = false; restore = box.v.row > 0 }
     androidx.compose.runtime.CompositionLocalProvider(LocalNow provides now) {
+      if (showLanguages) com.rcx.tv.ui.settings.ChannelLanguagesScreen(modifier, viewModel, onClose = { showLanguages = false; restore = box.v.row > 0 })
+      else {
         Box(modifier.fillMaxSize().background(Rcx.colors.bg)) {
             if (!ready) {
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -185,6 +189,7 @@ fun HomeScreen(
                         now = now,
                         onWatch = { hero?.let { play(it, null, 0) } },
                         onBrowse = onBrowse,
+                        onLanguages = { showLanguages = true },
                         watchFocus = watchFocus,
                     )
                 }
@@ -201,6 +206,7 @@ fun HomeScreen(
                 }
             }
         }
+      }
     }
 }
 
@@ -213,6 +219,7 @@ private fun HomeHero(
     now: Long,
     onWatch: () -> Unit,
     onBrowse: () -> Unit,
+    onLanguages: () -> Unit,
     watchFocus: FocusRequester,
 ) {
     val c = Rcx.colors
@@ -267,6 +274,7 @@ private fun HomeHero(
                     modifier = Modifier.focusRequester(watchFocus), minHeight = 48.dp, fontSize = 18.sp,
                 )
                 RcxButton(stringResource(R.string.home_hero_browse), onClick = onBrowse, minHeight = 48.dp, fontSize = 18.sp)
+                RcxButton(stringResource(R.string.settings_channel_languages), onClick = onLanguages, minHeight = 48.dp, fontSize = 18.sp)
             }
         }
     }
