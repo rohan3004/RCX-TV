@@ -51,7 +51,19 @@ fun RcxTheme(
             }
         }
     }
-    CompositionLocalProvider(LocalRcxColors provides colors, LocalFormFactor provides form, LocalAccentKey provides accent) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // System "animation scale: off" (also the accessibility setting) turns RCX motion off.
+    val reduceMotion = remember(context) {
+        runCatching { android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
+    }
+    val devanagari = java.util.Locale.getDefault().language == "hi"
+    val type = remember(form, devanagari) {
+        RcxTypography.Tv.scaled(if (form == FormFactor.Tv) 1f else 0.8f).forScript(devanagari)
+    }
+    CompositionLocalProvider(
+        LocalRcxColors provides colors, LocalFormFactor provides form, LocalAccentKey provides accent,
+        LocalRcxType provides type, LocalReduceMotion provides reduceMotion,
+    ) {
         MaterialTheme(colorScheme = scheme, typography = Typography, content = content)
     }
 }

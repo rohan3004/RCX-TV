@@ -11,7 +11,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.rcx.tv.R
 
-/** v2 "Everyday" colour tokens. Names match the approved mockups (docs/v2/visual-research/mockup-src). */
+/**
+ * Colour tokens. Field names are the v2 short names (bg, s1, s2 ...) kept so existing screens compile; the
+ * tvOS-style design system adds [glass], [scrimTop]/[scrimBottom], [live], [success] and [focusHighlight].
+ * Mapping to the design doc: s1 = bgElevated, s2 = bgElevated2, tx/t2/t3 = textPrimary/Secondary/Tertiary,
+ * acc = accent, inv = the solid fill a focused button/row takes (tvOS "white pill").
+ */
 @Immutable
 data class RcxColors(
     val isDark: Boolean,
@@ -28,22 +33,30 @@ data class RcxColors(
     val accTx: Color,
     val plate: Color,
     val error: Color,
+    /** Translucent panel fill (settings sidebar, tab bar pill, bottom sheets). No blur, see [RcxMotion]/glass notes. */
+    val glass: Color = s1.copy(alpha = 0.72f),
+    /** Specular highlight painted over a focused card (white 14 % on dark). */
+    val focusHighlight: Color = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.06f),
+    val live: Color = if (isDark) Color(0xFFFF453A) else Color(0xFFD70015),
+    val success: Color = if (isDark) Color(0xFF32D74B) else Color(0xFF248A3D),
+    /** Gradient scrim colour over hero art and under the tab bar (black on dark, bg on light). */
+    val scrim: Color = if (isDark) Color.Black else bg,
 )
 
 val RcxDark = RcxColors(
     isDark = true,
-    bg = Color(0xFF111113), s1 = Color(0xFF19191C), s2 = Color(0xFF222226), line = Color(0xFF2C2C31),
-    tx = Color(0xFFECECEE), t2 = Color(0xFFA8A8B0), t3 = Color(0xFF8E8E97),
-    inv = Color(0xFFECECEE), invTx = Color(0xFF111113),
-    acc = Color(0xFFF0A12E), accTx = Color(0xFF141414), plate = Color(0xFF202024), error = Color(0xFFF2726B),
+    bg = Color(0xFF0B0B0D), s1 = Color(0xFF1C1C1E), s2 = Color(0xFF2C2C2E), line = Color(0xFF38383A),
+    tx = Color(0xFFF5F5F7), t2 = Color(0xFFA1A1A6), t3 = Color(0xFF8E8E93),
+    inv = Color(0xFFF5F5F7), invTx = Color(0xFF0B0B0D),
+    acc = Color(0xFF0A84FF), accTx = Color(0xFFFFFFFF), plate = Color(0xFF202024), error = Color(0xFFFF6961),
 )
 
 val RcxLight = RcxColors(
     isDark = false,
-    bg = Color(0xFFF2F2F4), s1 = Color(0xFFFFFFFF), s2 = Color(0xFFE7E7EA), line = Color(0xFFDCDCE0),
-    tx = Color(0xFF141416), t2 = Color(0xFF50505A), t3 = Color(0xFF686872),
-    inv = Color(0xFF141416), invTx = Color(0xFFFFFFFF),
-    acc = Color(0xFFE28E0B), accTx = Color(0xFF141414), plate = Color(0xFF1B1B1F), error = Color(0xFFC4332B),
+    bg = Color(0xFFF5F5F7), s1 = Color(0xFFFFFFFF), s2 = Color(0xFFE8E8ED), line = Color(0xFFD2D2D7),
+    tx = Color(0xFF1D1D1F), t2 = Color(0xFF55555A), t3 = Color(0xFF6E6E73),
+    inv = Color(0xFF1D1D1F), invTx = Color(0xFFFFFFFF),
+    acc = Color(0xFF0A6FE0), accTx = Color(0xFFFFFFFF), plate = Color(0xFF1B1B1F), error = Color(0xFFC4332B),
 )
 
 /** Accent choices: (key, label string resource, dark-theme colour, light-theme colour). Light values are deeper for contrast. */
@@ -83,10 +96,12 @@ enum class FormFactor { Tv, Phone, Tablet }
 
 val LocalRcxColors = staticCompositionLocalOf { RcxDark }
 val LocalFormFactor = staticCompositionLocalOf { FormFactor.Tv }
+val LocalRcxType = staticCompositionLocalOf { RcxTypography.Tv }
 val LocalAccentKey = staticCompositionLocalOf<String?> { null }
 
 object Rcx {
     val colors: RcxColors @Composable @ReadOnlyComposable get() = LocalRcxColors.current
+    val type: RcxTypography @Composable @ReadOnlyComposable get() = LocalRcxType.current
     val form: FormFactor @Composable @ReadOnlyComposable get() = LocalFormFactor.current
     val isTv: Boolean @Composable @ReadOnlyComposable get() = LocalFormFactor.current == FormFactor.Tv
     /** Phone held sideways: uses the tablet-style rail/card layouts (the screen is short, not narrow). */
