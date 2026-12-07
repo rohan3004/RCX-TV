@@ -43,18 +43,12 @@ data class RcxColors(
     val scrim: Color = if (isDark) Color.Black else bg,
 )
 
-/**
- * Dark theme on the owner's palette: Ink Black #000814 (window), Prussian Blue #001D3D (cards, panels),
- * Regal Navy #003566 (pressed/selected), School Bus Yellow #FFC300 (accent) and Gold #FFD60A (the focused fill).
- * Text is a cool off-white; secondary text #A9B8CC is 9.6:1 on #001D3D, tertiary #7F93AD is 5.3:1.
- */
 val RcxDark = RcxColors(
     isDark = true,
-    bg = Color(0xFF000814), s1 = Color(0xFF001D3D), s2 = Color(0xFF003566), line = Color(0xFF12406E),
-    tx = Color(0xFFF4F6FA), t2 = Color(0xFFA9B8CC), t3 = Color(0xFF7F93AD),
-    inv = Color(0xFFFFD60A), invTx = Color(0xFF000814),
-    acc = Color(0xFFFFC300), accTx = Color(0xFF000814), plate = Color(0xFF00142B), error = Color(0xFFFF6961),
-    scrim = Color(0xFF000814),
+    bg = Color(0xFF0B0B0D), s1 = Color(0xFF1C1C1E), s2 = Color(0xFF2C2C2E), line = Color(0xFF38383A),
+    tx = Color(0xFFF5F5F7), t2 = Color(0xFFA1A1A6), t3 = Color(0xFF8E8E93),
+    inv = Color(0xFFF5F5F7), invTx = Color(0xFF0B0B0D),
+    acc = Color(0xFF0A84FF), accTx = Color(0xFFFFFFFF), plate = Color(0xFF202024), error = Color(0xFFFF6961),
 )
 
 val RcxLight = RcxColors(
@@ -67,7 +61,7 @@ val RcxLight = RcxColors(
 
 /** Accent choices: (key, label string resource, dark-theme colour, light-theme colour). Light values are deeper for contrast. */
 val ACCENTS = listOf(
-    Triple("amber", R.string.accent_amber, Color(0xFFFFC300) to Color(0xFFB07F00)),
+    Triple("amber", R.string.accent_amber, Color(0xFFF0A12E) to Color(0xFFE28E0B)),
     Triple("purple", R.string.accent_purple, Color(0xFFB48CFF) to Color(0xFF7C3AED)),
     Triple("blue", R.string.accent_blue, Color(0xFF6CA8FF) to Color(0xFF2563EB)),
     Triple("green", R.string.accent_green, Color(0xFF5FCB86) to Color(0xFF15803D)),
