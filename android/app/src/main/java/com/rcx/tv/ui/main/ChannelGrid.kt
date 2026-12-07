@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -167,13 +169,26 @@ fun ViewToggle(grid: Boolean, onSelect: (Boolean) -> Unit, modifier: Modifier = 
     SegmentToggle(listOf(false to stringResource(R.string.home_view_list), true to stringResource(R.string.home_view_grid)), grid, onSelect, modifier)
 
 /** "Channel languages" chip beside the List | Grid switch: opens the language filter (hide Tamil, show only Hindi...). */
+/** "Hindi, English +2" while some languages are hidden; null when every language is shown. */
 @Composable
-fun LanguagesChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun rememberLanguageSummary(viewModel: MainViewModel): String? {
+    val hidden by viewModel.hiddenLanguages.collectAsState()
+    val all by viewModel.allChannels.collectAsState()
+    val more = stringResource(R.string.lang_filter_more)
+    return remember(hidden, all, more) {
+        val shown = com.rcx.tv.data.ChannelLanguage.activeLanguages(com.rcx.tv.data.ChannelLanguage.languageCounts(all), hidden)
+        if (shown.isEmpty()) null
+        else shown.take(2).joinToString(", ") + if (shown.size > 2) " " + String.format(more, shown.size - 2) else ""
+    }
+}
+
+@Composable
+fun LanguagesChip(onClick: () -> Unit, modifier: Modifier = Modifier, summary: String? = null) {
     val c = Rcx.colors
     RcxClickable(onClick = onClick, modifier = modifier.heightIn(min = 40.dp), shape = RoundedCornerShape(8.dp), container = c.s1) { focused ->
         Text(
-            stringResource(R.string.settings_channel_languages), style = textStyle(16.sp, FontWeight.SemiBold),
-            color = if (focused) c.invTx else c.t2, maxLines = 1,
+            summary ?: stringResource(R.string.settings_channel_languages), style = textStyle(16.sp, FontWeight.SemiBold),
+            color = if (focused) c.invTx else if (summary != null) c.acc else c.t2, maxLines = 1,
             modifier = Modifier.align(Alignment.Center).padding(horizontal = 14.dp, vertical = 6.dp),
         )
     }

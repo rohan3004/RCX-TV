@@ -509,6 +509,7 @@ fun MainScreen(
                     movingName = movingId?.let { id -> shown.firstOrNull { it.id == id }?.name },
                     movingPos = movingId?.let { id -> shown.indexOfFirst { it.id == id } + 1 } ?: 0, total = shown.size,
                     grid = grid, onViewSelect = onViewSelect, onLanguages = { showLanguages = true },
+                    languageSummary = rememberLanguageSummary(viewModel),
                     list = { listContent(TvRow) },
                     info = {
                         focusedChannel?.let { ch ->
@@ -594,6 +595,7 @@ private fun WideHome(
     grid: Boolean,
     onViewSelect: (Boolean) -> Unit,
     onLanguages: () -> Unit,
+    languageSummary: String? = null,
     list: @Composable () -> Unit,
     info: @Composable () -> Unit,
     preview: @Composable () -> Unit,
@@ -618,7 +620,7 @@ private fun WideHome(
             }
             // Up from the channels reaches this (and the tabs next to it).
             // Channel languages (which languages the channels are in), separate from the app language in Settings.
-            LanguagesChip(onLanguages, Modifier.padding(end = 12.dp, top = 2.dp))
+            LanguagesChip(onLanguages, Modifier.padding(end = 12.dp, top = 2.dp), languageSummary)
             if (!simple) ViewToggle(grid, onViewSelect, Modifier.padding(end = 20.dp, top = 2.dp))
             else SimpleToggle(categories, selected, onSelect, Modifier.padding(end = 20.dp, top = 2.dp))
         }
