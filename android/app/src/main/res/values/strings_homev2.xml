@@ -1,0 +1,4 @@
+<resources>
+    <!-- Home billboard -->
+    <string name="home_hero_channel_no">CH %1$d</string>
+</resources>

@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -73,6 +75,7 @@ import com.rcx.tv.data.Channel
 import com.rcx.tv.data.EpgProgram
 import com.rcx.tv.data.FavoriteOrder
 import com.rcx.tv.data.SettingsManager
+import com.rcx.tv.data.shownNo
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.theme.RcxDimens
 import com.rcx.tv.theme.RcxMotion
@@ -80,6 +83,7 @@ import com.rcx.tv.ui.components.ChannelPlate
 import com.rcx.tv.ui.components.LocalNow
 import com.rcx.tv.ui.components.RcxButton
 import com.rcx.tv.ui.components.RcxCard
+import com.rcx.tv.ui.components.RcxClickable
 import com.rcx.tv.ui.components.RcxProgress
 import com.rcx.tv.ui.components.RcxSpinner
 import com.rcx.tv.ui.components.formatTime
@@ -91,9 +95,9 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 
 /**
- * TV Home: a hero for the channel you were watching (or the one you rest on), then shelves of channel
- * cards: Continue watching, Favourites and the categories. OK on a card plays it, hold OK is not used here
- * (channel options live in Live TV). Returning from the player puts focus back on the same card.
+ * TV Home, Netflix style: a full-bleed billboard for the channel you were watching (or the one you rest on),
+ * then rows of channel cards: Continue watching, Favourites and the categories. OK on a card plays it.
+ * Home always opens at the top with Watch focused; Left on the first item of any row goes to the rail.
  */
 @OptIn(FlowPreview::class)
 @Composable
@@ -145,40 +149,38 @@ fun HomeScreen(
         }
     }
 
-    // Focus memory survives leaving to the player and coming back (saved with the nav entry).
-    // A plain holder, not State: focus moves write it constantly and nothing may recompose because of that.
-    val box = rememberSaveable(saver = androidx.compose.runtime.saveable.Saver<FocusBox, List<Int>>(
-        save = { it.v.toList() }, restore = { FocusBox(HomeFocus.fromList(it)) },
-    )) { FocusBox(HomeFocus()) }
-    var restore by remember { mutableStateOf(box.v.row > 0) }
+    // Watch is always the entry point: no focus memory. Rows only report which row has focus (plain holder, no recompose).
     val columnState = rememberLazyListState()
     val watchFocus = remember { FocusRequester() }
+    val rowTracker = remember { RowTracker() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val windowH = LocalConfiguration.current.screenHeightDp.dp
+    val rowTopPx = with(androidx.compose.ui.platform.LocalDensity.current) { (windowH * 0.4f).roundToPx() }
 
+    var showLanguages by rememberSaveable { mutableStateOf(false) }
     val ready = display.isNotEmpty()
-    // Entering Home (launch, tab switch, back from the player) always starts at item 0, offset 0 unless a deeper
-    // shelf is being restored below.
-    LaunchedEffect(ready) { if (ready && box.v.row <= 1) columnState.scrollToItem(0) }
-    LaunchedEffect(ready) {
-        if (!ready || restore) return@LaunchedEffect
+    // Every time Home shows (launch, rail, back from the player, closing Channel languages): top of the list, Watch focused.
+    LaunchedEffect(ready, showLanguages) {
+        if (!ready || showLanguages) return@LaunchedEffect
+        columnState.scrollToItem(0)
+        rowTracker.row = 0
+        withFrameNanos { }
         withFrameNanos { }
         runCatching { watchFocus.requestFocus() }
     }
-    // Restore: scroll the column to the remembered shelf; the shelf then focuses its card (below).
-    LaunchedEffect(ready, shelves.size) {
-        if (!ready || !restore) return@LaunchedEffect
-        val target = box.v.clamped(shelves.size + 1) { r -> if (r == 0) 1 else shelves[r - 1].channels.size }
-        if (target.row == 0) { restore = false; withFrameNanos { }; runCatching { watchFocus.requestFocus() }; return@LaunchedEffect }
-        box.v = target
-        // Row 1 (first shelf) fits under the hero: stay at the top so the hero is not chopped.
-        columnState.scrollToItem(if (target.row <= 1) 0 else target.row)
+
+    fun toTopAndWatch() {
+        scope.launch {
+            columnState.animateScrollToItem(0)
+            withFrameNanos { }
+            runCatching { watchFocus.requestFocus() }
+        }
     }
 
-    var showLanguages by rememberSaveable { mutableStateOf(false) }
-    androidx.activity.compose.BackHandler(enabled = showLanguages) { showLanguages = false; restore = box.v.row > 0 }
+    androidx.activity.compose.BackHandler(enabled = showLanguages) { showLanguages = false }
     androidx.compose.runtime.CompositionLocalProvider(LocalNow provides now) {
-      if (showLanguages) com.rcx.tv.ui.settings.ChannelLanguagesScreen(modifier, viewModel, onClose = { showLanguages = false; restore = box.v.row > 0 })
+      if (showLanguages) com.rcx.tv.ui.settings.ChannelLanguagesScreen(modifier, viewModel, onClose = { showLanguages = false })
       else {
         Box(modifier.fillMaxSize().background(Rcx.colors.bg)) {
             if (!ready) {
@@ -186,18 +188,19 @@ fun HomeScreen(
                     if (isLoading) RcxSpinner()
                     else Text(stringResource(R.string.home_hero_empty), style = Rcx.type.body, color = Rcx.colors.t2)
                     Spacer(Modifier.height(RcxDimens.s5))
-                    RcxButton(stringResource(R.string.home_hero_browse), onClick = onBrowse, modifier = Modifier.focusRequester(watchFocus), primary = true)
+                    RcxButton(stringResource(R.string.home_hero_browse), onClick = onBrowse, modifier = Modifier.focusRequester(watchFocus).rcxPrimaryFocus(), primary = true)
                 }
             } else LazyColumn(
                 state = columnState,
                 modifier = Modifier.fillMaxSize()
-                    // Up always finds something: a row scrolled out of the lazy list is not composed, so a plain
-                    // Up would dead-end. Try normally; if nothing is there, scroll one row up and try again.
+                    // Up from the first row goes back to the top and Watch. Elsewhere Up tries normally; a row scrolled out of
+                    // the lazy list is not composed, so if nothing is found scroll one item up and retry.
                     .onKeyEvent { e ->
-                        if (e.type != KeyEventType.KeyDown || e.key != Key.DirectionUp || box.v.row < 1) return@onKeyEvent false
+                        if (e.type != KeyEventType.KeyDown || e.key != Key.DirectionUp || rowTracker.row < 1) return@onKeyEvent false
+                        if (rowTracker.row == 1) { toTopAndWatch(); return@onKeyEvent true }
                         if (focusManager.moveFocus(FocusDirection.Up)) return@onKeyEvent true
                         scope.launch {
-                            columnState.scrollToItem((box.v.row - 1).coerceAtLeast(0))
+                            columnState.scrollToItem((rowTracker.row - 1).coerceAtLeast(0))
                             withFrameNanos { }
                             withFrameNanos { }
                             focusManager.moveFocus(FocusDirection.Up)
@@ -216,8 +219,8 @@ fun HomeScreen(
                         onBrowse = onBrowse,
                         onLanguages = { showLanguages = true },
                         watchFocus = watchFocus,
-                        // Focus on the hero brings the whole hero back into view.
-                        onFocused = { scope.launch { columnState.animateScrollToItem(0) } },
+                        // Focus on the billboard buttons brings the whole billboard back into view.
+                        onFocused = { rowTracker.row = 0; scope.launch { columnState.animateScrollToItem(0) } },
                     )
                 }
                 itemsIndexed(shelves, key = { _, s -> s.key }, contentType = { _, _ -> "shelf" }) { i, shelf ->
@@ -225,9 +228,16 @@ fun HomeScreen(
                     ShelfRow(
                         shelf = shelf, now = now, epgData = { epgData }, fetchEpg = epgMode,
                         onFetch = viewModel::fetchNativeEpgIfMissing,
-                        restoreCol = if (restore && box.v.row == row) box.v.col else -1,
-                        onRestored = { restore = false },
-                        onFocused = { col, ch -> box.v = HomeFocus(row, col); focusedId = ch.id },
+                        // First row tucks 48 dp under the billboard (Netflix style); layout shrinks, drawing overlaps.
+                        modifier = if (row == 1) Modifier.overlapUp(48.dp) else Modifier,
+                        onRowFocused = {
+                            if (rowTracker.row != row) {
+                                rowTracker.row = row
+                                // Focused row rests ~40% from the top.
+                                scope.launch { columnState.animateScrollToItem(row, -rowTopPx) }
+                            }
+                        },
+                        onFocused = { _, ch -> focusedId = ch.id },
                         onClick = { col, ch -> play(ch, shelf, shelf.indices[col]) },
                     )
                 }
@@ -235,6 +245,15 @@ fun HomeScreen(
         }
       }
     }
+}
+
+private class RowTracker { var row = 0 }
+
+/** Reports a layout [by] shorter than it draws and draws it that much higher, so it overlaps the item above. */
+private fun Modifier.overlapUp(by: androidx.compose.ui.unit.Dp): Modifier = layout { m, c ->
+    val p = m.measure(c)
+    val d = by.roundToPx()
+    layout(p.width, (p.height - d).coerceAtLeast(0)) { p.place(0, -d) }
 }
 
 // ───────────────────────── Hero ─────────────────────────
@@ -254,83 +273,115 @@ private fun HomeHero(
     val ch = hero()
     val prog = program()
     val windowH = LocalConfiguration.current.screenHeightDp.dp
-    // Sized from the window: a 16:9 art area on the right (~58% of the content width), the hero never above
-    // 62% of the window height; the text column takes what is left of the width.
+    // Netflix billboard: art across the full content width at the top, 16:9 high but never above ~78% of the window.
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val vPad = RcxDimens.s3
-        val contentW = (maxWidth - RcxDimens.safeH * 2).coerceAtLeast(320.dp)
-        val maxHeroH = (windowH * 0.62f).coerceAtLeast(240.dp)
-        var artW = contentW * 0.58f
-        var artH = artW * 9f / 16f
-        if (artH + vPad * 2 > maxHeroH) { artH = (maxHeroH - vPad * 2).coerceAtLeast(120.dp); artW = artH * 16f / 9f }
-        val heroHeight = artH + vPad * 2
-        val textW = (contentW - artW - RcxDimens.s6).coerceAtLeast(260.dp)
-        val edgeScrim = remember(c.bg) { Brush.horizontalGradient(0f to c.bg, 0.35f to c.bg.copy(alpha = 0.45f), 1f to Color.Transparent) }
+        val heroHeight = minOf(maxWidth * 9f / 16f, windowH * 0.78f).coerceAtLeast(260.dp)
+        val textW = (maxWidth * 0.45f).coerceAtLeast(320.dp)
+        val bottomFade = remember(c.bg) { Brush.verticalGradient(0f to Color.Transparent, 0.65f to Color.Transparent, 1f to c.bg) }
+        val leftFade = remember(c.bg) { Brush.horizontalGradient(0f to c.bg.copy(alpha = 0.96f), 0.22f to c.bg.copy(alpha = 0.8f), 0.45f to Color.Transparent) }
 
         Box(Modifier.fillMaxWidth().height(heroHeight).background(c.bg)) {
-            // Artwork: natural aspect inside a 16:9 slot, never stretched.
-            Box(
-                Modifier.align(Alignment.CenterEnd).padding(end = RcxDimens.safeH).size(artW, artH)
-                    .clip(RoundedCornerShape(16.dp)).background(c.s1),
-            ) {
-                Crossfade(targetState = prog?.posterUrl, animationSpec = tween(RcxMotion.HeroCrossfade), label = "heroArt", modifier = Modifier.fillMaxSize()) { url ->
-                    if (url != null) {
-                        var ratio by remember(url) { mutableStateOf(0f) }
+            Crossfade(targetState = prog?.posterUrl, animationSpec = tween(RcxMotion.HeroCrossfade), label = "heroArt", modifier = Modifier.fillMaxSize()) { url ->
+                if (url != null) {
+                    var ratio by remember(url) { mutableStateOf(0f) }
+                    val request = rememberRcxImageRequest(url, 1280.dp, 720.dp, opaque = false, crossfadeMs = 150)
+                    val onLoaded: (coil.compose.AsyncImagePainter.State.Success) -> Unit = { st ->
+                        val sz = st.painter.intrinsicSize
+                        ratio = if (sz.height > 0f && sz.height.isFinite() && sz.width.isFinite()) sz.width / sz.height else 0f
+                    }
+                    val scale = heroContentScale(ratio)
+                    Box(Modifier.fillMaxSize()) {
+                        if (scale == ContentScale.Fit) {
+                            // Cheap blurred-looking backdrop: the same art, cropped, very faint.
+                            AsyncImage(request, null, contentScale = ContentScale.Crop, alpha = 0.25f, modifier = Modifier.fillMaxSize())
+                        }
                         AsyncImage(
-                            model = rememberRcxImageRequest(url, 960.dp, 540.dp, opaque = false, crossfadeMs = 150),
-                            contentDescription = null,
-                            contentScale = heroContentScale(ratio),
-                            modifier = Modifier.fillMaxSize(),
-                            onSuccess = { st ->
-                                val sz = st.painter.intrinsicSize
-                                ratio = if (sz.height > 0f && sz.height.isFinite() && sz.width.isFinite()) sz.width / sz.height else 0f
-                            },
+                            model = request, contentDescription = null, contentScale = scale,
+                            alignment = if (scale == ContentScale.Fit) Alignment.CenterEnd else Alignment.TopCenter,
+                            modifier = Modifier.fillMaxSize().then(if (scale == ContentScale.Fit) Modifier.padding(end = RcxDimens.safeH) else Modifier),
+                            onSuccess = onLoaded,
                         )
-                    } else if (ch != null) {
-                        ChannelPlate(ch.logoUrl, 200.dp, 112.dp, Modifier.align(Alignment.Center))
+                    }
+                } else if (ch != null) {
+                    Box(Modifier.fillMaxSize().padding(end = RcxDimens.safeH * 2), contentAlignment = Alignment.CenterEnd) {
+                        ChannelPlate(ch.logoUrl, 320.dp, 180.dp)
                     }
                 }
-                // Soft blend from the page background into the art's left edge.
-                Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(artW * 0.3f).drawBehind { drawRect(edgeScrim) })
             }
+            Box(Modifier.fillMaxSize().drawBehind { drawRect(bottomFade); drawRect(leftFade) })
+
             Column(
-                Modifier.align(Alignment.CenterStart).fillMaxHeight()
-                    .padding(start = RcxDimens.safeH, top = RcxDimens.s2, bottom = RcxDimens.s2).width(textW),
-                verticalArrangement = Arrangement.Center,
+                Modifier.align(Alignment.BottomStart).padding(start = RcxDimens.safeH, bottom = 72.dp).width(textW),
             ) {
                 @Suppress("UnusedCrossfadeTargetStateParameter")
                 Crossfade(targetState = ch?.id to prog?.title, animationSpec = tween(RcxMotion.HeroCrossfade), label = "heroText") { _ ->
                     Column {
                         if (ch != null) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.background(c.live, RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 3.dp)) {
-                                    Text(stringResource(R.string.home_hero_live), style = Rcx.type.caption, color = Color.White, maxLines = 1)
-                                }
-                                Spacer(Modifier.width(RcxDimens.s3))
-                                ChannelPlate(ch.logoUrl, 64.dp, 36.dp)
+                                ChannelPlate(ch.logoUrl, 56.dp, 32.dp)
                                 Spacer(Modifier.width(RcxDimens.s3))
                                 Text(ch.name, style = Rcx.type.callout, color = c.t2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                             }
-                            Spacer(Modifier.height(RcxDimens.s3))
-                            Text(prog?.title ?: ch.name, style = Rcx.type.title1, color = c.tx, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            if (prog != null) {
-                                Spacer(Modifier.height(RcxDimens.s1))
-                                Text("${formatTime(prog.startMs)} – ${formatTime(prog.stopMs)}", style = Rcx.type.callout, color = c.t2, maxLines = 1)
-                                RcxProgress(prog.progress(now), Modifier.padding(top = RcxDimens.s3).fillMaxWidth(0.8f), height = 4.dp)
+                            Spacer(Modifier.height(RcxDimens.s2))
+                            Text(prog?.title ?: ch.name, style = Rcx.type.display, color = c.tx, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.height(RcxDimens.s2))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.background(c.live, RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 3.dp)) {
+                                    Text(stringResource(R.string.home_hero_live), style = Rcx.type.caption, color = Color.White, maxLines = 1)
+                                }
+                                if (ch.shownNo > 0) {
+                                    Spacer(Modifier.width(RcxDimens.s3))
+                                    Text(stringResource(R.string.home_hero_channel_no, ch.shownNo), style = Rcx.type.callout, color = c.t2, maxLines = 1)
+                                }
+                                if (prog != null) {
+                                    Spacer(Modifier.width(RcxDimens.s3))
+                                    Text("${formatTime(prog.startMs)} – ${formatTime(prog.stopMs)}", style = Rcx.type.callout, color = c.t2, maxLines = 1)
+                                    RcxProgress(prog.progress(now), Modifier.padding(start = RcxDimens.s3).width(72.dp), height = 4.dp)
+                                }
+                            }
+                            if (prog != null && prog.description.isNotBlank()) {
+                                Spacer(Modifier.height(RcxDimens.s2))
+                                Text(prog.description, style = Rcx.type.body, color = c.t2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
                 }
                 Spacer(Modifier.height(RcxDimens.s4))
-                Row(horizontalArrangement = Arrangement.spacedBy(RcxDimens.s3), modifier = Modifier.onFocusChanged { if (it.hasFocus) onFocused() }.focusGroup()) {
-                    RcxButton(
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(RcxDimens.s3),
+                    modifier = Modifier.onFocusChanged { if (it.hasFocus) onFocused() }.rcxLeftEdgeToRail(),
+                ) {
+                    HeroButton(
                         stringResource(R.string.home_watch), onClick = onWatch, icon = Icons.Filled.PlayArrow, primary = true,
-                        modifier = Modifier.focusRequester(watchFocus).rcxPrimaryFocus(), minHeight = 48.dp, fontSize = 18.sp,
+                        modifier = Modifier.focusRequester(watchFocus).rcxPrimaryFocus(),
                     )
-                    RcxButton(stringResource(R.string.home_hero_browse), onClick = onBrowse, minHeight = 48.dp, fontSize = 18.sp)
-                    RcxButton(stringResource(R.string.settings_channel_languages), onClick = onLanguages, minHeight = 48.dp, fontSize = 18.sp)
+                    HeroButton(stringResource(R.string.settings_channel_languages), onClick = onLanguages)
+                    HeroButton(stringResource(R.string.home_hero_browse), onClick = onBrowse)
                 }
             }
+        }
+    }
+}
+
+/** Billboard button: Watch is white with black text; the others are solid dark grey. Focus = pure white, a little larger. */
+@Composable
+private fun HeroButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, primary: Boolean = false) {
+    RcxClickable(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = RoundedCornerShape(RcxDimens.radiusButton),
+        container = if (primary) Color(0xFFDADADC) else Color(0xFF3A3A3D),
+        focusedContainer = Color.White,
+        focusedScale = 1.08f,
+    ) { focused ->
+        val fg = if (primary || focused) Color.Black else Color.White
+        Row(
+            Modifier.align(Alignment.Center).padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (icon != null) androidx.tv.material3.Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
+            Text(text, style = Rcx.type.callout.copy(fontWeight = FontWeight.SemiBold, fontSize = 18.sp), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -350,30 +401,21 @@ private fun ShelfRow(
     epgData: () -> Map<String, List<EpgProgram>>,
     fetchEpg: Boolean,
     onFetch: (String) -> Unit,
-    restoreCol: Int,
-    onRestored: () -> Unit,
+    onRowFocused: () -> Unit,
     onFocused: (Int, Channel) -> Unit,
     onClick: (Int, Channel) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val state = rememberLazyListState()
-    val target = remember { FocusRequester() }
-    if (restoreCol >= 0) {
-        LaunchedEffect(restoreCol) {
-            state.scrollToItem(restoreCol)
-            withFrameNanos { }
-            runCatching { target.requestFocus() }
-            onRestored()
-        }
-    }
-    Column {
+    Column(modifier) {
         Text(
-            shelfTitle(shelf), style = Rcx.type.title2, color = Rcx.colors.tx, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            shelfTitle(shelf), style = Rcx.type.title2.copy(fontWeight = FontWeight.SemiBold), color = Rcx.colors.tx, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = RcxDimens.safeH, bottom = RcxDimens.s1),
         )
         LazyRow(
             state = state,
-            modifier = Modifier.fillMaxWidth().focusRestorer().focusGroup(),
-            // Bleed room above and below: the focused card lifts, scales and casts a shadow, the row clips.
+            modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) onRowFocused() }.focusRestorer().rcxLeftEdgeToRail(),
+            // Bleed room above and below: the focused card lifts and scales, the row clips.
             contentPadding = PaddingValues(horizontal = RcxDimens.safeH, vertical = RcxDimens.shelfBleed),
             horizontalArrangement = Arrangement.spacedBy(RcxDimens.shelfGap),
         ) {
@@ -382,9 +424,7 @@ private fun ShelfRow(
                 val prog = epgData()[ch.id]?.firstOrNull { it.startMs <= now && now < it.stopMs }
                 ChannelShelfCard(
                     channel = ch, program = prog, now = now,
-                    modifier = Modifier
-                        .then(if (col == restoreCol) Modifier.focusRequester(target) else Modifier)
-                        .onFocusChanged { if (it.hasFocus) onFocused(col, ch) },
+                    modifier = Modifier.onFocusChanged { if (it.hasFocus) onFocused(col, ch) },
                     onClick = { onClick(col, ch) },
                 )
             }
@@ -439,5 +479,3 @@ private fun ChannelShelfCard(
         }
     }
 }
-
-private class FocusBox(var v: HomeFocus)
