@@ -5,14 +5,18 @@ import os from "node:os";
 import { config } from "./config";
 
 /**
- * LAN discovery: the app checks every address on its home network for this port and lists the JTV
+ * LAN discovery: the app checks every address on its home network for this port and lists the RCX-TV
  * servers that answer (the light router server answers the same way). Plain HTTP on a fixed port so
  * it works with ordinary Docker port mapping, unlike multicast.
  */
-/** The `/jtv-server` answer: also served on the main port, so the app can check a typed address. */
-export function discoveryInfo(): string {
+/** Discovery paths and the `app` value each one answers with. The `jtv-server` ones are the pre-rename names,
+ *  still served for one release so apps built before the rename keep finding this server. */
+export const DISCOVERY_PATHS = { "/rcx-server": "rcx-server", "/jtv-server": "jtv-server" } as const;
+
+/** The discovery answer: also served on the main port, so the app can check a typed address. */
+export function discoveryInfo(path: keyof typeof DISCOVERY_PATHS = "/rcx-server"): string {
   return JSON.stringify({
-    app: "jtv-server",
+    app: DISCOVERY_PATHS[path],
     kind: "full",
     name: config.serverName || os.hostname(),
     port: config.publicPort,
@@ -27,20 +31,20 @@ const serverVersion = (() => {
 })();
 
 export function startDiscovery(): http.Server | null {
-  // One port does everything by default: the main listener already answers /jtv-server.
+  // One port does everything by default: the main listener already answers /rcx-server and /jtv-server.
   if (!config.discoveryPort || config.discoveryPort === config.port) return null;
-  const body = discoveryInfo();
   const server = http.createServer((req, res) => {
-    if (req.method === "GET" && req.url?.split("?")[0] === "/jtv-server") {
+    const path = req.url?.split("?")[0] as keyof typeof DISCOVERY_PATHS | undefined;
+    if (req.method === "GET" && path && Object.prototype.hasOwnProperty.call(DISCOVERY_PATHS, path)) {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(body);
+      res.end(discoveryInfo(path));
     } else {
       res.writeHead(404).end();
     }
   });
   server.on("error", (err) => console.warn("Discovery port not started:", err.message));
   server.listen(config.discoveryPort, config.host, () =>
-    console.log(`JTV discovery      → :${config.discoveryPort}/jtv-server`),
+    console.log(`RCX-TV discovery   → :${config.discoveryPort}/rcx-server (and the old /jtv-server)`),
   );
   return server;
 }

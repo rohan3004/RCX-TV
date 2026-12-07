@@ -66,7 +66,7 @@ function SetupWizard({ onDone }: { onDone: () => void }) {
   const create = () => pw.length < 4 ? setErr("Use at least 4 characters.") : pw !== pw2 ? setErr("Passwords don’t match.") : go(() => api.setup({ password: pw }));
   return (
     <Centered>
-      <h1>Welcome to JTV</h1>
+      <h1>Welcome to RCX-TV</h1>
       <p className="text-muted text-sm mt-1 mb-5">First run — set an admin password (saved on the server, no <code>.env</code>).</p>
       <label className="text-sm text-muted">Admin password</label>
       <input className="input mt-1.5" type="password" value={pw} onChange={(e) => setPw(e.target.value)} />
@@ -85,7 +85,7 @@ function Login({ onLogin }: { onLogin: () => void }) {
   const submit = async () => { setErr(""); setBusy(true); try { await api.login(pw); onLogin(); } catch (e: any) { setErr(e.message); } finally { setBusy(false); } };
   return (
     <Centered>
-      <h1>JTV Server</h1>
+      <h1>RCX-TV Server</h1>
       <p className="text-muted text-sm mt-1 mb-5">Sign in to the dashboard.</p>
       <label className="text-sm text-muted">Admin password or master key</label>
       <input className="input mt-1.5" type="password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
@@ -105,7 +105,7 @@ function Layout({ onLogout }: { onLogout: () => void }) {
       <header className="flex items-center gap-2 sm:gap-4 px-3 sm:px-5 h-14 border-b border-border shrink-0">
         <div className="flex items-center gap-2 shrink-0">
           <img src="/favicon.svg" alt="" className="w-8 h-8" />
-          <span className="font-semibold tracking-tight">JTV<span className="text-muted font-normal hidden sm:inline"> Server</span></span>
+          <span className="font-semibold tracking-tight">RCX-TV<span className="text-muted font-normal hidden sm:inline"> Server</span></span>
         </div>
         {/* On phones the nav sits on the right (theme/logout are hidden); on desktop it follows the logo. */}
         <nav className="min-w-0 overflow-x-auto no-scrollbar ml-auto md:ml-2">
@@ -517,7 +517,7 @@ function M3uCard() {
         <div className="flex flex-wrap gap-2 mt-1">
           <input className="input font-mono text-xs flex-1 min-w-[200px]" readOnly value={url} onFocus={(e) => e.target.select()} />
           <button className="btn-secondary shrink-0" onClick={copy}>{copied ? <IconCheck className="text-success" /> : <IconCopy />} {copied ? "Copied" : "Copy"}</button>
-          <a className="btn-primary shrink-0" href={url} download="jtv-playlist.m3u"><IconDownload /> Download</a>
+          <a className="btn-primary shrink-0" href={url} download="rcx-playlist.m3u"><IconDownload /> Download</a>
         </div>
         <p className="text-subtle text-xs mt-2">Paste the URL into your player as a remote/URL playlist so it refreshes automatically, or use the downloaded <code>.m3u</code> file.</p>
       </div>

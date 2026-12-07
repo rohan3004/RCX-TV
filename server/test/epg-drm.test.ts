@@ -8,7 +8,7 @@ import type { Channel } from "../src/jio/channels";
 import type { EpgProgram } from "../src/jio/epg";
 
 // db.ts opens SQLite in DATA_DIR at import time, so point it at a throwaway dir first.
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "jtv-test-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rcx-test-"));
 process.env.DATA_DIR = tmpDir;
 
 const ch = (id: string, name: string, extra: Partial<Channel> = {}): Channel => ({

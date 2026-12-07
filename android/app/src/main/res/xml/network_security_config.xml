@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Network security config.
+
+  Cleartext stays permitted at this level because the platform cannot express "private IP ranges only":
+  LAN servers are reached by IP, and user IPTV playlists may legitimately be plain http. The real rule is
+  enforced in code (data/NetPolicy.kt): every call that carries the server access code, and every LAN sync
+  call, is refused unless it is https or goes to a private / loopback / link-local / .local host.
+
+  What this file does tighten: only system CAs are trusted (user-installed CAs are ignored, release builds).
+  Debug builds also trust user CAs so a proxy such as mitmproxy still works while developing.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

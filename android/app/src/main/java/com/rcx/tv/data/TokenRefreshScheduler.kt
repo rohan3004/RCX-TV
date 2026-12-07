@@ -50,7 +50,7 @@ class TokenRefreshReceiver : BroadcastReceiver() {
                 // goAsync gives us ~10 s; a refresh is one HTTP call.
                 withTimeoutOrNull(9_000) { JioApiClient.ensureFreshAccessToken(app) }
             } catch (e: Exception) {
-                Log.w("TokenRefresh", "Background refresh failed: ${e.message}")
+                Log.w("TokenRefresh", "Background refresh failed: ${e.javaClass.simpleName}")
             } finally {
                 pending.finish()
             }

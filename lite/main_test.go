@@ -48,10 +48,22 @@ func TestCredentialsShape(t *testing.T) {
 	}
 }
 
+func TestDiscoveryLegacyApp(t *testing.T) {
+	srvName, srvPort, version = "Router", 29180, "1.0"
+	if got := string(enc(nil, discoveryJSON(true))); !strings.Contains(got, `"app":"jtv-server"`) {
+		t.Fatalf("legacy discovery: %s", got)
+	}
+	for _, path := range []string{"/rcx-server", "/jtv-server"} {
+		if r := route(&request{method: "GET", path: path, ip: "t", hdr: map[string]string{}}); r.code != 200 {
+			t.Fatalf("%s: got %d", path, r.code)
+		}
+	}
+}
+
 func TestDiscoveryJSON(t *testing.T) {
 	srvName, srvPort, version = `My "Router"`, 29180, "1.0"
-	got := string(enc(nil, discoveryJSON()))
-	want := `{"app":"jtv-server","https":false,"kind":"lite","name":"My \"Router\"","port":29180,"version":"1.0"}`
+	got := string(enc(nil, discoveryJSON(false)))
+	want := `{"app":"rcx-server","https":false,"kind":"lite","name":"My \"Router\"","port":29180,"version":"1.0"}`
 	if got != want {
 		t.Fatalf("got %s", got)
 	}

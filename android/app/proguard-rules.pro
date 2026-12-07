@@ -37,3 +37,11 @@
 # (Media3 keeps its reflectively-loaded extension renderers / DefaultDataSource lookups, DataStore
 # keeps its protobuf-lite fields, Navigation3 needs nothing beyond our @Serializable NavKeys above).
 # Blanket keeps here cost ~1.1 MB of APK for nothing.
+
+# ── Release hygiene ───────────────────────────────────────────────────────────
+# Drop verbose/debug logging from release builds (plan S13): nothing below warning level ships, so a
+# stray Log.d/Log.v that prints a URL or header can never reach a user's logcat.
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+}

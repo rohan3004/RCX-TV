@@ -231,6 +231,7 @@ object CrashReports {
     private fun post(url: String, token: String, json: String): Boolean {
         var conn: HttpURLConnection? = null
         return try {
+            if (!com.rcx.tv.data.NetPolicy.isAllowedForServer(url)) return false // never send the code over public http://
             conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 4000

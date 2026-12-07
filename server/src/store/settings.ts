@@ -6,7 +6,7 @@ import { config } from "../config";
 /**
  * File-backed server config so login/setup is done in the browser — no .env editing required
  * (same philosophy as jiotv_go's credentials file). Persists the admin password hash + the TV access
- * token to `<DATA_DIR>/config.json`. Env vars (ADMIN_PASSWORD / JTV_SERVER_TOKEN) still work as
+ * token to `<DATA_DIR>/config.json`. Env vars (ADMIN_PASSWORD / RCX_SERVER_TOKEN, the old JTV_SERVER_TOKEN too) still work as
  * overrides for advanced/headless setups and take precedence over the file.
  */
 

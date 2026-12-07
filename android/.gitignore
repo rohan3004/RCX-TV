@@ -22,3 +22,6 @@ MODERNIZATION_REPORT.md
 keystore.properties
 *.keystore
 *.jks
+
+# Kotlin compiler session data
+.kotlin/

@@ -1,8 +1,8 @@
 {
-  "name": "jtv-server",
+  "name": "rcx-server",
   "version": "1.5.7",
   "private": true,
-  "description": "JTV companion server — credential broker + streaming proxy + web player",
+  "description": "RCX-TV companion server — credential broker + streaming proxy + web player",
   "license": "MIT",
   "type": "commonjs",
   "main": "dist/server.js",

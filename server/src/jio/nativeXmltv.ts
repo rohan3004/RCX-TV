@@ -118,7 +118,7 @@ export async function writeXmltvGz(
     }
   }
   try {
-    await write('<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="JTV Server">\n');
+    await write('<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="RCX-TV Server">\n');
     // XMLTV wants every <channel> before the first <programme>.
     for (const c of channels) {
       await write(`<channel id="${xmlEscape(c.id)}"><display-name>${xmlEscape(c.name)}</display-name><icon src="${xmlEscape(c.logoUrl)}"/></channel>\n`);

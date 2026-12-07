@@ -1,4 +1,4 @@
-// Thin API client for the JTV server. All requests are same-origin and rely on the admin session cookie.
+// Thin API client for the RCX-TV server. All requests are same-origin and rely on the admin session cookie.
 
 export interface Channel {
   id: string;

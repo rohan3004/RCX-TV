@@ -50,7 +50,7 @@ import kotlin.coroutines.resume
  * Device-to-device sync over the home Wi-Fi, no server needed.
  *
  * While the app is in the foreground every RCX-TV device (TV, phone, tablet) runs a [MiniHttpServer] on an
- * ephemeral port and advertises it with NSD as `_jtv._tcp` (TXT: id, name, kind, ver). Devices pair once
+ * ephemeral port and advertises it with NSD as `_rcx._tcp` (and the old `_jtv._tcp`; TXT: id, name, kind, ver). Devices pair once
  * with a 4-digit code shown on the other screen and then share a random 128-bit key; every later call
  * carries `Authorization: Bearer <key>`.
  *
@@ -68,8 +68,11 @@ import kotlin.coroutines.resume
 object LanSync {
 
     private const val TAG = "LanSync"
-    // TODO(rcx-server): old NSD type; switch to _rcx._tcp with dual advertise/browse (plan 1.1/1.3).
-    const val SERVICE_TYPE = "_jtv._tcp"
+    /** New NSD type; preferred. */
+    const val SERVICE_TYPE = "_rcx._tcp"
+    /** Old NSD type, still advertised and browsed for one release so older builds see this device (plan 1.3). */
+    const val LEGACY_SERVICE_TYPE = "_jtv._tcp"
+    private val SERVICE_TYPES = listOf(SERVICE_TYPE, LEGACY_SERVICE_TYPE)
     private const val PUSH_DEBOUNCE_MS = 2_000L
 
     /** A RCX-TV device seen on the network right now. */
@@ -121,8 +124,8 @@ object LanSync {
     private var server: MiniHttpServer? = null
     private var port = 0
     private var nsd: NsdManager? = null
-    private var regListener: NsdManager.RegistrationListener? = null
-    private var discListener: NsdManager.DiscoveryListener? = null
+    private val regListeners = mutableListOf<NsdManager.RegistrationListener>()
+    private val discListeners = mutableListOf<NsdManager.DiscoveryListener>()
     private var multicastLock: WifiManager.MulticastLock? = null
     private val serviceToId = HashMap<String, String>()
     private val pulledThisSession = HashSet<String>()
@@ -222,35 +225,37 @@ object LanSync {
 
     private fun register() {
         val mgr = nsd() ?: return
-        if (port == 0 || regListener != null) return
-        val info = NsdServiceInfo().apply {
-            serviceName = ownServiceName()
-            serviceType = SERVICE_TYPE
-            port = this@LanSync.port
-            setAttribute("id", selfId)
-            setAttribute("name", selfName.take(60))
-            setAttribute("kind", selfKind)
-            setAttribute("ver", version.take(20))
+        if (port == 0 || regListeners.isNotEmpty()) return
+        for (type in SERVICE_TYPES) {
+            val info = NsdServiceInfo().apply {
+                serviceName = ownServiceName()
+                serviceType = type
+                port = this@LanSync.port
+                setAttribute("id", selfId)
+                setAttribute("name", selfName.take(60))
+                setAttribute("kind", selfKind)
+                setAttribute("ver", version.take(20))
+            }
+            val l = object : NsdManager.RegistrationListener {
+                override fun onServiceRegistered(si: NsdServiceInfo) {}
+                override fun onRegistrationFailed(si: NsdServiceInfo, code: Int) { Log.w(TAG, "register failed $code"); regListeners.remove(this) }
+                override fun onServiceUnregistered(si: NsdServiceInfo) {}
+                override fun onUnregistrationFailed(si: NsdServiceInfo, code: Int) {}
+            }
+            regListeners.add(l)
+            runCatching { mgr.registerService(info, NsdManager.PROTOCOL_DNS_SD, l) }.onFailure { regListeners.remove(l) }
         }
-        val l = object : NsdManager.RegistrationListener {
-            override fun onServiceRegistered(si: NsdServiceInfo) {}
-            override fun onRegistrationFailed(si: NsdServiceInfo, code: Int) { Log.w(TAG, "register failed $code"); regListener = null }
-            override fun onServiceUnregistered(si: NsdServiceInfo) {}
-            override fun onUnregistrationFailed(si: NsdServiceInfo, code: Int) {}
-        }
-        regListener = l
-        runCatching { mgr.registerService(info, NsdManager.PROTOCOL_DNS_SD, l) }.onFailure { regListener = null }
     }
 
     private fun unregister() {
-        val l = regListener ?: return
-        regListener = null
-        runCatching { nsd()?.unregisterService(l) }
+        val ls = regListeners.toList()
+        regListeners.clear()
+        ls.forEach { l -> runCatching { nsd()?.unregisterService(l) } }
     }
 
     private fun discover() {
         val mgr = nsd() ?: return
-        if (discListener != null) return
+        if (discListeners.isNotEmpty()) return
         val wifi = app.getSystemService(Context.WIFI_SERVICE) as? WifiManager
         multicastLock = runCatching {
             wifi?.createMulticastLock("rcx-sync")?.apply { setReferenceCounted(false); acquire() }
@@ -262,31 +267,42 @@ object LanSync {
         scope.launch {
             for (si in resolveQueue) {
                 val r = withTimeoutOrNull(6_000) { resolve(mgr, si) } ?: continue
-                onResolved(si.serviceName, r)
+                onResolved(serviceKey(si.serviceName, si.serviceType.orEmpty()), r)
             }
         }
-        val l = object : NsdManager.DiscoveryListener {
-            override fun onDiscoveryStarted(serviceType: String) {}
-            override fun onDiscoveryStopped(serviceType: String) {}
-            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) { Log.w(TAG, "discovery failed $errorCode") }
-            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
-            override fun onServiceFound(si: NsdServiceInfo) {
-                if (si.serviceName == ownServiceName()) return
-                resolveQueue.trySend(si)
+        for (type in SERVICE_TYPES) {
+            val l = object : NsdManager.DiscoveryListener {
+                override fun onDiscoveryStarted(serviceType: String) {}
+                override fun onDiscoveryStopped(serviceType: String) {}
+                override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) { Log.w(TAG, "discovery failed $errorCode") }
+                override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {}
+                override fun onServiceFound(si: NsdServiceInfo) {
+                    if (si.serviceName == ownServiceName()) return
+                    resolveQueue.trySend(si)
+                }
+                override fun onServiceLost(si: NsdServiceInfo) {
+                    // A device advertises both types; it is only gone once neither record is left.
+                    val key = serviceKey(si.serviceName, type)
+                    val (id, stillThere) = synchronized(serviceToId) {
+                        val id = serviceToId.remove(key) ?: return
+                        id to serviceToId.containsValue(id)
+                    }
+                    if (stillThere) return
+                    _found.update { it - id }
+                    synchronized(pulledThisSession) { pulledThisSession.remove(id) }
+                }
             }
-            override fun onServiceLost(si: NsdServiceInfo) {
-                val id = synchronized(serviceToId) { serviceToId.remove(si.serviceName) } ?: return
-                _found.update { it - id }
-                synchronized(pulledThisSession) { pulledThisSession.remove(id) }
-            }
+            discListeners.add(l)
+            runCatching { mgr.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, l) }.onFailure { discListeners.remove(l) }
         }
-        discListener = l
-        runCatching { mgr.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, l) }.onFailure { discListener = null }
     }
 
+    private fun serviceKey(name: String, type: String) = "$name|${type.trim('.').removeSuffix(".local").removeSuffix(".")}"
+
     private fun stopDiscovery() {
-        discListener?.let { l -> runCatching { nsd()?.stopServiceDiscovery(l) } }
-        discListener = null
+        val ls = discListeners.toList()
+        discListeners.clear()
+        ls.forEach { l -> runCatching { nsd()?.stopServiceDiscovery(l) } }
         runCatching { multicastLock?.takeIf { it.isHeld }?.release() }
         multicastLock = null
     }

@@ -1,5 +1,5 @@
-// jtv-lite: a tiny JTV companion server for routers. It signs in to Jio once, keeps the tokens fresh
-// and hands them to the JTV app (GET /api/credentials with an access code). No streaming proxy.
+// jtv-lite: a tiny RCX-TV companion server for routers. It signs in to Jio once, keeps the tokens fresh
+// and hands them to the RCX-TV app (GET /api/credentials with an access code). No streaming proxy.
 package main
 
 import (
@@ -61,7 +61,7 @@ func main() {
 		logf(err.Error())
 		os.Exit(1)
 	}
-	if srvPort != discoveryPort { // the app scans 29180, so always answer /jtv-server there
+	if srvPort != discoveryPort { // the app scans 29180, so always answer /rcx-server (and the old /jtv-server) there
 		if dl, err := net.Listen("tcp", ":"+strconv.Itoa(discoveryPort)); err == nil {
 			go serve(dl, true)
 		} else {
@@ -184,8 +184,14 @@ func credsJSON(c map[string]string) map[string]any {
 	return out
 }
 
-func discoveryJSON() map[string]any {
-	return map[string]any{"app": "jtv-server", "kind": "lite", "name": srvName, "port": srvPort, "https": false, "version": version}
+// discoveryJSON answers /rcx-server (app "rcx-server") and the pre-rename /jtv-server (app "jtv-server", kept
+// for one release so older apps still recognise this server).
+func discoveryJSON(legacy bool) map[string]any {
+	app := "rcx-server"
+	if legacy {
+		app = "jtv-server"
+	}
+	return map[string]any{"app": app, "kind": "lite", "name": srvName, "port": srvPort, "https": false, "version": version}
 }
 
 // ── Access codes (same alphabet + lengths as server/src/util/code.ts) ──
@@ -323,7 +329,7 @@ func handleConn(c net.Conn, discoveryOnly bool) {
 		}
 	}
 	if res.code == 0 {
-		if discoveryOnly && r.path != "/jtv-server" {
+		if discoveryOnly && r.path != "/rcx-server" && r.path != "/jtv-server" {
 			res = jsonRes(404, map[string]any{"error": "Not found"})
 		} else {
 			res = route(r)
@@ -423,8 +429,10 @@ func route(r *request) response {
 	switch {
 	case p == "/" && (m == "GET" || m == "HEAD"):
 		return response{code: 200, ctype: "text/html; charset=utf-8", body: []byte(uiHTML)}
+	case p == "/rcx-server":
+		return jsonRes(200, discoveryJSON(false))
 	case p == "/jtv-server":
-		return jsonRes(200, discoveryJSON())
+		return jsonRes(200, discoveryJSON(true))
 	case p == "/api/status":
 		return jsonRes(200, map[string]any{"ok": true, "hasCredentials": creds != nil})
 

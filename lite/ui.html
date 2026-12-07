@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>JTV lite</title>
+<title>RCX-TV lite</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--fg:#1b1d21;--mute:#666b75;--line:#dde0e5;--acc:#1f5fd6;--bad:#c62828;--ok:#2e7d32}
 @media (prefers-color-scheme:dark){:root{--bg:#121316;--card:#1c1e22;--fg:#e8e9ec;--mute:#9a9fa8;--line:#2e3137;--acc:#7aa7ff;--bad:#ff8a80;--ok:#81c784}}
@@ -24,15 +24,15 @@ let msg='',otpFor='';
 function act(fn){return async e=>{e&&e.preventDefault();msg='';try{await fn()}catch(x){msg='<p class="err">'+esc(x.message)+'</p>'}load()}}
 const val=id=>document.getElementById(id).value;
 async function load(){const s=await api('/api/admin/state');
- if(s.needsSetup){app.innerHTML=`<h1>Set up JTV lite</h1><section><form id=f><p>Choose an admin password for this page.</p>
+ if(s.needsSetup){app.innerHTML=`<h1>Set up RCX-TV lite</h1><section><form id=f><p>Choose an admin password for this page.</p>
   <input id=p1 type=password autocomplete=new-password placeholder="Password (4+ characters)" required minlength=4>
   <input id=p2 type=password autocomplete=new-password placeholder="Repeat password" required><button>Save</button></form>${msg}</section>`;
   f.onsubmit=act(async()=>{if(val('p1')!==val('p2'))throw new Error('Passwords do not match');await api('/api/setup',{password:val('p1')})});return}
- if(!s.authed){app.innerHTML=`<h1>JTV lite</h1><section><form id=f><input id=pw type=password autocomplete=current-password placeholder="Admin password" required autofocus>
+ if(!s.authed){app.innerHTML=`<h1>RCX-TV lite</h1><section><form id=f><input id=pw type=password autocomplete=current-password placeholder="Admin password" required autofocus>
   <button>Sign in</button></form>${msg}</section>`;f.onsubmit=act(()=>api('/api/admin/login',{password:val('pw')}));return}
  const j=s.jio,h=location.hostname,addrs=[...new Set([...(/^(localhost|127\.)/.test(h)?[]:[h]),...s.addrs])];
- app.innerHTML=`<h1>${esc(s.name)} <span class="mute">· JTV lite ${esc(s.version)}</span></h1>${msg}
- <section><h2>Server address</h2><p class="mute">In the JTV app, pick this server or type:</p>
+ app.innerHTML=`<h1>${esc(s.name)} <span class="mute">· RCX-TV lite ${esc(s.version)}</span></h1>${msg}
+ <section><h2>Server address</h2><p class="mute">In the RCX-TV app, pick this server or type:</p>
   ${addrs.map(a=>`<div class="code">http://${esc(a)}:${s.port}</div>`).join('')}</section>
  <section><h2>Jio account</h2>${j.signedIn?`<p class="ok">Signed in${j.mobile?' as '+esc(j.mobile):''}</p>
   <p class="mute">Token expires ${when(j.expiresAt)} · updated ${when(j.updatedAt)}${j.hasRefreshToken?'':' · no refresh token, sign in again'}</p>

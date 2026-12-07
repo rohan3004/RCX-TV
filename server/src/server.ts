@@ -1,5 +1,5 @@
 import path from "node:path";
-import { discoveryInfo, startDiscovery } from "./discovery";
+import { DISCOVERY_PATHS, discoveryInfo, startDiscovery } from "./discovery";
 import Fastify, { type FastifyInstance } from "fastify";
 import cookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
@@ -71,7 +71,9 @@ async function buildApp(extra?: Record<string, unknown>): Promise<FastifyInstanc
     global: false,
     keyGenerator: rateLimitKey(config.trustProxy),
   });
-  app.get("/jtv-server", async (_req, reply) => reply.type("application/json").send(discoveryInfo()));
+  for (const path of Object.keys(DISCOVERY_PATHS) as (keyof typeof DISCOVERY_PATHS)[]) {
+    app.get(path, async (_req, reply) => reply.type("application/json").send(discoveryInfo(path)));
+  }
   await registerRoutes(app);
   await registerPlayRoutes(app);
   await registerPlaylistRoutes(app);
@@ -135,7 +137,7 @@ async function main() {
     const http = await buildApp();
     apps.push(http);
     await http.listen({ port: config.port, host: config.host });
-    console.log(`JTV server (HTTP)  → http://${config.host}:${config.port}`);
+    console.log(`RCX-TV server (HTTP)  → http://${config.host}:${config.port}`);
   } catch (err) {
     console.error("Failed to start HTTP server:", err);
     process.exit(1);
@@ -147,7 +149,7 @@ async function main() {
     const https = await buildApp({ https: { key, cert } });
     apps.push(https);
     await https.listen({ port: config.httpsPort, host: config.host });
-    console.log(`JTV server (HTTPS) → https://${config.host}:${config.httpsPort}  (self-signed; accept the warning)`);
+    console.log(`RCX-TV server (HTTPS) → https://${config.host}:${config.httpsPort}  (self-signed; accept the warning)`);
   } catch (err) {
     console.warn("HTTPS listener not started:", (err as Error).message);
   }

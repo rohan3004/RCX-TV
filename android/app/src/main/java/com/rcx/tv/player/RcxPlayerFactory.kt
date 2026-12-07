@@ -115,19 +115,19 @@ object RcxPlayerFactory {
         // stalls at the live edge (the main cause of mid-view "loading" + black flashes). largeHeap is
         // set in the manifest so this is comfortably within RAM. After a rebuffer we wait for a solid
         // cushion (12s) before resuming so playback doesn't stutter-loop.
-        val maxBufferMs = (maxBufferSec.coerceIn(15, 180)) * 1000
-        val minBufferMs = (maxBufferMs / 2).coerceAtLeast(15000)
+        val tuning = LoadTuning.forDevice(context, maxBufferSec)
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                minBufferMs,
-                maxBufferMs,
+                tuning.minBufferMs,
+                tuning.maxBufferMs,
                 600,    // Buffer required to START — low so channels zap in well under a second
                 5000    // Buffer required to resume after a rebuffer — short so a stall isn't a long freeze
             )
-            .setPrioritizeTimeOverSizeThresholds(true)
-            // Smaller back-buffer: 20s of already-played video is wasted RAM on weak TVs (they only
-            // rewind within the ~1-min live window anyway) and adds GC pressure.
-            .setBackBuffer(8000, true)
+            .setTargetBufferBytes(tuning.targetBufferBytes)
+            .setPrioritizeTimeOverSizeThresholds(tuning.prioritizeTimeOverSize)
+            // Smaller back-buffer: already-played video is wasted RAM on weak TVs (they only rewind
+            // within the ~1-min live window anyway) and adds GC pressure.
+            .setBackBuffer(tuning.backBufferMs, true)
             .build()
 
         // ─── The "picture blinks/judders every few seconds" fix ───

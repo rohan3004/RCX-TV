@@ -11,7 +11,7 @@ import { generateCode, normalizeCode, CODE_MIN, CODE_MAX } from "../util/code";
 import { hasCert, generateCert } from "../https";
 import { config } from "../config";
 import { refreshNow } from "../refresh";
-import { sessions, requireAdmin, requireServerToken } from "./auth";
+import { sessions, requireAdmin, requireServerToken, requireCredentialsAccess } from "./auth";
 import { randomBytes } from "node:crypto";
 import { saveReport, listReports, deleteReport } from "../store/reports";
 
@@ -199,7 +199,7 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // ── Machine endpoint: TVs pull the shared credentials here (bearer token) ──
-  app.get("/api/credentials", { ...LOGIN_LIMIT, preHandler: requireServerToken }, async (_req, reply) => {
+  app.get("/api/credentials", { ...LOGIN_LIMIT, preHandler: requireCredentialsAccess }, async (_req, reply) => {
     const c = getStoredCredentials();
     if (!c) return reply.code(404).send({ error: "No active login on the server yet" });
     return {
@@ -217,7 +217,7 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
   // from the app's "Refresh from Server" button or to self-heal when a stream 401s. This only calls Jio
   // when the stored token is actually close to expiry (see refresh.ts), so many TVs asking at once can't
   // wear out the refresh token. The stored credentials are returned either way.
-  app.post("/api/refresh", { ...REFRESH_LIMIT, preHandler: requireServerToken }, async (_req, reply) => {
+  app.post("/api/refresh", { ...REFRESH_LIMIT, preHandler: requireCredentialsAccess }, async (_req, reply) => {
     const r = await refreshNow();
     const c = getStoredCredentials();
     if (!c) return reply.code(404).send({ error: "No active login on the server yet" });

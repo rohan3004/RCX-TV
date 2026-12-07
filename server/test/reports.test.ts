@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { redactSecrets } from "../src/util/redact";
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "jtv-reports-"));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "rcx-reports-"));
 process.env.DATA_DIR = tmpDir;
 
 test("redactSecrets strips tokens, auth headers and phone numbers", () => {
