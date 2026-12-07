@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_guide">टीवी गाइड</string>
+    <string name="tv_guide_title">टीवी गाइड</string>
+    <string name="remote_action_guide">प्रोग्राम गाइड</string>
+    <string name="home_action_replay_earlier">पुराने शो दोबारा देखें</string>
+    <string name="home_action_replay_earlier_note">पिछले 7 दिनों के शो</string>
+    <string name="guide_cat_replay">रीप्ले</string>
+    <string name="guide_loading_channels">चैनल लोड हो रहे हैं…</string>
+    <string name="guide_no_channels_in_category">इस कैटेगरी में कोई चैनल नहीं है।</string>
+    <string name="guide_off_message">प्रोग्राम गाइड बंद है। आगे क्या आएगा, यह देखने के लिए इसे चालू करें।</string>
+    <string name="guide_turn_on">प्रोग्राम गाइड चालू करें</string>
+    <string name="guide_open_settings">सेटिंग्स खोलें</string>
+    <string name="guide_watch">देखें</string>
+    <string name="guide_watch_live">चैनल लाइव देखें</string>
+    <string name="guide_close">बंद करें</string>
+    <string name="guide_no_programme_info">प्रोग्राम की जानकारी नहीं है।</string>
+    <string name="guide_no_guide_for_channel">इस चैनल की गाइड नहीं है</string>
+    <string name="guide_time_range">%1$s – %2$s</string>
+    <string name="guide_header_line">%1$s · %2$s · %3$s</string>
+    <string name="guide_live">लाइव</string>
+    <string name="guide_in_min">%d मिनट में</string>
+    <string name="guide_in_hour_min">%1$d घंटे %2$d मिनट में</string>
+    <string name="guide_ended">ख़त्म हो चुका</string>
+    <string name="guide_replay_available">रीप्ले हो सकता है</string>
+    <string name="guide_not_replayable">रीप्ले नहीं हो सकता</string>
+    <string name="guide_loading_programmes">लोड हो रहा है…</string>
+</resources>

@@ -15,3 +15,4 @@ import kotlinx.serialization.Serializable
     val group: String? = null,
     val catchup: com.rcx.tv.data.CatchupRequest? = null,
 ) : NavKey
+@Serializable data object Guide : NavKey

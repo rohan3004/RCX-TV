@@ -20,6 +20,7 @@ enum class RemoteAction(val id: String, @StringRes val labelRes: Int) {
     QuickMenu("quick_menu", R.string.remote_action_quick_menu),
     Options("options", R.string.remote_action_options),
     Favourite("favourite", R.string.remote_action_favourite),
+    Guide("guide", R.string.remote_action_guide),
     ChannelList("channel_list", R.string.remote_action_channel_list),
     ChannelUp("channel_up", R.string.remote_action_channel_up),
     ChannelDown("channel_down", R.string.remote_action_channel_down),
@@ -137,7 +138,7 @@ class RemoteKeyMap(bindings: Map<RemoteAction, List<KeySpec>>) {
     /** The profile these bindings are exactly, or null ("Custom"). */
     fun matchingProfile(): RemoteProfile? = RemoteProfile.entries.firstOrNull { sameAs(RemoteKeys.profile(it)) }
 
-    /** `{"quick_menu":[{"code":172,"scan":0,"hold":false}], ...}` (only actions with keys). */
+    /** `{"guide":[{"code":172,"scan":0,"hold":false}], ...}` (only actions with keys). */
     fun toJson(): String = bindings.filterValues { it.isNotEmpty() }.entries.joinToString(",", "{", "}") { (a, ks) ->
         "\"${a.id}\":" + ks.joinToString(",", "[", "]") { "{\"code\":${it.code},\"scan\":${it.scan},\"hold\":${it.hold}}" }
     }
@@ -280,6 +281,7 @@ object RemoteKeys {
         when (p) {
             RemoteProfile.Standard -> mapOf(
                 RemoteAction.QuickMenu to listOf(tap(KeyEvent.KEYCODE_MENU), hold(KeyEvent.KEYCODE_DPAD_CENTER)),
+                RemoteAction.Guide to listOf(tap(KeyEvent.KEYCODE_GUIDE), tap(KeyEvent.KEYCODE_PROG_RED)),
                 RemoteAction.Language to listOf(tap(KeyEvent.KEYCODE_PROG_GREEN), tap(KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK)),
                 RemoteAction.Quality to listOf(tap(KeyEvent.KEYCODE_PROG_YELLOW)),
                 RemoteAction.Sleep to listOf(tap(KeyEvent.KEYCODE_PROG_BLUE)),
@@ -294,6 +296,7 @@ object RemoteKeys {
             RemoteProfile.FireTv -> mapOf(
                 RemoteAction.QuickMenu to listOf(tap(KeyEvent.KEYCODE_MENU), hold(KeyEvent.KEYCODE_DPAD_CENTER)),
                 RemoteAction.Options to listOf(hold(KeyEvent.KEYCODE_DPAD_RIGHT)),
+                RemoteAction.Guide to listOf(tap(KeyEvent.KEYCODE_GUIDE), tap(KeyEvent.KEYCODE_TV)),
                 RemoteAction.PlayPause to listOf(tap(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)),
                 RemoteAction.PreviousChannel to listOf(hold(KeyEvent.KEYCODE_MEDIA_REWIND)),
                 RemoteAction.ChannelList to listOf(hold(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)),
@@ -312,6 +315,7 @@ object RemoteKeys {
                 RemoteAction.QuickMenu to listOf(tap(KeyEvent.KEYCODE_MENU), hold(KeyEvent.KEYCODE_DPAD_CENTER)),
                 RemoteAction.Options to listOf(hold(KeyEvent.KEYCODE_DPAD_RIGHT)),
                 RemoteAction.PlayPause to listOf(tap(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE), tap(KeyEvent.KEYCODE_SPACE)),
+                RemoteAction.Guide to listOf(tap(KeyEvent.KEYCODE_GUIDE)),
                 RemoteAction.PreviousChannel to listOf(tap(KeyEvent.KEYCODE_LAST_CHANNEL)),
                 RemoteAction.Search to listOf(tap(KeyEvent.KEYCODE_SEARCH)),
                 RemoteAction.Info to listOf(tap(KeyEvent.KEYCODE_INFO)),

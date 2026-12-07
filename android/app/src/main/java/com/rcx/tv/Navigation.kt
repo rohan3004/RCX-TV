@@ -79,7 +79,7 @@ private fun TopLevel(
 ) {
     TvShell(
         selected = tvTab,
-        tabs = shellTabs(hasFavorites = hasFavorites.value),
+        tabs = shellTabs(simple = com.rcx.tv.ui.main.LocalSimpleMode.current, hasFavorites = hasFavorites.value),
         onSelect = onTvTab,
     ) { m -> content(m.safeDrawingPadding()) }
 }
@@ -112,6 +112,7 @@ fun MainNavigation() {
         val key: androidx.navigation3.runtime.NavKey = when (tab) {
             TvTab.Home -> Home
             TvTab.Live, TvTab.Favorites -> Main
+            TvTab.Guide -> Guide
             TvTab.Search -> Search
             TvTab.Settings -> Settings
         }
@@ -340,8 +341,20 @@ fun MainNavigation() {
                         // Tab screens replace the stack above Home, so Back always returns to Home.
                         onSettingsClick = { onTvTab(TvTab.Settings) },
                         onSearchClick = { onTvTab(TvTab.Search) },
+                        onGuideClick = { onTvTab(TvTab.Guide) },
                         viewModel = mainViewModel,
                         modifier = m
+                    )
+                  }
+                }
+                entry<Guide> {
+                  TopLevel(TvTab.Guide, onTvTab, hasFavorites) { m ->
+                    com.rcx.tv.ui.guide.GuideScreen(
+                        viewModel = mainViewModel,
+                        onPlay = { index, group -> openPlayer(index, group) },
+                        onOpenSettings = { onTvTab(TvTab.Settings) },
+                        modifier = m,
+                        onReplay = { index, group, cu -> openPlayer(index, group, cu) }, // catch-up
                     )
                   }
                 }
@@ -349,6 +362,7 @@ fun MainNavigation() {
                   TopLevel(TvTab.Search, onTvTab, hasFavorites) { m ->
                     com.rcx.tv.ui.search.SearchScreen(
                         viewModel = mainViewModel,
+                        onOpenGuide = { onTvTab(TvTab.Guide) },
                         onChannelClick = { index, group -> openPlayer(index, group) },
                         modifier = m
                     )
@@ -381,11 +395,11 @@ fun MainNavigation() {
                         mainViewModel = mainViewModel,
                         onBack = pop,
                         onSettings = { backStack.add(Settings) },
-                        // Remote button: Search replaces the player (Back then goes to Live).
+                        // Remote buttons: Guide / Search replace the player (Back then goes to Live).
                         onRemoteScreen = { a ->
                             pop()
                             if (a == com.rcx.tv.data.RemoteAction.Search) mainViewModel.requestVoiceSearch()
-                            if (a == com.rcx.tv.data.RemoteAction.Search) backStack.add(Search)
+                            backStack.add(if (a == com.rcx.tv.data.RemoteAction.Search) Search else Guide)
                         },
                         isActive = isTop,
                     )

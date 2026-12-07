@@ -74,6 +74,7 @@ import com.rcx.tv.ui.main.MainViewModel
 @Composable
 fun SearchScreen(
     viewModel: MainViewModel,
+    onOpenGuide: (() -> Unit)? = null,
     onChannelClick: (Int, String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -196,6 +197,10 @@ fun SearchScreen(
     menuChannel?.let { ch ->
         val actions = buildList {
             add(com.rcx.tv.ui.main.ChannelAction(rcxRes.getString(R.string.home_watch)) { playChannel(ch) })
+            if (ch.isCatchup && onOpenGuide != null) add(com.rcx.tv.ui.main.ChannelAction(rcxRes.getString(R.string.home_action_replay_earlier), rcxRes.getString(R.string.home_action_replay_earlier_note)) {
+                viewModel.requestGuideFocus(ch.id)
+                onOpenGuide()
+            })
         }
         com.rcx.tv.ui.main.ChannelActionsDialog(ch, actions) { menuChannel = null }
     }

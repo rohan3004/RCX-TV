@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_guide">TV Guide</string>
+    <string name="tv_guide_title">TV Guide</string>
+    <string name="remote_action_guide">Programme guide</string>
+    <string name="home_action_replay_earlier">Replay earlier shows</string>
+    <string name="home_action_replay_earlier_note">Shows from the last 7 days</string>
+    <string name="guide_cat_replay">Replay</string>
+    <string name="guide_loading_channels">Loading channels…</string>
+    <string name="guide_no_channels_in_category">No channels in this category.</string>
+    <string name="guide_off_message">Programme guide is off. Turn it on to see what\'s on later.</string>
+    <string name="guide_turn_on">Turn on programme guide</string>
+    <string name="guide_open_settings">Open settings</string>
+    <string name="guide_watch">Watch</string>
+    <string name="guide_watch_live">Watch channel live</string>
+    <string name="guide_close">Close</string>
+    <string name="guide_no_programme_info">No programme information.</string>
+    <string name="guide_no_guide_for_channel">No guide for this channel</string>
+    <string name="guide_time_range">%1$s – %2$s</string>
+    <string name="guide_header_line">%1$s · %2$s · %3$s</string>
+    <string name="guide_live">LIVE</string>
+    <string name="guide_in_min">in %d min</string>
+    <string name="guide_in_hour_min">in %1$d h %2$d min</string>
+    <string name="guide_ended">Ended</string>
+    <string name="guide_replay_available">Replay available</string>
+    <string name="guide_not_replayable">Not available to replay</string>
+    <string name="guide_loading_programmes">Loading…</string>
+</resources>

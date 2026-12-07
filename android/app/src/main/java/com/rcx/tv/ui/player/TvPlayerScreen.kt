@@ -100,9 +100,9 @@ fun TvPlayerScreen(
     modifier: Modifier = Modifier,
     /** Catch-up: replay this programme of the launch channel instead of playing it live (null = live). */
     catchup: com.rcx.tv.data.CatchupRequest? = null,
-    /** Remote buttons: open search (the host navigates). */
+    /** Remote buttons: open the programme guide or search (the host navigates). */
     onRemoteScreen: (com.rcx.tv.data.RemoteAction) -> Unit = {},
-    /** TV: true when this player is on top of backStack, false when obscured (Settings opened). */
+    /** TV: true when this player is on top of backStack, false when obscured (Settings/Guide opened). */
     isActive: Boolean = true,
 ) {
     val context = LocalContext.current
@@ -1391,6 +1391,9 @@ fun TvPlayerScreen(
                 flash(rcxRes.getString(if (id in favoriteChannels) R.string.player_fav_removed else R.string.player_fav_added))
                 actions.toggleFavourite()
             }
+            // The full guide when it is on; otherwise the channel list (what the Guide key did before).
+            com.rcx.tv.data.RemoteAction.Guide ->
+                if (epgModeState.value) onRemoteScreen(a) else if (ov != PlayerOverlay.Browse) openBrowse()
             com.rcx.tv.data.RemoteAction.ChannelList -> if (ov != PlayerOverlay.Browse) openBrowse()
             com.rcx.tv.data.RemoteAction.ChannelUp -> doZap(1)
             com.rcx.tv.data.RemoteAction.ChannelDown -> doZap(-1)

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -367,6 +368,7 @@ private fun tabIcon(tab: TvTab): ImageVector = when (tab) {
     TvTab.Home -> Icons.Filled.Home
     TvTab.Live -> Icons.AutoMirrored.Filled.List
     TvTab.Favorites -> Icons.Filled.Star
+    TvTab.Guide -> Icons.Filled.DateRange
     TvTab.Search -> Icons.Filled.Search
     TvTab.Settings -> Icons.Filled.Settings
 }
@@ -377,6 +379,7 @@ private fun tabLabel(tab: TvTab): String = stringResource(
         TvTab.Home -> R.string.nav_home
         TvTab.Live -> R.string.nav_live_tv
         TvTab.Favorites -> R.string.nav_favourites
+        TvTab.Guide -> R.string.nav_guide
         TvTab.Search -> R.string.nav_search
         TvTab.Settings -> R.string.nav_settings
     },

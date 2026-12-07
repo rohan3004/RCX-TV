@@ -111,6 +111,7 @@ fun MainScreen(
     onChannelClick: (Int, String?) -> Unit,
     onSettingsClick: () -> Unit,
     onSearchClick: () -> Unit = {},
+    onGuideClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: MainViewModel = viewModel(),
 ) {
@@ -242,6 +243,11 @@ fun MainScreen(
         if (ch.source.isEmpty()) playTargets.forEach { tv ->
             add(ChannelAction(rcxRes.getString(R.string.home_action_play_on, tv.name)) { com.rcx.tv.sync.LanSync.playOn(tv.id, ch.id) })
         }
+        // Catch-up: the guide, on this channel, a little back in time (Jio keeps 7 days).
+        if (ch.isCatchup) add(ChannelAction(rcxRes.getString(R.string.home_action_replay_earlier), rcxRes.getString(R.string.home_action_replay_earlier_note)) {
+            viewModel.requestGuideFocus(ch.id)
+            onGuideClick()
+        })
         if (isFavoritesGroup && filteredChannels.size > 1) {
             val i = filteredChannels.indexOfFirst { it.id == ch.id }
             add(ChannelAction(rcxRes.getString(R.string.home_action_move), rcxRes.getString(if (grid) R.string.home_action_move_note_grid else R.string.home_action_move_note)) {
@@ -362,6 +368,10 @@ fun MainScreen(
         if (movingId == null) {
             val n = e.nativeKeyEvent
             when (remoteMap.actionFor(n.keyCode, n.scanCode, hold = false)) {
+                com.rcx.tv.data.RemoteAction.Guide -> {
+                    if (e.type == KeyEventType.KeyDown && n.repeatCount == 0) onGuideClick()
+                    return@onPreviewKeyEvent true
+                }
                 com.rcx.tv.data.RemoteAction.Search -> {
                     if (e.type == KeyEventType.KeyDown && n.repeatCount == 0) { viewModel.requestVoiceSearch(); onSearchClick() }
                     return@onPreviewKeyEvent true

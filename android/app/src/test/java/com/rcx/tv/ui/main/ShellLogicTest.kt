@@ -8,19 +8,19 @@ import org.junit.Test
 class ShellLogicTest {
     @Test fun fullTabsInOrder() {
         assertEquals(
-            listOf(TvTab.Home, TvTab.Live, TvTab.Favorites, TvTab.Search, TvTab.Settings),
-            shellTabs(hasFavorites = true),
+            listOf(TvTab.Home, TvTab.Live, TvTab.Favorites, TvTab.Guide, TvTab.Search, TvTab.Settings),
+            shellTabs(simple = false, hasFavorites = true),
         )
     }
 
-    @Test fun noFavouritesDropsFavourites() {
-        assertEquals(listOf(TvTab.Home, TvTab.Live, TvTab.Search, TvTab.Settings), shellTabs(hasFavorites = false))
+    @Test fun simpleModeDropsGuideAndNoFavouritesDropsFavourites() {
+        assertEquals(listOf(TvTab.Home, TvTab.Live, TvTab.Search, TvTab.Settings), shellTabs(simple = true, hasFavorites = false))
     }
 
     @Test fun effectiveTabFallsBackToLive() {
-        val tabs = shellTabs(hasFavorites = false)
+        val tabs = shellTabs(simple = false, hasFavorites = false)
         assertEquals(TvTab.Live, effectiveTab(TvTab.Favorites, tabs))
-        assertEquals(TvTab.Search, effectiveTab(TvTab.Search, tabs))
+        assertEquals(TvTab.Guide, effectiveTab(TvTab.Guide, tabs))
     }
 
     @Test fun homeFocusClampsWhenListsShrink() {
