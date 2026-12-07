@@ -123,7 +123,7 @@ object PlaylistWebSetup {
     private val PAGE = """
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RCX-TV · Add playlist</title>
+<title>RCX TV · Add playlist</title>
 <style>
 :root{color-scheme:light dark;--a:#e4572e}
 body{font:16px/1.45 system-ui,sans-serif;margin:0;padding:24px;max-width:520px;margin-inline:auto}
@@ -135,7 +135,7 @@ input,select{width:100%;box-sizing:border-box;padding:11px;font:inherit;border:1
 .go{margin-top:22px;width:100%;padding:13px;border:0;border-radius:8px;background:var(--a);color:#fff;font:600 17px system-ui;cursor:pointer}
 #msg{margin-top:14px;font-weight:600}.hide{display:none}small{opacity:.7}
 </style></head><body>
-<h1>Add a playlist to RCX-TV</h1>
+<h1>Add a playlist to RCX TV</h1>
 <p>It shows up on your TV in its own section.</p>
 <form id="f" autocomplete="off">
 <label for="name">Name</label><input id="name" maxlength="40" placeholder="My IPTV" required>

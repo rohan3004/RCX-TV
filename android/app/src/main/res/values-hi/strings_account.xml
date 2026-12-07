@@ -1,5 +1,5 @@
 <resources>
-    <string name="setup_welcome">RCX-TV में आपका स्वागत है</string>
+    <string name="setup_welcome">RCX TV में आपका स्वागत है</string>
     <string name="setup_how_sign_in">आप कैसे लॉग इन करना चाहते हैं?</string>
     <string name="setup_code_title">कोड से जुड़ें</string>
     <string name="setup_code_card_subtitle">आपको जो एक्सेस कोड मिला है, वह लिखें। वेब पता नहीं चाहिए।</string>
@@ -62,7 +62,7 @@
     <string name="login_hint_type">लिखें</string>
     <string name="login_hint_press_key">बटन दबाएँ</string>
     <string name="login_hint_go_back">वापस जाएँ</string>
-    <string name="backup_restore_not_backup">यह फ़ाइल RCX-TV का बैकअप नहीं है।</string>
+    <string name="backup_restore_not_backup">यह फ़ाइल RCX TV का बैकअप नहीं है।</string>
 
     <string name="sync_a_device">एक डिवाइस</string>
     <string name="sync_the_tv">TV</string>

@@ -146,7 +146,7 @@ object LanSync {
         }
         version = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: ""
 
-        val defaultName = Build.MODEL?.takeIf { it.isNotBlank() } ?: "RCX-TV device"
+        val defaultName = Build.MODEL?.takeIf { it.isNotBlank() } ?: "RCX TV device"
         deviceName = store.nameFlow.map { it ?: defaultName }.stateIn(appScope, SharingStarted.Eagerly, defaultName)
         autoSync = store.autoSyncFlow.stateIn(appScope, SharingStarted.Eagerly, true)
         devices = combine(store.peersFlow, _found) { peers, found ->
@@ -329,7 +329,7 @@ object LanSync {
         } else si.host
         host ?: return
         if (!LanAddress.isPrivate(host)) return
-        val f = Found(id, attrs["name"].orEmpty().ifBlank { "RCX-TV device" }, attrs["kind"].orEmpty().ifBlank { "phone" },
+        val f = Found(id, attrs["name"].orEmpty().ifBlank { "RCX TV device" }, attrs["kind"].orEmpty().ifBlank { "phone" },
             attrs["ver"].orEmpty(), host, si.port)
         synchronized(serviceToId) { serviceToId[serviceName] = id }
         _found.update { it + (id to f) }

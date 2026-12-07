@@ -1,6 +1,6 @@
 <resources>
     <!-- Setup: how to sign in (ui/setup/SetupScreen.kt) -->
-    <string name="setup_welcome">Welcome to RCX-TV</string>
+    <string name="setup_welcome">Welcome to RCX TV</string>
     <string name="setup_how_sign_in">How do you want to sign in?</string>
     <string name="setup_code_title">Connect with a code</string>
     <string name="setup_code_card_subtitle">Type the access code you were given. No web address needed.</string>
@@ -68,7 +68,7 @@
     <string name="login_hint_go_back">go back</string>
 
     <!-- "Open with RCX-TV" on a favourites backup file (MainActivity.kt) -->
-    <string name="backup_restore_not_backup">That file isn\'t an RCX-TV backup.</string>
+    <string name="backup_restore_not_backup">That file isn\'t an RCX TV backup.</string>
 
     <!-- Device sync (sync/LanSync.kt) -->
     <string name="sync_a_device">a device</string>

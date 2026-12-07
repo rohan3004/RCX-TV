@@ -1,7 +1,7 @@
 <resources>
     <!-- App-wide strings. Screen strings live in values/strings_<screen>.xml; every key needs a
          Hindi twin in values-hi (StringsTranslationTest + lint MissingTranslation enforce it). -->
-    <string name="app_name" translatable="false">RCX-TV</string>
+    <string name="app_name" translatable="false">RCX TV</string>
 
     <!-- Common actions and words, reused across screens -->
     <string name="common_ok">OK</string>

@@ -22,14 +22,14 @@
     <string name="settings_start_desc">ऐप खोलते ही क्या दिखे</string>
     <string name="settings_start_list">चैनल लिस्ट</string>
     <string name="settings_start_last">पिछला चैनल</string>
-    <string name="autostart_permission_title">RCX-TV को अपने आप खुलने दें</string>
-    <string name="autostart_permission_message">TV चालू होने पर RCX-TV खुले, इसके लिए एक अनुमति चाहिए। अगली स्क्रीन पर \"दूसरे ऐप्स के ऊपर दिखाएं\" में RCX-TV को चालू करें, फिर Back दबाएं।</string>
+    <string name="autostart_permission_title">RCX TV को अपने आप खुलने दें</string>
+    <string name="autostart_permission_message">TV चालू होने पर RCX TV खुले, इसके लिए एक अनुमति चाहिए। अगली स्क्रीन पर \"दूसरे ऐप्स के ऊपर दिखाएं\" में RCX TV को चालू करें, फिर Back दबाएं।</string>
     <string name="autostart_open_settings">सेटिंग्स खोलें</string>
     <string name="settings_open_on_start">TV चालू होने पर खोलें</string>
-    <string name="settings_open_on_start_desc">TV या बॉक्स चालू होते ही RCX-TV अपने आप खुल जाएगा। \"ऐप खुलने पर → पिछला चैनल\" के साथ यह आम TV की तरह चलेगा।</string>
+    <string name="settings_open_on_start_desc">TV या बॉक्स चालू होते ही RCX TV अपने आप खुल जाएगा। \"ऐप खुलने पर → पिछला चैनल\" के साथ यह आम TV की तरह चलेगा।</string>
     <string name="settings_open_on_start_boot">बॉक्स स्टार्ट होने पर</string>
     <string name="settings_open_on_start_wake">स्टैंडबाय के बाद भी</string>
-    <string name="settings_open_on_start_needs">RCX-TV के लिए \"दूसरे ऐप्स के ऊपर दिखाएं\" चालू करें (सेटिंग्स → ऐप्स → खास ऐप एक्सेस)। अगर TV में यह सेटिंग नहीं है, तो कंप्यूटर से एक बार चलाएं: adb shell appops set %1$s SYSTEM_ALERT_WINDOW allow</string>
+    <string name="settings_open_on_start_needs">RCX TV के लिए \"दूसरे ऐप्स के ऊपर दिखाएं\" चालू करें (सेटिंग्स → ऐप्स → खास ऐप एक्सेस)। अगर TV में यह सेटिंग नहीं है, तो कंप्यूटर से एक बार चलाएं: adb shell appops set %1$s SYSTEM_ALERT_WINDOW allow</string>
     <string name="settings_app_language_desc">ऐप के शब्द किस भाषा में हों</string>
 
     <!-- Picture and sound -->
@@ -176,14 +176,14 @@
     <!-- ───── Favourites backup (toasts) ───── -->
     <string name="backup_save_failed">बैकअप सेव नहीं हो सका: %s</string>
     <string name="backup_storage_error">स्टोरेज की दिक्कत</string>
-    <string name="backup_need_storage">Downloads में बैकअप सेव करने के लिए RCX-TV को स्टोरेज की अनुमति चाहिए।</string>
+    <string name="backup_need_storage">Downloads में बैकअप सेव करने के लिए RCX TV को स्टोरेज की अनुमति चाहिए।</string>
     <plurals name="backup_restored">
         <item quantity="one">%d फ़ेवरेट वापस आया।</item>
         <item quantity="other">%d फ़ेवरेट वापस आए।</item>
     </plurals>
     <string name="backup_already_match">आपके फ़ेवरेट पहले से बैकअप जैसे ही हैं।</string>
-    <string name="backup_not_a_backup">यह फ़ाइल RCX-TV का बैकअप नहीं है।</string>
-    <string name="backup_open_with">वापस लाने के लिए फ़ाइल मैनेजर में Downloads/%s को RCX-TV से खोलें।</string>
+    <string name="backup_not_a_backup">यह फ़ाइल RCX TV का बैकअप नहीं है।</string>
+    <string name="backup_open_with">वापस लाने के लिए फ़ाइल मैनेजर में Downloads/%s को RCX TV से खोलें।</string>
 
     <!-- ───── Devices (LAN sync) ───── -->
     <string name="devices_kind_tv">TV</string>
@@ -196,10 +196,10 @@
     <string name="devices_enter_code_on">%s पर यह कोड डालें:</string>
     <string name="devices_paired_with">%s से जुड़ गया</string>
     <string name="devices_paired_message">अब दोनों डिवाइस पर फ़ेवरेट एक जैसे रहेंगे।</string>
-    <string name="devices_open_other">दूसरे डिवाइस पर RCX-TV खोलें। दोनों एक ही Wi-Fi पर होने चाहिए।</string>
+    <string name="devices_open_other">दूसरे डिवाइस पर RCX TV खोलें। दोनों एक ही Wi-Fi पर होने चाहिए।</string>
     <string name="devices_looking">डिवाइस ढूँढ रहे हैं…</string>
     <string name="devices_cannot_reach">%s तक नहीं पहुँच सके</string>
-    <string name="devices_cannot_reach_message">देखें कि उस पर RCX-TV खुला है, फिर से कोशिश करें।</string>
+    <string name="devices_cannot_reach_message">देखें कि उस पर RCX TV खुला है, फिर से कोशिश करें।</string>
     <string name="devices_asking">%s से पूछ रहे हैं…</string>
     <string name="devices_code_appears">उसकी स्क्रीन पर एक कोड दिखेगा।</string>
     <string name="devices_wrong_code">यह कोड सही नहीं है।</string>
