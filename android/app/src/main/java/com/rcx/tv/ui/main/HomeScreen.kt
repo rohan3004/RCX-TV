@@ -246,12 +246,12 @@ private fun HomeHero(
                                 Text(stringResource(R.string.home_hero_live), style = Rcx.type.caption, color = Color.White, maxLines = 1)
                             }
                             Spacer(Modifier.width(RcxDimens.s3))
-                            ChannelPlate(ch.logoUrl, 80.dp, 44.dp)
+                            ChannelPlate(ch.logoUrl, 64.dp, 36.dp)
                             Spacer(Modifier.width(RcxDimens.s3))
                             Text(ch.name, style = Rcx.type.callout, color = c.t2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Spacer(Modifier.height(RcxDimens.s3))
-                        Text(prog?.title ?: ch.name, style = Rcx.type.display, color = c.tx, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(prog?.title ?: ch.name, style = Rcx.type.title1, color = c.tx, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (prog != null) {
                             Spacer(Modifier.height(RcxDimens.s2))
                             Text("${formatTime(prog.startMs)} – ${formatTime(prog.stopMs)}", style = Rcx.type.callout, color = c.t2, maxLines = 1)
