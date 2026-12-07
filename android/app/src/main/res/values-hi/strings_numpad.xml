@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="numpad_title">चैनल पर जाएँ</string>
-    <string name="numpad_placeholder">- - -</string>
+    <string name="numpad_placeholder">- - - -</string>
     <string name="numpad_no_channel">कोई चैनल नहीं</string>
     <string name="numpad_clear">साफ़ करें</string>
 </resources>

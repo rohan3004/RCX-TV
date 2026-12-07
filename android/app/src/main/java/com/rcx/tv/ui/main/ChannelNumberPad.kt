@@ -77,7 +77,10 @@ val LocalChannelTune = staticCompositionLocalOf<((index: Int, group: String?) ->
 
 private const val AutoCommitMs = 1800
 private const val MissMs = 1000
-private const val MaxDigits = 5
+internal const val MaxDigits = 4
+
+/** Appends [d] to the typed [digits]; a 5th digit (beyond [MaxDigits]) is ignored. */
+internal fun appendPadDigit(digits: String, d: Char): String = if (digits.length < MaxDigits) digits + d else digits
 
 /** Open/close state and the key policy of the quick channel number pad. */
 class ChannelNumberPadState internal constructor(private val tuneAvailable: () -> Boolean) {
@@ -144,6 +147,10 @@ private fun ChannelNumberPad(channels: List<Channel>, onTune: (Channel) -> Unit,
     LaunchedEffect(digits) {
         if (digits.isEmpty()) { countdown.snapTo(0f); return@LaunchedEffect }
         miss = false
+        // Four digits is the longest number: play it at once when it matches (no need to wait out the timer).
+        if (digits.length >= MaxDigits) {
+            latestMatch.value?.let { onClose(); onTune(it); return@LaunchedEffect }
+        }
         countdown.snapTo(1f)
         countdown.animateTo(0f, tween(AutoCommitMs, easing = LinearEasing))
         val hit = latestMatch.value
@@ -155,13 +162,13 @@ private fun ChannelNumberPad(channels: List<Channel>, onTune: (Channel) -> Unit,
         onClose()
     }
 
-    fun type(d: Char) { if (digits.length < MaxDigits) digits += d }
+    fun type(d: Char) { digits = appendPadDigit(digits, d) }
     fun back() { digits = digits.dropLast(1) }
 
     Column(
         Modifier
             .graphicsLayer { val s = 0.92f + 0.08f * enter.value; scaleX = s; scaleY = s; alpha = enter.value }
-            .width(380.dp)
+            .width(400.dp)
             .background(c.s1, RoundedCornerShape(24.dp))
             .padding(horizontal = 28.dp, vertical = 24.dp)
             .onPreviewKeyEvent { e ->
@@ -180,8 +187,8 @@ private fun ChannelNumberPad(channels: List<Channel>, onTune: (Channel) -> Unit,
         Spacer(Modifier.height(8.dp))
         Text(
             if (digits.isEmpty()) stringResource(R.string.numpad_placeholder) else digits,
-            style = numberStyle(56.sp), color = if (digits.isEmpty()) c.t3 else c.tx,
-            maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            style = numberStyle(52.sp), color = if (digits.isEmpty()) c.t3 else c.tx,
+            maxLines = 1, softWrap = false, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
         // Thin countdown under the number: drains over the auto-commit delay.
         Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(3.dp).background(c.line, RoundedCornerShape(2.dp))) {

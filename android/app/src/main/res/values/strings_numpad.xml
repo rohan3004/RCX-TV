@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="numpad_title">Go to channel</string>
-    <string name="numpad_placeholder">- - -</string>
+    <string name="numpad_placeholder">- - - -</string>
     <string name="numpad_no_channel">No channel</string>
     <string name="numpad_clear">Clear</string>
 </resources>

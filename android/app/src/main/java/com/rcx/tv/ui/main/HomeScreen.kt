@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -251,61 +253,92 @@ private fun HomeHero(
     val c = Rcx.colors
     val ch = hero()
     val prog = program()
-    // Pre-rendered scrims (one gradient object each, drawn as a rect: no blur, no extra pass).
-    val sideScrim = remember(c.scrim) { Brush.horizontalGradient(listOf(c.scrim.copy(alpha = 0.85f), c.scrim.copy(alpha = 0.35f), Color.Transparent)) }
-    val bottomScrim = remember(c.bg) { Brush.verticalGradient(0.55f to Color.Transparent, 1f to c.bg) }
-    // About 45% of the window height (min 240dp) so it is right at every density; the content below is
-    // sized to fit 240dp without clipping at the top.
-    val heroHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp.coerceAtLeast(240.dp)
-    Box(Modifier.fillMaxWidth().height(heroHeight)) {
-        // Backdrop: the show's picture if the guide has one, else a quiet gradient from the surface colour.
-        Crossfade(targetState = prog?.posterUrl, animationSpec = tween(RcxMotion.HeroCrossfade), label = "heroArt", modifier = Modifier.fillMaxSize()) { url ->
-            if (url != null) {
-                AsyncImage(
-                    model = rememberRcxImageRequest(url, 960.dp, 540.dp, opaque = false, crossfadeMs = 150),
-                    contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                )
-            } else Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(c.s2, c.bg))))
-        }
-        Box(Modifier.fillMaxSize().drawBehind { drawRect(sideScrim); drawRect(bottomScrim) })
-        Column(
-            Modifier.align(Alignment.BottomStart).fillMaxHeight().padding(start = RcxDimens.safeH, bottom = RcxDimens.s4, top = RcxDimens.s2)
-                .width(640.dp),
-            verticalArrangement = Arrangement.Bottom,
-        ) {
-            @Suppress("UnusedCrossfadeTargetStateParameter")
-            Crossfade(targetState = ch?.id to prog?.title, animationSpec = tween(RcxMotion.HeroCrossfade), label = "heroText") { _ ->
-                Column {
-                    if (ch != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.background(c.live, RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 3.dp)) {
-                                Text(stringResource(R.string.home_hero_live), style = Rcx.type.caption, color = Color.White, maxLines = 1)
+    val windowH = LocalConfiguration.current.screenHeightDp.dp
+    // Sized from the window: a 16:9 art area on the right (~58% of the content width), the hero never above
+    // 62% of the window height; the text column takes what is left of the width.
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val vPad = RcxDimens.s3
+        val contentW = (maxWidth - RcxDimens.safeH * 2).coerceAtLeast(320.dp)
+        val maxHeroH = (windowH * 0.62f).coerceAtLeast(240.dp)
+        var artW = contentW * 0.58f
+        var artH = artW * 9f / 16f
+        if (artH + vPad * 2 > maxHeroH) { artH = (maxHeroH - vPad * 2).coerceAtLeast(120.dp); artW = artH * 16f / 9f }
+        val heroHeight = artH + vPad * 2
+        val textW = (contentW - artW - RcxDimens.s6).coerceAtLeast(260.dp)
+        val edgeScrim = remember(c.bg) { Brush.horizontalGradient(0f to c.bg, 0.35f to c.bg.copy(alpha = 0.45f), 1f to Color.Transparent) }
+
+        Box(Modifier.fillMaxWidth().height(heroHeight).background(c.bg)) {
+            // Artwork: natural aspect inside a 16:9 slot, never stretched.
+            Box(
+                Modifier.align(Alignment.CenterEnd).padding(end = RcxDimens.safeH).size(artW, artH)
+                    .clip(RoundedCornerShape(16.dp)).background(c.s1),
+            ) {
+                Crossfade(targetState = prog?.posterUrl, animationSpec = tween(RcxMotion.HeroCrossfade), label = "heroArt", modifier = Modifier.fillMaxSize()) { url ->
+                    if (url != null) {
+                        var ratio by remember(url) { mutableStateOf(0f) }
+                        AsyncImage(
+                            model = rememberRcxImageRequest(url, 960.dp, 540.dp, opaque = false, crossfadeMs = 150),
+                            contentDescription = null,
+                            contentScale = heroContentScale(ratio),
+                            modifier = Modifier.fillMaxSize(),
+                            onSuccess = { st ->
+                                val sz = st.painter.intrinsicSize
+                                ratio = if (sz.height > 0f && sz.height.isFinite() && sz.width.isFinite()) sz.width / sz.height else 0f
+                            },
+                        )
+                    } else if (ch != null) {
+                        ChannelPlate(ch.logoUrl, 200.dp, 112.dp, Modifier.align(Alignment.Center))
+                    }
+                }
+                // Soft blend from the page background into the art's left edge.
+                Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(artW * 0.3f).drawBehind { drawRect(edgeScrim) })
+            }
+            Column(
+                Modifier.align(Alignment.CenterStart).fillMaxHeight()
+                    .padding(start = RcxDimens.safeH, top = RcxDimens.s2, bottom = RcxDimens.s2).width(textW),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                @Suppress("UnusedCrossfadeTargetStateParameter")
+                Crossfade(targetState = ch?.id to prog?.title, animationSpec = tween(RcxMotion.HeroCrossfade), label = "heroText") { _ ->
+                    Column {
+                        if (ch != null) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.background(c.live, RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 3.dp)) {
+                                    Text(stringResource(R.string.home_hero_live), style = Rcx.type.caption, color = Color.White, maxLines = 1)
+                                }
+                                Spacer(Modifier.width(RcxDimens.s3))
+                                ChannelPlate(ch.logoUrl, 64.dp, 36.dp)
+                                Spacer(Modifier.width(RcxDimens.s3))
+                                Text(ch.name, style = Rcx.type.callout, color = c.t2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                             }
-                            Spacer(Modifier.width(RcxDimens.s3))
-                            ChannelPlate(ch.logoUrl, 64.dp, 36.dp)
-                            Spacer(Modifier.width(RcxDimens.s3))
-                            Text(ch.name, style = Rcx.type.callout, color = c.t2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        Spacer(Modifier.height(RcxDimens.s2))
-                        Text(prog?.title ?: ch.name, style = Rcx.type.title1, color = c.tx, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (prog != null) {
-                            Text("${formatTime(prog.startMs)} – ${formatTime(prog.stopMs)}", style = Rcx.type.callout, color = c.t2, maxLines = 1)
-                            RcxProgress(prog.progress(now), Modifier.padding(top = RcxDimens.s2).width(420.dp), height = 4.dp)
+                            Spacer(Modifier.height(RcxDimens.s3))
+                            Text(prog?.title ?: ch.name, style = Rcx.type.title1, color = c.tx, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            if (prog != null) {
+                                Spacer(Modifier.height(RcxDimens.s1))
+                                Text("${formatTime(prog.startMs)} – ${formatTime(prog.stopMs)}", style = Rcx.type.callout, color = c.t2, maxLines = 1)
+                                RcxProgress(prog.progress(now), Modifier.padding(top = RcxDimens.s3).fillMaxWidth(0.8f), height = 4.dp)
+                            }
                         }
                     }
                 }
-            }
-            Spacer(Modifier.height(RcxDimens.s3))
-            Row(horizontalArrangement = Arrangement.spacedBy(RcxDimens.s3), modifier = Modifier.onFocusChanged { if (it.hasFocus) onFocused() }.focusGroup()) {
-                RcxButton(
-                    stringResource(R.string.home_watch), onClick = onWatch, icon = Icons.Filled.PlayArrow, primary = true,
-                    modifier = Modifier.focusRequester(watchFocus), minHeight = 48.dp, fontSize = 18.sp,
-                )
-                RcxButton(stringResource(R.string.home_hero_browse), onClick = onBrowse, minHeight = 48.dp, fontSize = 18.sp)
-                RcxButton(stringResource(R.string.settings_channel_languages), onClick = onLanguages, minHeight = 48.dp, fontSize = 18.sp)
+                Spacer(Modifier.height(RcxDimens.s4))
+                Row(horizontalArrangement = Arrangement.spacedBy(RcxDimens.s3), modifier = Modifier.onFocusChanged { if (it.hasFocus) onFocused() }.focusGroup()) {
+                    RcxButton(
+                        stringResource(R.string.home_watch), onClick = onWatch, icon = Icons.Filled.PlayArrow, primary = true,
+                        modifier = Modifier.focusRequester(watchFocus).rcxPrimaryFocus(), minHeight = 48.dp, fontSize = 18.sp,
+                    )
+                    RcxButton(stringResource(R.string.home_hero_browse), onClick = onBrowse, minHeight = 48.dp, fontSize = 18.sp)
+                    RcxButton(stringResource(R.string.settings_channel_languages), onClick = onLanguages, minHeight = 48.dp, fontSize = 18.sp)
+                }
             }
         }
     }
+}
+
+/** Crop only when the artwork is within ±6% of 16:9; otherwise (4:3, posters, unknown size) Fit, letterboxed. */
+internal fun heroContentScale(ratio: Float): ContentScale {
+    val wide = 16f / 9f
+    return if (ratio > 0f && kotlin.math.abs(ratio - wide) / wide <= 0.06f) ContentScale.Crop else ContentScale.Fit
 }
 
 // ───────────────────────── Shelves ─────────────────────────
