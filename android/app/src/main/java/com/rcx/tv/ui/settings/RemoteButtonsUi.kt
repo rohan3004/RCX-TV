@@ -62,7 +62,7 @@ internal fun remoteProfileLabel(map: RemoteKeyMap): String =
 internal val remoteGroups: List<Pair<Int, List<RemoteAction>>> = listOf(
     R.string.remote_section_navigate to listOf(
         RemoteAction.ChannelUp, RemoteAction.ChannelDown, RemoteAction.PreviousChannel, RemoteAction.ChannelList,
-        RemoteAction.NumberEntry, RemoteAction.Guide, RemoteAction.Search,
+        RemoteAction.NumberEntry, RemoteAction.Search,
     ),
     R.string.remote_section_playback to listOf(
         RemoteAction.PlayPause, RemoteAction.SeekBack, RemoteAction.SeekForward, RemoteAction.GoLive,

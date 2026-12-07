@@ -1,17 +1,15 @@
 package com.rcx.tv.ui.main
 
 /** TV navigation rail tabs. Order here is the order on screen. */
-enum class TvTab { Home, Live, Favorites, Guide, Search, Settings }
+enum class TvTab { Home, Live, Favorites, Search, Settings }
 
 /**
- * Tabs to show. Guide goes in simple mode (and with JioTV off, which `LocalSimpleMode` already folds in);
- * Favorites only exists once there is a favourite.
+ * Tabs to show. Favorites only exists once there is a favourite.
  */
-fun shellTabs(simple: Boolean, hasFavorites: Boolean): List<TvTab> = buildList {
+fun shellTabs(hasFavorites: Boolean): List<TvTab> = buildList {
     add(TvTab.Home)
     add(TvTab.Live)
     if (hasFavorites) add(TvTab.Favorites)
-    if (!simple) add(TvTab.Guide)
     add(TvTab.Search)
     add(TvTab.Settings)
 }

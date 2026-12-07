@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 object RcxFocusMath {
     const val CardScale = 1.08f
     const val PanelScale = 1.04f
-    /** Dense grids (Live TV tiles, guide cells) scale less so neighbours are not covered. */
+    /** Dense grids (Live TV tiles) scale less so neighbours are not covered. */
     const val GridScale = 1.05f
     const val PressedShrink = 0.03f
 

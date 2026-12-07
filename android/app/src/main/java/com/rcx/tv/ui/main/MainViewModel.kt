@@ -557,11 +557,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Set by "Replay earlier shows": the guide opens on this channel's row, a little back in time. */
-    private val _guideFocusChannel = MutableStateFlow<String?>(null)
-    val guideFocusChannel: StateFlow<String?> = _guideFocusChannel.asStateFlow()
-    fun requestGuideFocus(channelId: String) { _guideFocusChannel.value = channelId }
-    fun consumeGuideFocus() { _guideFocusChannel.value = null }
 
     fun retry() {
         hasLoaded = false

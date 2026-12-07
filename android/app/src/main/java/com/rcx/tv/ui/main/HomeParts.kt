@@ -212,7 +212,7 @@ fun CategoryChip(label: String, count: Int, selected: Boolean, onClick: () -> Un
     }
 }
 
-/** Labelled top action on TV / tablet headers (Search, Guide, Settings). */
+/** Labelled top action on TV / tablet headers (Search, Settings). */
 @Composable
 fun HeaderAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = Rcx.colors
@@ -226,5 +226,5 @@ fun HeaderAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageV
     }
 }
 
-/** Simple mode (Settings → Mode), or JioTV turned off (the guide is Jio's): the tab bar leaves out Guide. */
+/** Simple mode (Settings → Mode), or JioTV turned off. */
 val LocalSimpleMode = androidx.compose.runtime.compositionLocalOf { false }

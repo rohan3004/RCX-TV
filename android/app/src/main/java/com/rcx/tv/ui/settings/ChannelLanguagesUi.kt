@@ -40,7 +40,7 @@ import com.rcx.tv.ui.main.MainViewModel
 
 /**
  * Settings → Channels → Channel Languages: select which languages to show or hide in the app.
- * Applies across Home, Categories, Guide, Search, and Player.
+ * Applies across Home, Categories, Search, and Player.
  */
 @Composable
 internal fun ChannelLanguagesScreen(

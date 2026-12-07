@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import com.rcx.tv.ui.main.rcxPrimaryFocus
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -68,7 +69,6 @@ import com.rcx.tv.ui.main.MainViewModel
 fun SearchScreen(
     viewModel: MainViewModel,
     onChannelClick: (Int, String?) -> Unit,
-    onOpenGuide: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val c = Rcx.colors
@@ -188,10 +188,6 @@ fun SearchScreen(
     menuChannel?.let { ch ->
         val actions = buildList {
             add(com.rcx.tv.ui.main.ChannelAction(rcxRes.getString(R.string.home_watch)) { playChannel(ch) })
-            if (ch.isCatchup && onOpenGuide != null) add(com.rcx.tv.ui.main.ChannelAction(rcxRes.getString(R.string.home_action_replay_earlier), rcxRes.getString(R.string.home_action_replay_earlier_note)) {
-                viewModel.requestGuideFocus(ch.id)
-                onOpenGuide()
-            })
         }
         com.rcx.tv.ui.main.ChannelActionsDialog(ch, actions) { menuChannel = null }
     }
@@ -246,6 +242,7 @@ fun SearchScreen(
                             .fillMaxWidth()
                             .onFocusChanged { fieldFocused = it.hasFocus }
                             .focusRequester(fieldFocus)
+                            .rcxPrimaryFocus()
                             .focusable(),
                         textStyle = (Rcx.type.title3).copy(color = c.tx),
                         cursorBrush = SolidColor(c.acc),

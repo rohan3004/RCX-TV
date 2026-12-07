@@ -110,7 +110,6 @@ fun MainScreen(
     onChannelClick: (Int, String?) -> Unit,
     onSettingsClick: () -> Unit,
     onSearchClick: () -> Unit = {},
-    onGuideClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: MainViewModel = viewModel(),
 ) {
@@ -232,11 +231,6 @@ fun MainScreen(
     fun actionsFor(ch: Channel): List<ChannelAction> = buildList {
         val isFav = favoriteChannels.contains(ch.id)
         add(ChannelAction(rcxRes.getString(R.string.home_watch)) { play(ch) })
-        // Catch-up: the guide, on this channel, a little back in time (Jio keeps 7 days).
-        if (ch.isCatchup) add(ChannelAction(rcxRes.getString(R.string.home_action_replay_earlier), rcxRes.getString(R.string.home_action_replay_earlier_note)) {
-            viewModel.requestGuideFocus(ch.id)
-            onGuideClick()
-        })
         add(
             if (isFav) ChannelAction(rcxRes.getString(R.string.home_action_remove_favourite), confirm = rcxRes.getString(R.string.home_confirm_remove_favourite, ch.name)) { viewModel.toggleFavorite(ch.id) }
             else ChannelAction(rcxRes.getString(R.string.home_action_add_favourite)) { viewModel.toggleFavorite(ch.id) }
@@ -310,9 +304,18 @@ fun MainScreen(
         else restoreId?.takeIf { id -> shown.any { it.id == id } } ?: shown.firstOrNull { it.id == lastChannelId }?.id ?: shown.firstOrNull()?.id
     }
     var initialFocusDone by remember { mutableStateOf(false) }
+    // True while focus is in the category column (the page's primary target): the initial focus must not pull it away.
+    var catFocused by remember { mutableStateOf(false) }
+    // Simple mode has no category column, and Favourites lands on its first item: the primary target is the channel focus normally lands on.
+    val primaryHolder = LocalPrimaryFocus.current
+    if (simple || isFavoritesGroup) androidx.compose.runtime.DisposableEffect(primaryHolder, simple || isFavoritesGroup) {
+        primaryHolder?.register(targetFocus)
+        onDispose { primaryHolder?.unregister(targetFocus) }
+    }
     // Touch devices get no initial focus highlight (a focus ring there reads as "selected").
     LaunchedEffect(focusTargetId, gridPref, gridCols) {
         if (initialFocusDone || focusTargetId == null || movingId != null || gridPref == null) return@LaunchedEffect
+        if (catFocused) { initialFocusDone = true; return@LaunchedEffect }
         if (grid && gridCols == 0) return@LaunchedEffect // wait for the grid's first measure
         val idx = shown.indexOfFirst { it.id == focusTargetId }
         if (grid) gridState.scrollToItem(gridScrollTarget(idx.coerceAtLeast(0), gridCols))
@@ -347,14 +350,10 @@ fun MainScreen(
     }
 
     val keys = Modifier.onPreviewKeyEvent { e ->
-        // Remote buttons: the keys mapped to Programme guide / Search open them from here too.
+        // Remote buttons: the key mapped to Search opens it from here too.
         if (movingId == null) {
             val n = e.nativeKeyEvent
             when (remoteMap.actionFor(n.keyCode, n.scanCode, hold = false)) {
-                com.rcx.tv.data.RemoteAction.Guide -> {
-                    if (e.type == KeyEventType.KeyDown && n.repeatCount == 0) onGuideClick()
-                    return@onPreviewKeyEvent true
-                }
                 com.rcx.tv.data.RemoteAction.Search -> {
                     if (e.type == KeyEventType.KeyDown && n.repeatCount == 0) { viewModel.requestVoiceSearch(); onSearchClick() }
                     return@onPreviewKeyEvent true
@@ -505,7 +504,7 @@ fun MainScreen(
                     categories = categories, selected = group, count = displayChannels.size, simple = simple,
                     sources = sources, source = source, sourceCounts = sourceCounts, onSource = ::selectSource,
                     onSelect = { viewModel.setSelectedGroup(it) }, selectOnFocus = movingId == null,
-                    onSearch = onSearchClick, onGuide = onGuideClick, onSettings = onSettingsClick,
+                    onSearch = onSearchClick, onSettings = onSettingsClick, onCategoriesFocus = { catFocused = it },
                     movingName = movingId?.let { id -> shown.firstOrNull { it.id == id }?.name },
                     movingPos = movingId?.let { id -> shown.indexOfFirst { it.id == id } + 1 } ?: 0, total = shown.size,
                     grid = grid, onViewSelect = onViewSelect, onLanguages = { showLanguages = true },
@@ -587,7 +586,7 @@ private fun WideHome(
     onSelect: (String) -> Unit,
     selectOnFocus: Boolean,
     onSearch: () -> Unit,
-    onGuide: () -> Unit,
+    onCategoriesFocus: (Boolean) -> Unit = {},
     onSettings: () -> Unit,
     movingName: String?,
     movingPos: Int,
@@ -639,7 +638,7 @@ private fun WideHome(
           if (!simple) {
             LazyColumn(
                 state = catState,
-                modifier = Modifier.width(190.dp).fillMaxHeight().focusRestorer().focusGroup(),
+                modifier = Modifier.width(190.dp).fillMaxHeight().onFocusChanged { onCategoriesFocus(it.hasFocus) }.focusRestorer().focusGroup(),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 // Sources first (only when there is more than one), then the chosen source's categories.
@@ -659,7 +658,9 @@ private fun WideHome(
                 items(categories, key = { it.key }) { cat ->
                     CategoryRow(
                         cat.label, cat.count, cat.key == selected, onClick = { onSelect(cat.key) },
-                        modifier = if (selectOnFocus) Modifier.onFocusChanged { if (it.isFocused && cat.key != selected) onSelect(cat.key) } else Modifier,
+                        modifier = (if (selectOnFocus) Modifier.onFocusChanged { if (it.isFocused && cat.key != selected) onSelect(cat.key) } else Modifier)
+                            // Where focus lands when the user enters the page from the rail: the selected category.
+                            .then(if (cat.key == selected && selected != MainViewModel.GROUP_FAVORITES) Modifier.rcxPrimaryFocus() else Modifier),
                         height = 36.dp, fontSize = 15.sp,
                     )
                 }

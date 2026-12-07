@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Settings → Categories: every category with Shown / Hidden. OK (or tap) opens Show/Hide, Move up,
- * Move down, Move to top. "All channels" can't be hidden. Applies to Home, Guide and the player.
+ * Move down, Move to top. "All channels" can't be hidden. Applies to Home and the player.
  */
 @Composable
 internal fun CategoriesScreen(modifier: Modifier, groups: List<String>, onClose: () -> Unit) {

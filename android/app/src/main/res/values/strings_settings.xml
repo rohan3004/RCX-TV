@@ -258,7 +258,6 @@
     <string name="remote_action_quick_menu">Quick menu</string>
     <string name="remote_action_options">Player options</string>
     <string name="remote_action_favourite">Favourite on or off</string>
-    <string name="remote_action_guide">Programme guide</string>
     <string name="remote_action_channel_list">Channel list</string>
     <string name="remote_action_channel_up">Channel up</string>
     <string name="remote_action_channel_down">Channel down</string>
@@ -278,7 +277,7 @@
 
     <!-- Remote types -->
     <string name="remote_profile_standard">Standard Android TV remote</string>
-    <string name="remote_profile_standard_desc">Colour buttons, Guide, Menu and Last channel</string>
+    <string name="remote_profile_standard_desc">Colour buttons, Menu and Last channel</string>
     <string name="remote_profile_fire_tv">Fire TV remote</string>
     <string name="remote_profile_fire_tv_desc">Menu, rewind and fast-forward buttons</string>
     <string name="remote_profile_basic">Basic remote</string>

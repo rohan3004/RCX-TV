@@ -1,6 +1,5 @@
 <resources>
     <string name="nav_live_tv">लाइव चैनल</string>
-    <string name="nav_guide">टीवी गाइड</string>
     <string name="nav_search">खोजें</string>
     <string name="nav_settings">सेटिंग्स</string>
     <string name="nav_key_hold_ok">OK दबाए रखें</string>
@@ -19,7 +18,6 @@
     <string name="nav_hint_cancel">रद्द करें</string>
     <string name="nav_hint_results">नतीजे</string>
     <string name="nav_hint_close_search">खोज बंद करें</string>
-    <string name="nav_hint_close_guide">गाइड बंद करें</string>
 
     <string name="home_title">लाइव चैनल</string>
     <string name="home_cat_favourites">फ़ेवरेट</string>
@@ -45,8 +43,6 @@
     <string name="home_saved">सेव है</string>
     <string name="home_favourite">फ़ेवरेट</string>
     <string name="home_options_for">%s के विकल्प</string>
-    <string name="home_action_replay_earlier">पुराने शो दोबारा देखें</string>
-    <string name="home_action_replay_earlier_note">पिछले 7 दिनों के शो</string>
     <string name="home_action_remove_favourite">फ़ेवरेट से हटाएँ</string>
     <string name="home_action_remove">हटाएँ</string>
     <string name="home_confirm_remove_favourite">%s को फ़ेवरेट से हटाएँ?</string>
@@ -111,32 +107,7 @@
     <string name="time_ends_at">%s पर ख़त्म</string>
     <string name="time_starts_at">%s पर शुरू</string>
 
-    <string name="guide_title">गाइड</string>
-    <string name="guide_header_line">%1$s · %2$s</string>
-    <string name="guide_cat_replay">रीप्ले</string>
-    <string name="guide_loading_channels">चैनल लोड हो रहे हैं…</string>
-    <string name="guide_no_channels_in_category">इस कैटेगरी में कोई चैनल नहीं है।</string>
-    <string name="guide_off_message">प्रोग्राम गाइड बंद है। आगे क्या आएगा, यह देखने के लिए इसे चालू करें।</string>
-    <string name="guide_turn_on">प्रोग्राम गाइड चालू करें</string>
-    <string name="guide_open_settings">सेटिंग्स खोलें</string>
-    <string name="guide_ok_to_replay">OK दबाकर रीप्ले करें</string>
-    <string name="guide_not_replayable">रीप्ले नहीं हो सकता</string>
-    <string name="guide_no_guide_for_channel">इस चैनल की गाइड नहीं है</string>
-    <string name="guide_nothing_scheduled">कुछ तय नहीं है</string>
-    <string name="guide_watch">देखें</string>
-    <string name="guide_details">जानकारी</string>
-    <string name="guide_earlier">पहले</string>
-    <string name="guide_now">अभी</string>
-    <string name="guide_later">बाद में</string>
-    <string name="guide_replay_available">रीप्ले हो सकता है</string>
-    <string name="guide_can_be_replayed">रीप्ले हो सकता है</string>
-    <string name="guide_already_shown">दिखाया जा चुका है</string>
-    <string name="guide_on_now">अभी चल रहा है</string>
-    <string name="guide_detail_line">%1$s · %2$s – %3$s · %4$s</string>
-    <string name="guide_no_programme_info">प्रोग्राम की जानकारी नहीं है।</string>
-    <string name="guide_watch_live">चैनल लाइव देखें</string>
     <string name="guide_watch_from_start">शुरू से देखें</string>
-    <string name="guide_close">बंद करें</string>
 
     <string name="search_title">खोजें</string>
     <string name="search_field_label">चैनल का नाम</string>
@@ -157,6 +128,4 @@
     <string name="home_hero_live">लाइव</string>
     <string name="home_hero_browse">सभी चैनल देखें</string>
     <string name="home_hero_empty">आपके चैनल यहां दिखेंगे</string>
-    <string name="guide_prev_day">पिछला दिन</string>
-    <string name="guide_next_day">अगला दिन</string>
 </resources>

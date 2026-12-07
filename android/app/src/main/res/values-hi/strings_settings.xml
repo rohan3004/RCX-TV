@@ -258,7 +258,6 @@
     <string name="remote_action_quick_menu">क्विक मेन्यू</string>
     <string name="remote_action_options">प्लेयर के विकल्प</string>
     <string name="remote_action_favourite">फ़ेवरेट चालू या बंद</string>
-    <string name="remote_action_guide">प्रोग्राम गाइड</string>
     <string name="remote_action_channel_list">चैनल लिस्ट</string>
     <string name="remote_action_channel_up">अगला चैनल</string>
     <string name="remote_action_channel_down">पिछला चैनल</string>

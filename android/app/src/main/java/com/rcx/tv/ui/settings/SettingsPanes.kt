@@ -134,7 +134,9 @@ internal fun SettingsTwoPane(
                     RcxClickable(
                         onClick = { runCatching { detailFocus.requestFocus() } },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                            .then(if (g === groups.first()) Modifier.focusRequester(initialGroupFocus) else Modifier),
+                            .then(if (g === groups.first()) Modifier.focusRequester(initialGroupFocus) else Modifier)
+                            // Where focus lands when the user enters the page from the rail: the selected group.
+                            .then(if (isSel) Modifier.rcxPrimaryFocus() else Modifier),
                         shape = RoundedCornerShape(14.dp),
                         container = Color.Transparent,
                         focusedScale = 1.03f,

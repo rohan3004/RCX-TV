@@ -146,8 +146,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
 
     // Initial focus so the first D-pad press works on entry (previously nothing was focused).
     val firstItemFocus = remember { FocusRequester() }
-    // Touch screens get no initial focus highlight; TV lands on the first setting.
-    LaunchedEffect(Unit) { runCatching { firstItemFocus.requestFocus() } }
+    // Initial focus comes from the shell (the selected sidebar group, see rcxPrimaryFocus), not from here.
 
     val bufferOptions = listOf(
         30 to stringResource(R.string.settings_buffer_30),

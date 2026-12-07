@@ -31,11 +31,11 @@ class RemoteKeysTest {
     }
 
     @Test fun standardColourKeys() {
-        assertEquals(RemoteAction.Guide, std.actionFor(KeyEvent.KEYCODE_PROG_RED, 0, false))
+        assertNull(std.actionFor(KeyEvent.KEYCODE_PROG_RED, 0, false))
         assertEquals(RemoteAction.Language, std.actionFor(KeyEvent.KEYCODE_PROG_GREEN, 0, false))
         assertEquals(RemoteAction.Quality, std.actionFor(KeyEvent.KEYCODE_PROG_YELLOW, 0, false))
         assertEquals(RemoteAction.Sleep, std.actionFor(KeyEvent.KEYCODE_PROG_BLUE, 0, false))
-        assertEquals(RemoteAction.Guide, std.actionFor(KeyEvent.KEYCODE_GUIDE, 0, false))
+        assertNull(std.actionFor(KeyEvent.KEYCODE_GUIDE, 0, false))
         assertEquals(RemoteAction.PreviousChannel, std.actionFor(KeyEvent.KEYCODE_LAST_CHANNEL, 0, false))
     }
 
@@ -47,11 +47,11 @@ class RemoteKeysTest {
     // ── Hold slot ──
 
     @Test fun holdIsItsOwnSlot() {
-        val m = done(std.assign(RemoteAction.Favourite, KeySpec(KeyEvent.KEYCODE_PROG_RED, hold = true)))
-        assertEquals(RemoteAction.Favourite, m.actionFor(KeyEvent.KEYCODE_PROG_RED, 0, true))
-        assertEquals(RemoteAction.Guide, m.actionFor(KeyEvent.KEYCODE_PROG_RED, 0, false))
-        assertTrue(m.hasHold(KeyEvent.KEYCODE_PROG_RED, 0))
-        assertFalse(std.hasHold(KeyEvent.KEYCODE_PROG_RED, 0))
+        val m = done(std.assign(RemoteAction.Favourite, KeySpec(KeyEvent.KEYCODE_PROG_GREEN, hold = true)))
+        assertEquals(RemoteAction.Favourite, m.actionFor(KeyEvent.KEYCODE_PROG_GREEN, 0, true))
+        assertEquals(RemoteAction.Language, m.actionFor(KeyEvent.KEYCODE_PROG_GREEN, 0, false))
+        assertTrue(m.hasHold(KeyEvent.KEYCODE_PROG_GREEN, 0))
+        assertFalse(std.hasHold(KeyEvent.KEYCODE_PROG_GREEN, 0))
     }
 
     @Test fun holdArrowCanTakeAnAction() {
@@ -63,9 +63,9 @@ class RemoteKeysTest {
     // ── Locked keys ──
 
     @Test fun backIsAlwaysLocked() {
-        assertEquals(AssignResult.Locked, std.assign(RemoteAction.Guide, KeySpec(KeyEvent.KEYCODE_BACK)))
-        assertEquals(AssignResult.Locked, std.assign(RemoteAction.Guide, KeySpec(KeyEvent.KEYCODE_BACK, hold = true)))
-        assertEquals(AssignResult.Locked, std.assign(RemoteAction.Guide, KeySpec(KeyEvent.KEYCODE_ESCAPE)))
+        assertEquals(AssignResult.Locked, std.assign(RemoteAction.Mute, KeySpec(KeyEvent.KEYCODE_BACK)))
+        assertEquals(AssignResult.Locked, std.assign(RemoteAction.Mute, KeySpec(KeyEvent.KEYCODE_BACK, hold = true)))
+        assertEquals(AssignResult.Locked, std.assign(RemoteAction.Mute, KeySpec(KeyEvent.KEYCODE_ESCAPE)))
     }
 
     @Test fun okAndArrowTapsAreLocked() {
@@ -93,19 +93,19 @@ class RemoteKeysTest {
 
     @Test fun conflictNamesTheOwner() {
         assertEquals(
-            AssignResult.Conflict(RemoteAction.Guide),
-            std.assign(RemoteAction.Favourite, KeySpec(KeyEvent.KEYCODE_PROG_RED)),
+            AssignResult.Conflict(RemoteAction.Language),
+            std.assign(RemoteAction.Favourite, KeySpec(KeyEvent.KEYCODE_PROG_GREEN)),
         )
     }
 
     @Test fun replaceMovesTheKey() {
-        val m = done(std.assign(RemoteAction.Favourite, KeySpec(KeyEvent.KEYCODE_PROG_RED), replace = true))
-        assertEquals(RemoteAction.Favourite, m.actionFor(KeyEvent.KEYCODE_PROG_RED, 0, false))
-        assertEquals(listOf(KeySpec(KeyEvent.KEYCODE_GUIDE)), m.keysFor(RemoteAction.Guide))
+        val m = done(std.assign(RemoteAction.Favourite, KeySpec(KeyEvent.KEYCODE_PROG_GREEN), replace = true))
+        assertEquals(RemoteAction.Favourite, m.actionFor(KeyEvent.KEYCODE_PROG_GREEN, 0, false))
+        assertEquals(listOf(KeySpec(KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK)), m.keysFor(RemoteAction.Language))
     }
 
     @Test fun sameKeyOnSameActionIsAlreadySet() {
-        assertEquals(AssignResult.AlreadySet, std.assign(RemoteAction.Guide, KeySpec(KeyEvent.KEYCODE_PROG_RED)))
+        assertEquals(AssignResult.AlreadySet, std.assign(RemoteAction.Language, KeySpec(KeyEvent.KEYCODE_PROG_GREEN)))
     }
 
     @Test fun anActionCanHaveSeveralKeys() {
@@ -128,8 +128,8 @@ class RemoteKeysTest {
     }
 
     @Test fun knownKeyCodeIgnoresScanCode() {
-        assertEquals(RemoteAction.Guide, std.actionFor(KeyEvent.KEYCODE_PROG_RED, 398, false))
-        assertEquals(KeySpec(KeyEvent.KEYCODE_PROG_RED), KeySpec.of(KeyEvent.KEYCODE_PROG_RED, 398))
+        assertEquals(RemoteAction.Language, std.actionFor(KeyEvent.KEYCODE_PROG_GREEN, 398, false))
+        assertEquals(KeySpec(KeyEvent.KEYCODE_PROG_GREEN), KeySpec.of(KeyEvent.KEYCODE_PROG_GREEN, 398))
     }
 
     // ── Profiles ──
