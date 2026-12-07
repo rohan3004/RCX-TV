@@ -66,7 +66,7 @@ android {
       shaders = false
     }
 
-    // Only ship the UI languages JTV supports; drops ~80 locales of AndroidX/Material strings.
+    // Only ship the UI languages RCX-TV supports; drops ~80 locales of AndroidX/Material strings.
     androidResources {
       localeFilters += listOf("en", "hi")
     }
@@ -164,18 +164,18 @@ dependencies {
 }
 
 // Dev convenience: after every RELEASE build (fast, minified, release-signed), copy the APK to the folder
-// named by the `jtvLabApkDir` Gradle property (set per machine in ~/.gradle/gradle.properties, not in the
-// repo) as JTV-v<versionName>-build<N>.apk, where N counts up on this machine (~/.gradle/jtv-build-number).
-providers.gradleProperty("jtvLabApkDir").orNull?.let { labDir ->
+// named by the `rcxApkDir` Gradle property (set per machine in ~/.gradle/gradle.properties, not in the
+// repo) as RCX-TV-v<versionName>-build<N>.apk, where N counts up on this machine (~/.gradle/rcx-build-number).
+providers.gradleProperty("rcxApkDir").orNull?.let { labDir ->
   tasks.matching { it.name == "assembleRelease" }.configureEach {
     doLast {
       val apk = layout.buildDirectory.file("outputs/apk/release/app-release.apk").get().asFile
       if (apk.exists()) {
-        val counter = File(System.getProperty("user.home"), ".gradle/jtv-build-number")
+        val counter = File(System.getProperty("user.home"), ".gradle/rcx-build-number")
         val n = (counter.takeIf { it.exists() }?.readText()?.trim()?.toIntOrNull() ?: 0) + 1
         counter.writeText(n.toString())
         val dest = file(labDir).apply { mkdirs() }
-        val out = dest.resolve("JTV-v${android.defaultConfig.versionName}-build$n.apk")
+        val out = dest.resolve("RCX-TV-v${android.defaultConfig.versionName}-build$n.apk")
         apk.copyTo(out, overwrite = true)
         println("Release APK copied to $out")
       }
