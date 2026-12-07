@@ -113,7 +113,7 @@ private val RULER_HEIGHT = 28.dp
 private val CELL_GAP = 6.dp
 
 /** Guide-only pseudo category: channels with Jio catch-up. */
-private const val GROUP_REPLAY = "__REPLAY__"
+private const val GROUP_REPLAY = com.rcx.tv.ui.components.CATEGORY_REPLAY
 
 /** What the info header and the dialog describe: a programme (null = channel without guide data) of a channel. */
 private data class GuideFocus(val channel: Channel, val prog: EpgProgram?)
@@ -168,16 +168,21 @@ fun GuideScreen(
     // ── Categories ──
     var category by rememberSaveable { mutableStateOf(MainViewModel.GROUP_ALL) }
     val catPrefs by viewModel.categoryPrefs.collectAsState()
-    val categories = remember(groups, favoriteOrder.isEmpty(), catPrefs) {
-        buildList {
-            add(MainViewModel.GROUP_ALL)
-            // Only the channels Jio lets you replay, so they are easy to find.
-            add(GROUP_REPLAY)
-            if (favoriteOrder.isNotEmpty()) add(MainViewModel.GROUP_FAVORITES)
-            // The guide is Jio's: own-playlist categories have nothing to show here.
-            addAll(groups.filterNot { com.rcx.tv.data.CustomPlaylist.isPlaylistGroup(it) })
-        }.let { catPrefs.arrange(it, MainViewModel.GROUP_ALL) }
+    val rcxRes = androidx.compose.ui.platform.LocalResources.current
+    // The same list as Live Channels (see buildCategoryItems), over the Jio channels the guide covers
+    // (own-playlist categories have nothing to show here).
+    val categoryItems = remember(groups, allChannels, favoriteOrder, catPrefs, rcxRes) {
+        val jio = allChannels.filter { it.source.isEmpty() }.distinctBy { it.id }
+        val favIds = favoriteOrder.toHashSet()
+        com.rcx.tv.ui.components.buildCategoryItems(
+            res = rcxRes,
+            groups = groups.filterNot { com.rcx.tv.data.CustomPlaylist.isPlaylistGroup(it) },
+            counts = allChannels.filter { it.source.isEmpty() }.groupingBy { it.group }.eachCount(),
+            allCount = jio.size, favouriteCount = jio.count { it.id in favIds }, recentCount = 0,
+            replayCount = jio.count { it.isCatchup }, prefs = catPrefs,
+        )
     }
+    val categories = remember(categoryItems) { categoryItems.map { it.key } }
     LaunchedEffect(categories) { if (category !in categories) category = MainViewModel.GROUP_ALL }
     val channels = remember(category, allChannels, favoriteOrder) {
         if (category == GROUP_REPLAY) viewModel.getChannelsByGroup(MainViewModel.GROUP_ALL).filter { it.isCatchup }.distinctBy { it.id }
@@ -365,40 +370,14 @@ fun GuideScreen(
                     onOpenSettings = onOpenSettings,
                 )
                 true -> Row(Modifier.fillMaxSize().padding(start = 12.dp, end = 32.dp, top = 24.dp, bottom = 16.dp)) {
-                    // ── Categories: plain text, amber = selected. Left goes to the rail. ──
-                    LazyColumn(
-                        modifier = Modifier.width(184.dp).fillMaxHeight().focusRestorer().rcxLeftEdgeToRail()
-                            .onPreviewKeyEvent { e ->
-                                if (e.key == Key.DirectionRight && channels.isNotEmpty()) {
-                                    if (e.type == KeyEventType.KeyDown) {
-                                        if (runCatching { entryFocus.requestFocus() }.getOrDefault(false)) return@onPreviewKeyEvent true
-                                        false
-                                    } else false
-                                } else false
-                            },
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        items(categories, key = { it }) { key ->
-                            val selected = key == category
-                            RcxClickable(
-                                onClick = { runCatching { entryFocus.requestFocus() } },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 44.dp)
-                                    .then(if (selected) Modifier.focusRequester(catFocus) else Modifier)
-                                    .then(if (selected && primaryChannelId == null) Modifier.rcxPrimaryFocus() else Modifier)
-                                    .onFocusChanged { if (it.hasFocus && key != category) category = key },
-                            ) { focused ->
-                                Text(
-                                    categoryLabel(key),
-                                    style = textStyle(Rcx.type.callout.fontSize, if (selected) FontWeight.Bold else FontWeight.Medium),
-                                    color = if (focused) c.invTx else if (selected) c.acc else c.t2,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 14.dp, vertical = 8.dp),
-                                )
-                            }
-                        }
-                    }
+                    // ── Categories: the shared column (same as Live Channels). Left goes to the rail. ──
+                    com.rcx.tv.ui.components.CategoryColumn(
+                        items = categoryItems, selected = category, onSelect = { category = it },
+                        selectedFocus = catFocus,
+                        primaryFocus = primaryChannelId == null,
+                        contentAvailable = channels.isNotEmpty(),
+                        enterContent = { runCatching { entryFocus.requestFocus() }.getOrDefault(false) },
+                    )
 
                     // ── Main area ──
                     Column(Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp)) {
@@ -486,12 +465,6 @@ private fun Modifier.matchParentSizeWithStart(start: androidx.compose.ui.unit.Dp
     this.fillMaxSize().padding(start = start)
 
 // ───────────────────────── Helpers ─────────────────────────
-
-@Composable
-private fun categoryLabel(group: String): String = when (group) {
-    GROUP_REPLAY -> stringResource(R.string.guide_cat_replay)
-    else -> com.rcx.tv.ui.main.groupLabel(group)
-}
 
 private fun EpgProgram.isAiring(now: Long) = startMs <= now && now < stopMs
 

@@ -42,6 +42,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Star
+import com.rcx.tv.ui.components.CategoryColumn
+import com.rcx.tv.ui.components.CategoryItem
+import com.rcx.tv.ui.components.buildCategoryItems
 import com.rcx.tv.ui.components.RcxSpinner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -96,9 +99,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-
-/** A category entry shown in the column (TV/tablet) or the chips (phone). */
-private data class Category(val key: String, val label: String, val count: Int)
 
 /**
  * v2 "Everyday" home (approved round-2 mockups D-tv-home, D-tablet-home, D-phone-home):
@@ -186,18 +186,14 @@ fun MainScreen(
         }
     }
     val sourceCounts = remember(displayChannels) { displayChannels.groupingBy { it.source }.eachCount() }
-    val categories = remember(displayChannels, groups, favoritesList, recentCount, ctx, catPrefs, source, sources.size) {
-        val counts = displayChannels.groupingBy { it.group }.eachCount()
-        buildList<Category> {
-            if (favoritesList.isNotEmpty()) add(Category(MainViewModel.GROUP_FAVORITES, rcxRes.getString(R.string.home_cat_favourites), favoritesList.size))
-            if (recentCount > 0) add(Category(MainViewModel.GROUP_RECENT, rcxRes.getString(R.string.home_cat_recent), recentCount))
-            add(Category(MainViewModel.GROUP_ALL, rcxRes.getString(R.string.home_cat_all_channels), displayChannels.size))
-            groups.filter { sources.size < 2 || sourceOf(it) == source }
-                .forEach { add(Category(it, Labels.groupRes(it)?.let(ctx::getString) ?: com.rcx.tv.data.CustomPlaylist.displayGroup(it), counts[it] ?: 0)) }
-        }.let { list ->
-            val byKey = list.associateBy { it.key }
-            catPrefs.arrange(list.map { it.key }, MainViewModel.GROUP_ALL).mapNotNull { byKey[it] }
-        }
+    val categories = remember(displayChannels, groups, favoritesList, recentCount, rcxRes, catPrefs, source, sources.size) {
+        buildCategoryItems(
+            res = rcxRes,
+            groups = groups.filter { sources.size < 2 || sourceOf(it) == source },
+            counts = displayChannels.groupingBy { it.group }.eachCount(),
+            allCount = displayChannels.size, favouriteCount = favoritesList.size, recentCount = recentCount,
+            replayCount = null, prefs = catPrefs,
+        )
     }
     val noFavourites = favoritesList.isEmpty() && allChannels.isNotEmpty()
     LaunchedEffect(simple, group, noFavourites) {
@@ -525,6 +521,7 @@ fun MainScreen(
                     sources = sources, source = source, sourceCounts = sourceCounts, onSource = ::selectSource,
                     onSelect = { viewModel.setSelectedGroup(it) }, selectOnFocus = movingId == null,
                     onSearch = onSearchClick, onSettings = onSettingsClick, onCategoriesFocus = { catFocused = it }, channelPrimary = channelPrimary,
+                    enterContent = { runCatching { targetFocus.requestFocus() }.getOrDefault(false) },
                     movingName = movingId?.let { id -> shown.firstOrNull { it.id == id }?.name },
                     movingPos = movingId?.let { id -> shown.indexOfFirst { it.id == id } + 1 } ?: 0, total = shown.size,
                     grid = grid, onViewSelect = onViewSelect, onLanguages = { showLanguages = true },
@@ -595,7 +592,7 @@ private fun CenterMessage(content: @Composable () -> Unit) {
 
 @Composable
 private fun WideHome(
-    categories: List<Category>,
+    categories: List<CategoryItem>,
     selected: String,
     count: Int,
     simple: Boolean,
@@ -607,6 +604,7 @@ private fun WideHome(
     selectOnFocus: Boolean,
     onSearch: () -> Unit,
     onCategoriesFocus: (Boolean) -> Unit = {},
+    enterContent: () -> Boolean = { false },
     channelPrimary: Boolean = false,
     onSettings: () -> Unit,
     movingName: String?,
@@ -645,49 +643,26 @@ private fun WideHome(
             else SimpleToggle(categories, selected, onSelect, Modifier.padding(end = 20.dp, top = 2.dp))
         }
         Spacer(Modifier.height(14.dp))
-        // Favourites arrive after the channel list; without this the column keeps "All" pinned at the
-        // top (key-based scroll anchoring) and the selected category can sit hidden above the fold.
-        val catState = rememberLazyListState()
-        val selIndex = categories.indexOfFirst { it.key == selected }
-        LaunchedEffect(categories.size, selIndex) {
-            val vis = catState.layoutInfo.visibleItemsInfo
-            if (selIndex >= 0 && (vis.isEmpty() || selIndex <= vis.first().index || selIndex >= vis.last().index)) {
-                catState.scrollToItem((selIndex - 2).coerceAtLeast(0))
-            }
-        }
+        val catFocus = remember { FocusRequester() }
+        var contentFocused by remember { mutableStateOf(false) }
+        // Back from the channels returns to the selected category; from there the shell takes it to the rail.
+        androidx.activity.compose.BackHandler(enabled = !simple && contentFocused && movingName == null) { runCatching { catFocus.requestFocus() } }
         Row(Modifier.weight(1f)) {
           if (!simple) {
-            LazyColumn(
-                state = catState,
-                modifier = Modifier.width(190.dp).fillMaxHeight().onFocusChanged { onCategoriesFocus(it.hasFocus) }.focusRestorer().rcxLeftEdgeToRail(),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                // Sources first (only when there is more than one), then the chosen source's categories.
-                if (sources.size > 1) {
-                    items(sources, key = { "src:" + it.first }) { (id, label) ->
-                        // OK picks a source (not focus, unlike categories): Down must be able to pass the
-                        // other sources to reach this source's categories.
-                        CategoryRow(
-                            label, sourceCounts[id] ?: 0, id == source, onClick = { onSource(id) },
-                            height = 36.dp, fontSize = 15.sp,
-                        )
-                    }
-                    item(key = "src:divider") {
-                        Box(Modifier.padding(vertical = 6.dp, horizontal = 8.dp).fillMaxWidth().height(1.dp).background(c.line))
-                    }
-                }
-                items(categories, key = { it.key }) { cat ->
-                    CategoryRow(
-                        cat.label, cat.count, cat.key == selected, onClick = { onSelect(cat.key) },
-                        modifier = (if (selectOnFocus) Modifier.onFocusChanged { if (it.isFocused && cat.key != selected) onSelect(cat.key) } else Modifier)
-                            // Where focus lands when the user enters the page from the rail: the selected category.
-                            .then(if (!channelPrimary && cat.key == selected && selected != MainViewModel.GROUP_FAVORITES) Modifier.rcxPrimaryFocus() else Modifier),
-                        height = 36.dp, fontSize = 15.sp,
-                    )
-                }
-            }
+            CategoryColumn(
+                items = categories, selected = selected, onSelect = onSelect,
+                modifier = Modifier.onFocusChanged { onCategoriesFocus(it.hasFocus) },
+                selectedFocus = catFocus,
+                // Where focus lands when the user enters the page from the rail: the selected category.
+                primaryFocus = !channelPrimary && selected != MainViewModel.GROUP_FAVORITES,
+                selectOnFocus = selectOnFocus,
+                contentAvailable = total > 0,
+                enterContent = enterContent,
+                sources = sources, source = source, sourceCounts = sourceCounts, onSource = onSource,
+            )
             Spacer(Modifier.width(20.dp))
           }
+          Row(Modifier.weight(1f).fillMaxHeight().onFocusChanged { contentFocused = it.hasFocus }) {
             if (grid) {
                 // Grid: the whole width for cards, the focused channel's details on a strip underneath.
                 Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -700,6 +675,7 @@ private fun WideHome(
                 Spacer(Modifier.width(24.dp))
                 Box(Modifier.width(270.dp).fillMaxHeight()) { preview() }
             }
+          }
         }
         run {
             Spacer(Modifier.height(8.dp))
@@ -810,7 +786,7 @@ private fun PreviewPane(
 
 /** Simple mode's only switch: Favourites | All channels (nothing until there are favourites). */
 @Composable
-private fun SimpleToggle(categories: List<Category>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun SimpleToggle(categories: List<CategoryItem>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
     val opts = categories.filter { it.key == MainViewModel.GROUP_FAVORITES || it.key == MainViewModel.GROUP_ALL }
     if (opts.size < 2) return
     SegmentToggle(opts.map { it.key to it.label }, selected, onSelect, modifier)
