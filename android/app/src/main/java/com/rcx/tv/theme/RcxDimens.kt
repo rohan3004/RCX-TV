@@ -39,7 +39,7 @@ object RcxDimens {
     /** Room around a shelf for the focus lift, scale and shadow (the lazy row clips to its bounds). */
     val shelfBleed = 24.dp
 
-    val heroHeight = 440.dp
+    val heroHeight = 380.dp
     val settingsRowHeight = 72.dp
     val settingsSidebarWidth = 360.dp
 }

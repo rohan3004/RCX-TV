@@ -64,6 +64,31 @@ fun RcxTheme(
         LocalRcxColors provides colors, LocalFormFactor provides form, LocalAccentKey provides accent,
         LocalRcxType provides type, LocalReduceMotion provides reduceMotion,
     ) {
-        MaterialTheme(colorScheme = scheme, typography = Typography, content = content)
+        MaterialTheme(colorScheme = scheme, typography = Typography) { RcxDesignDensity(content) }
     }
+}
+
+/** Layout width every dp value in the app is authored for (1080p at 2x = Fire TV's usual 320 dpi). */
+const val DESIGN_WIDTH_DP = 960f
+const val DESIGN_HEIGHT_DP = 540f
+
+/**
+ * Fire TV and Android TV report wildly different densities for the same 1920x1080 panel (320 dpi gives
+ * 960x540 dp, 240 dpi gives 1280x720 dp, a 4K stick at 480 dpi gives 640x360 dp). Sizes, the 5 % overscan
+ * margins, the hero and the shelves are all authored in dp for 960x540, so on a different density they
+ * were too big (cropped) or too small. This re-bases [LocalDensity] so the window is always 960x540
+ * layout dp (the larger of the two axis ratios never wins, so nothing can overflow), keeping the user's
+ * system font scale. Everything below it, including dialogs and popups, measures in the same units.
+ */
+@Composable
+private fun RcxDesignDensity(content: @Composable () -> Unit) {
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val base = androidx.compose.ui.platform.LocalDensity.current
+    val d = remember(cfg.screenWidthDp, cfg.screenHeightDp, base.density, base.fontScale) {
+        val wPx = cfg.screenWidthDp * base.density
+        val hPx = cfg.screenHeightDp * base.density
+        val scale = minOf(wPx / DESIGN_WIDTH_DP, hPx / DESIGN_HEIGHT_DP).coerceIn(0.5f, 6f)
+        if (wPx <= 0f || hPx <= 0f) base else androidx.compose.ui.unit.Density(scale, base.fontScale)
+    }
+    CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides d, content = content)
 }

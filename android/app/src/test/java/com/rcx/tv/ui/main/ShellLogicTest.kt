@@ -25,7 +25,8 @@ class ShellLogicTest {
 
     @Test fun tabBarHidesPastFirstRow() {
         assertFalse(tabBarHiddenForRow(0))
-        assertTrue(tabBarHiddenForRow(1))
+        assertFalse(tabBarHiddenForRow(1))
+        assertTrue(tabBarHiddenForRow(2))
         assertTrue(tabBarHiddenForRow(7))
     }
 

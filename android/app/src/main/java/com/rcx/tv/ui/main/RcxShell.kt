@@ -32,7 +32,15 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -87,15 +95,41 @@ fun TvShell(
     val selectedFocus = remember { FocusRequester() }
     var barHasFocus by remember { mutableStateOf(false) }
     var focusTick by remember { mutableIntStateOf(0) }
+    val focusManager = LocalFocusManager.current
+    val contentFocus = remember { FocusRequester() }
     BackHandler(enabled = !barHasFocus) { chrome.hidden = false; focusTick++ }
     LaunchedEffect(focusTick) {
         if (focusTick == 0) return@LaunchedEffect
         withFrameNanos { }
         runCatching { selectedFocus.requestFocus() }
     }
-    Box(Modifier.fillMaxSize().background(Rcx.colors.bg)) {
+    Box(
+        Modifier.fillMaxSize().background(Rcx.colors.bg)
+            // D-pad Up that nothing in the content can take (top row of any screen) goes to the current tab;
+            // Down from the bar goes back to where content focus was (focusRestorer on the content group).
+            .onKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
+                when (e.key) {
+                    Key.DirectionUp -> {
+                        if (barHasFocus) return@onKeyEvent false
+                        chrome.hidden = false
+                        if (focusManager.moveFocus(FocusDirection.Up)) {
+                            // Moved inside the content; if that landed on the bar group itself, the enter rule picks the tab.
+                            true
+                        } else { focusTick++; true }
+                    }
+                    Key.DirectionDown -> {
+                        if (!barHasFocus) return@onKeyEvent false
+                        runCatching { contentFocus.requestFocus() }.isSuccess
+                    }
+                    else -> false
+                }
+            },
+    ) {
         CompositionLocalProvider(LocalShellChrome provides chrome) {
-            content(if (overlay) Modifier else Modifier.padding(top = RcxDimens.tabBarReserve))
+            Box(Modifier.fillMaxSize().focusRequester(contentFocus).focusRestorer().focusGroup()) {
+                content(if (overlay) Modifier else Modifier.padding(top = RcxDimens.tabBarReserve))
+            }
         }
         TabBar(
             current, tabs, onSelect, chrome, scrim = overlay, selectedFocus = selectedFocus,

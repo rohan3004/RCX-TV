@@ -20,8 +20,8 @@ fun shellTabs(simple: Boolean, hasFavorites: Boolean): List<TvTab> = buildList {
 fun effectiveTab(wanted: TvTab, tabs: List<TvTab>): TvTab =
     if (wanted in tabs) wanted else if (TvTab.Live in tabs) TvTab.Live else tabs.first()
 
-/** The tab bar slides away once a screen has scrolled past its first row, and returns on the way back up. */
-fun tabBarHiddenForRow(firstVisibleRow: Int): Boolean = firstVisibleRow >= 1
+/** The tab bar stays on screen at first; it slides away only on a deep scroll (third row on) and returns on the way back up. */
+fun tabBarHiddenForRow(firstVisibleRow: Int): Boolean = firstVisibleRow >= 2
 
 /**
  * Where focus goes on the Home screen, kept across leaving to the player and coming back.
