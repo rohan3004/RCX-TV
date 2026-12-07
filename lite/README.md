@@ -1,12 +1,12 @@
-# jtv-lite
+# jtv-lite (RCX-TV lite)
 
-A tiny JTV server (under 1 MB) for routers and small boxes. It signs in to Jio once, keeps the
-tokens fresh, and hands them to the JTV app on your TVs and phones. It does **not** proxy streams,
+A tiny RCX-TV server (under 1 MB) for routers and small boxes. It signs in to Jio once, keeps the
+tokens fresh, and hands them to the RCX-TV app on your TVs and phones. It does **not** proxy streams,
 host playlists or the EPG; use the full `server/` for that.
 
-Everything runs on one port, **29180**: the admin page, the app API, and `/jtv-server`, which the
+Everything runs on one port, **29180**: the admin page, the app API, and `/rcx-server` (and the old `/jtv-server`), which the
 app uses to find the server on your network. It also announces itself over mDNS
-(`_jtv-server._tcp`).
+(`_rcx-server._tcp`, and the old `_jtv-server._tcp` for one release).
 
 ## Quick start (any machine)
 
@@ -15,12 +15,12 @@ app uses to find the server on your network. It also announces itself over mDNS
 2. Run it: `chmod +x jtv-lite-linux-amd64 && ./jtv-lite-linux-amd64`
 3. Open `http://<this-machine-ip>:29180`, choose an admin password, and sign in to Jio with your
    mobile number and the OTP.
-4. In the JTV app, pick the server (or type the address shown on the page) and enter an access
+4. In the RCX-TV app, pick the server (or type the address shown on the page) and enter an access
    code. A code called "Default" is created at setup, and you can add one per TV.
 
 Options: `-port` (env `PORT`, default 29180), `-name` (env `SERVER_NAME`, the name shown in the
 app, default the hostname), `-data` (env `JTV_DATA`, default `./jtv-lite.json`). If you change
-`-port`, the server still answers `/jtv-server` on 29180 so the app can find it.
+`-port`, the server still answers `/rcx-server` on 29180 so the app can find it.
 
 On Linux and Windows builds, jtv-lite calls Jio through the system's `curl` (or OpenWrt's
 `uclient-fetch`), so one of them must be installed. Windows 10 and later ship `curl.exe`.
@@ -34,7 +34,7 @@ MIPS (24Kc/74Kc/1004Kc, either endian) and x86-64 work. ARMv5/v6 are not support
 **One-line install** (run on the router over SSH):
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/F-e-n-y-x/JioTV-AndroidTV-/v2-lab/lite/openwrt/install.sh | sh
+wget -qO- https://raw.githubusercontent.com/rohan3004/RCX-TV/main/lite/openwrt/install.sh | sh
 ```
 
 The installer picks the right binary, installs it to `/usr/bin/jtv-lite` along with the procd
@@ -102,7 +102,7 @@ if it's installed). Run the tests with `go test ./...`.
 
 ## API (what the app uses)
 
-- `GET /jtv-server` returns `{"app":"jtv-server","kind":"lite","name","port","https":false,"version"}`
+- `GET /rcx-server` returns `{"app":"rcx-server","kind":"lite","name","port","https":false,"version"}`
 - `GET /api/status` returns `{ok, hasCredentials}`
 - `GET /api/credentials` with `Authorization: Bearer <code>` returns
   `{ssoToken, authToken, crmid, uniqueId, deviceId, userId}`. It returns 404 when the server isn't
