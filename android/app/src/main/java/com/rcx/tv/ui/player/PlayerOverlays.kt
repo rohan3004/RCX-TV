@@ -161,6 +161,7 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
     val c = Rcx.colors
     val now = rememberMinuteClock()
     val act by rememberUpdatedState(d.actions)
+    val reduce = com.rcx.tv.theme.LocalReduceMotion.current
     CompositionLocalProvider(LocalNow provides now) {
         Box(Modifier.fillMaxSize()) {
             BannerAutoHide(ui, 4_000, paused = d.model.paused, ts = d.timeshift)
@@ -198,10 +199,19 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
             // Top-right: number entry replaces the clock.
             val digits = ui.number
             val miss = ui.numberMiss
-            if (digits.isNotEmpty() || miss != null) {
-                val match = remember(digits) { digits.toIntOrNull()?.let(d.findByNumber) }
-                NumberEntry(digits, match, miss, Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 27.dp))
-            } else if (strapVisible) {
+            // Keep the last content while the toast fades out.
+            val toastOn = digits.isNotEmpty() || miss != null
+            var lastDigits by remember { mutableStateOf("") }
+            var lastMiss by remember { mutableStateOf<String?>(null) }
+            if (toastOn) { lastDigits = digits; lastMiss = miss }
+            AnimatedVisibility(
+                visible = toastOn, enter = PlayerMotion.pop(reduce), exit = PlayerMotion.popOut(reduce),
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 27.dp),
+            ) {
+                val match = remember(lastDigits) { lastDigits.toIntOrNull()?.let(d.findByNumber) }
+                NumberEntry(lastDigits, match, lastMiss)
+            }
+            if (!toastOn && strapVisible) {
                 Plaque(Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 27.dp)) {
                     RcxClock(now)
                 }
@@ -213,7 +223,7 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
             ) { BrowsePanel(ui, d) }
 
             AnimatedVisibility(
-                visible = ov == PlayerOverlay.Banner || strip, enter = fadeInFast, exit = fadeOutFast,
+                visible = ov == PlayerOverlay.Banner || strip, enter = PlayerMotion.rise(reduce), exit = PlayerMotion.sink(reduce),
                 modifier = Modifier.align(Alignment.BottomStart),
             ) {
                 Column(Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 27.dp)) {
@@ -247,7 +257,7 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
                 }
             }
 
-            AnimatedVisibility(visible = ov == PlayerOverlay.Controls, enter = fadeInFast, exit = fadeOutFast) {
+            AnimatedVisibility(visible = ov == PlayerOverlay.Controls, enter = PlayerMotion.rise(reduce), exit = PlayerMotion.sink(reduce)) {
                 TvControls(ui, d)
             }
 
@@ -401,6 +411,7 @@ internal fun OverVideoIcon(
 @Composable
 internal fun OptionsAndMenu(ui: PlayerUi, d: OverlayData, touch: Boolean, panelWidth: Dp, edge: Dp) {
     val c = Rcx.colors
+    val reduce = com.rcx.tv.theme.LocalReduceMotion.current
     val ov = ui.overlay
     Box(Modifier.fillMaxSize()) {
         // Touch: an invisible tap-catcher closes the panel/menu (no scrim is drawn).
@@ -412,7 +423,7 @@ internal fun OptionsAndMenu(ui: PlayerUi, d: OverlayData, touch: Boolean, panelW
             )
         }
         AnimatedVisibility(
-            visible = ov == PlayerOverlay.Options, enter = fadeInFast, exit = fadeOutFast,
+            visible = ov == PlayerOverlay.Options, enter = PlayerMotion.sheetIn(reduce), exit = PlayerMotion.sheetOut(reduce),
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
             OptionsPanel(
@@ -433,7 +444,7 @@ internal fun OptionsAndMenu(ui: PlayerUi, d: OverlayData, touch: Boolean, panelW
             )
         }
         AnimatedVisibility(
-            visible = ov == PlayerOverlay.Menu, enter = fadeInFast, exit = fadeOutFast,
+            visible = ov == PlayerOverlay.Menu, enter = PlayerMotion.pop(reduce), exit = PlayerMotion.popOut(reduce),
             modifier = Modifier.align(Alignment.Center),
         ) {
             QuickMenu(

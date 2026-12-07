@@ -242,6 +242,7 @@ private fun OptionRow(label: String, value: String, h: Dp, modifier: Modifier = 
     RcxClickable(
         onClick = onClick, modifier = modifier.fillMaxWidth().height(h),
         shape = RoundedCornerShape(if (big) 16.dp else 10.dp),
+        focusedScale = if (big) 1.02f else 1f, // visible lift on the focused row (TV)
     ) { focused ->
         Row(Modifier.fillMaxWidth().padding(horizontal = if (big) 20.dp else 16.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
             JText(label, if (big) 22.sp else 18.sp, color = if (focused) c.invTx else c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -268,6 +269,7 @@ private fun ChoiceRow(label: String, selected: Boolean, h: Dp, modifier: Modifie
     RcxClickable(
         onClick = onClick, modifier = modifier.fillMaxWidth().height(h),
         shape = RoundedCornerShape(if (big) 16.dp else 10.dp),
+        focusedScale = if (big) 1.02f else 1f, // visible lift on the focused row (TV)
     ) { focused ->
         val fg = if (focused) c.invTx else c.tx
         Row(Modifier.fillMaxWidth().padding(horizontal = if (big) 20.dp else 16.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
@@ -301,7 +303,7 @@ internal fun QuickMenu(
         runCatching { first.requestFocus() }
     }
     Column(
-        modifier.width(if (touch) 380.dp else 440.dp)
+        modifier.width(if (touch) 380.dp else 540.dp)
             .then(if (touch) Modifier.clip(RoundedCornerShape(8.dp)).background(c.s1) else Modifier.playerGlass(RoundedCornerShape(26.dp)))
             .padding(if (touch) 14.dp else 18.dp)
             .verticalScroll(rememberScrollState()),
