@@ -1,5 +1,7 @@
 # Bundled fonts
 
+Used by RCX - Live TV+ (RCX-TV). Inter is the UI font; Anek Devanagari covers Hindi.
+
 `android/app/src/main/res/font/rcx_text_*.ttf` (regular, medium, semibold, bold) merge two open typefaces per weight:
 
 - **Inter 4.0** (`OFL-Inter.txt`, https://github.com/rsms/inter), Copyright The Inter Project Authors, SIL OFL 1.1.

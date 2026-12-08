@@ -1,7 +1,7 @@
 # RCX-TV Server (companion)
 
-Self-hostable **credential broker + streaming proxy + web player + M3U provider** for the RCX-TV
-Android TV app — and a full JioTV experience in any browser.
+Self-hostable **credential broker + streaming proxy + web player + M3U provider** for the RCX - Live TV+
+(RCX-TV) Fire TV / Android TV app — and a full JioTV experience in any browser.
 
 - **Log in once, everywhere** — stores your Jio login and refreshes the tokens centrally; every TV
   pulls current credentials instead of logging in separately. Re-login only ever happens on the server.

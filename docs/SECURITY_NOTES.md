@@ -1,4 +1,8 @@
-# Security notes (Dev A pass)
+# Security notes
+
+Status (checked against the code): secrets at rest, the cleartext policy, update integrity, backup exclusion and the
+TV-only manifest are implemented and unit tested (`SecretBoxTest`, `NetPolicyTest`, `UpdateIntegrityTest`,
+`RedactTest`, `LogRedactionTest`). The items under "Open" are not done or not verified on hardware.
 
 ## Secrets at rest
 `data/SecretBox.kt` encrypts these DataStore values with an AES-256-GCM key in the Android Keystore (alias
@@ -35,5 +39,27 @@ INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE, CHANGE_WIFI_MULTICAST_STATE (
 REQUEST_INSTALL_PACKAGES (in-app update), RECEIVE_BOOT_COMPLETED, FOREGROUND_SERVICE(+_SPECIAL_USE) and
 SYSTEM_ALERT_WINDOW (all four for "open when the TV starts"; `AutoStart.allowed` checks `Settings.canDrawOverlays`
 on Android 10+), WRITE_EPG_DATA (Watch Next), WRITE_EXTERNAL_STORAGE (maxSdk 28, backup export).
-SYSTEM_ALERT_WINDOW is used, so it stays. Picture-in-picture stays (Android TV and Fire OS support it).
-`isGame=false` and `hasFragileUserData=false` are explicit. No permission was removed.
+SYSTEM_ALERT_WINDOW is used, so it stays. The app does not declare Picture-in-Picture (no
+`supportsPictureInPicture` on `MainActivity`). `isGame=false` and `hasFragileUserData=false` are explicit.
+
+## Backup and signing
+- `allowBackup="false"`. `backup_rules.xml` and `data_extraction_rules.xml` still exclude the DataStore
+  (`datastore/`), crash reports, shared preferences, databases and external storage, in case a platform ignores the flag.
+  The Keystore key is device-bound, so a restored DataStore could not be decrypted anyway.
+- Debug builds use the default debug key, never the release key (`app/build.gradle.kts`). Release builds are
+  release-signed only when `android/keystore.properties` exists; otherwise they fall back to debug signing. Do not
+  publish such an APK. `release-beta.sh` refuses to run without `keystore.properties` and rejects a debug-signed APK.
+
+## Logging
+`crash/Redact.kt` strips `__hdnea__` tokens, auth headers, JSON credential fields, JWTs, bearer tokens and Indian mobile
+numbers. `CrashReports` and the log paths use it, and the server's redactor mirrors it.
+
+## Open
+- Release keystore: none in this checkout, so no release-signed build has been produced here.
+- Hardware checks not done: Keystore behaviour on Fire OS 6/7 after a factory reset, `BootReceiver` and
+  `QUICKBOOT_POWERON` on Fire OS 7/8.
+- `network_security_config.xml` still permits cleartext at the base level (needs a decision on user http playlists).
+- LAN sync and the playlist web page (port 8765) are plain HTTP on the LAN, protected by pairing codes and private-peer
+  checks.
+- Server-side items in `docs/ARCHITECTURE_PLAN.md` (S5 to S8) were not re-audited in this pass.
+- The app relies on unofficial Jio and Zee APIs: terms-of-service exposure remains an owner decision.

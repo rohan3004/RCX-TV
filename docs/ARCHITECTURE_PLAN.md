@@ -1,5 +1,69 @@
 # RCX-TV Architecture Plan (branch `rcx-redesign`)
 
+## Status (current code, `main`)
+
+The sections below are the original plan and are kept as history. Where they disagree with this status, this
+status and the code win. Current behaviour is described in `android/developer_guide.md`.
+
+### Implemented
+- **Rebrand.** Package and `applicationId` are `com.rcx.tv`. `RcxApplication`, `Rcx*` theme and component symbols,
+  `SetupMode` (no `"jtv"` literals in UI), `RcxPlayerFactory`, new app name, update repo `rohan3004/RCX-TV`,
+  `rcxApkDir` Gradle property. Server discovery uses `/rcx-server` and `_rcx-server._tcp`, and still answers the old
+  `/jtv-server` and `_jtv-server._tcp`. The server package is `rcx-server` and reads `RCX_SERVER_TOKEN` (old
+  `JTV_SERVER_TOKEN` still accepted).
+- **Security (app).** Keystore-backed `SecretBox` for tokens, access code and playlists (S1). `NetPolicy` limits
+  cleartext to LAN hosts (S2). Updater checks SHA-256 and the signing certificate (S3). No hardcoded third-party server
+  in the app (S4). `allowBackup="false"` (S11). Debug builds use the debug key (S12). Redaction tests (S13).
+  Details: `docs/SECURITY_NOTES.md`.
+- **Performance (app).** `ZapController`, `PlaybackRecovery`, `QualityPolicy` and `LoadTuning` exist, are unit tested
+  and are wired into `TvPlayerScreen`. `RcxPlayerFactory` sets audio focus, noisy-audio handling and wake mode.
+  Baseline profile module exists. Details: `docs/PERF_NOTES.md`.
+- **Design system and screens.** Inter fonts with Anek Devanagari for Hindi, `RcxColors`, `RcxType`, `rcxPanel`,
+  `RcxMotion`. New shell with a left rail, Home with endless rows, Live Channels, TV Guide, Search, Settings panes,
+  `ChannelNumberPad`, and a split-out player UI (`ui/player/*`).
+- **Tests.** 47 JVM test classes under `app/src/test`.
+
+### Changed compared with the plan
+- `applicationId` was changed to `com.rcx.tv` (the plan kept `com.fenyx.jtv` until M5). Installs of the old app are
+  not upgraded in place.
+- **Phone and tablet were removed.** The app is TV only: leanback required, `LEANBACK_LAUNCHER` only, landscape, no
+  `FormFactor`, no Phone/Tablet/Mini players, no Picture-in-Picture. Open question 7 is closed.
+- **Glass was removed.** Panels are flat and solid (`rcxPanel`, `PlayerPanel`). The tiered "glass" tokens in 4.3 and
+  4.8 are not used. The only blur left is behind the expanded rail (`Modifier.blur` on API 31+, a CPU-blurred
+  snapshot below that).
+- **Palette.** The original dark neutral palette with the amber accent was kept (accent `#F0A12E`), not the tvOS
+  palette in 4.3. Users can choose purple, blue, green, rose or teal. The player is always dark.
+- **Navigation.** The planned top tab bar became a left rail (`RcxShell`) with an explicit focus model (`railArmed`,
+  `rcxPrimaryFocus`, `rcxLeftEdgeToRail`, KeyUp navigation). The rail order is Search, Home, Live, Favourites, Guide,
+  Settings.
+- **Guide redesigned.** Shared `CategoryColumn`, an info header, one time ruler and a channel by time grid with a
+  sticky channel column. Live Channels shares the same category column and page header.
+- **Home** is an endless feed of rows (capped at 60, with looping carousels), not the fixed shelves in the 4.7 screen layouts.
+- **Player split.** `TvPlayerScreen` went from about 2,250 to about 1,800 lines, with its UI moved into `ui/player/*`.
+  The planned `PlaybackEngine.kt` and `DrmSource.kt` were not created: DRM setup stays in `TvPlayerScreen`.
+- **Quality.** Default is "Highest" with no caps (`QualityPolicy`).
+
+### Still open
+- **Release keystore.** No `keystore.properties` in this checkout. A published APK needs the release key, and
+  `release-beta.sh` refuses to run without it.
+- **Device verification.** Nothing here has been measured on Fire TV hardware: zap latency, frame rate, memory on a
+  Stick Lite, wake-lock and audio-focus behaviour, Keystore after a factory reset, `BootReceiver` on Fire OS 7/8.
+  The baseline profile must be regenerated on a device (API 33+) after the UI changes.
+- **Icon licence.** The launcher icon, banner and logo use the SVG Repo "tv" icon. Its licence is not confirmed
+  (see `NOTICE`).
+- **QA pass.** The scenarios in section 5 have not been run end to end on the final build (setup, DRM channel, zap,
+  catch-up, Hindi, sync, update, boot start). There are no UI tests.
+- **Cleartext at the base level.** `network_security_config.xml` still permits cleartext. The LAN-only rule is
+  enforced in code. Flipping it needs a decision about user http playlists.
+- **`BootReceiver`** stays exported, pending hardware tests (S9). `SYSTEM_ALERT_WINDOW` stays (S10).
+- **Server items.** S5 to S8 (open credentials endpoint, access code in URL paths, plaintext tokens in SQLite,
+  sample `MASTER_KEY`) were not re-audited for this status. Check `server/` before relying on the plan's text.
+- **Owner decisions** from section 6 that are not visible in the code: legal/ToS exposure, donation links, hosted
+  server, web dashboard restyle, playlist http policy.
+- Larger files remain: `TvPlayerScreen.kt`, `JioApiClient`, `ZeeRepository`, `SettingsManager`.
+
+---
+
 Author: Principal Architect. Status: proposal for owner review. No source code was changed to produce this document.
 Inputs: `PROJECT_CONTEXT.md` plus direct inspection of `AndroidManifest.xml`, `build.gradle.kts`, `proguard-rules.pro`, `JioTvApplication.kt`, `ServerClient.kt`, `ServerDiscovery.kt`, `LanSync.kt`, `AppUpdateManager.kt`, `JioExoPlayerFactory.kt`, `theme/Jtv.kt`, `server/src/*`, CI workflows, README. `origin` is `https://github.com/rohan3004/RCX-TV.git`.
 

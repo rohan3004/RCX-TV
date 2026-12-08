@@ -1,300 +1,40 @@
-# JTV 2.0 beta 37
+# RCX - Live TV+ changelog
 
-> **Latest release.** The 1.5.x app offers this as an update. Install `JTV-v2.0-beta.37.apk` over your current version, and your login and favourites are kept. Notes for earlier betas are in [BETA_NOTES.md](https://github.com/rohan3004/RCX-TV/blob/main/.github/BETA_NOTES.md#earlier-betas).
+**Unreleased.** This is the TV redesign (version 2.0-beta track, `com.rcx.tv`). Nothing here is published yet.
 
-## New in beta 37
-- **Zee channels no longer show YRF Music (#30, #35, #36).** For some Zee channels (&Pictures HD, &TV HD, Zee Bangla, Zee Marathi, Zee Yuva, Zee Cinemalu, Zing), Jio sends YRF Music inside their high-quality stream. The app now plays Jio's other stream for Zee channels, which shows the real channel. It goes up to 720p; channels the outside Zee source carries still start in 1080p.
-- **&Pictures HD and &Pictures use the 1080p outside stream again.** The outside source numbers these two the other way round from the app, so since beta 36 their links always expired and they fell back to Jio. Fixed.
-- **Start with last channel works again (#38).** Since beta 35 the app often opened the channel list instead of playing your last channel. Fixed.
-- **Xtream logins load (#37).** Playlists now sign in the way other IPTV players do. Many servers that showed "Couldn't load" now work. Passwords with symbols or spaces also work.
-- **More DRM playlists play (#37).** Playlist channels with a Widevine licence link, or ClearKey keys written as JSON, now play instead of loading forever.
-- **Fixes:**
-  - Settings can no longer crash after restoring a backup.
-  - Changing the app language no longer opens the player.
-  - The Guide says when there are no channels instead of loading forever.
-  - Changing quality no longer hides an error behind a black screen.
-  - Typing a channel number on a playlist channel starts from its own number.
-  - Xtream passwords are no longer written to the device log.
-- **Library updates:** OkHttp 4.12.1 (security fix), Compose and Baseline Profile updates.
-- **Server (Docker):** the outside token feed can no longer move a channel onto another stream, and the stream proxy no longer accepts look-alike web addresses. Rebuild your server to get these.
+RCX - Live TV+ runs on Fire TV, Android TV and Google TV only (Android 7.0 / API 24 and up). It is a fresh install:
+the package changed from the old JTV builds, so those do not update to this one.
 
----
+## Design
+- Renamed to **RCX - Live TV+**. Code, repo and package stay RCX-TV / `com.rcx.tv`.
+- TV only. Phone and tablet layouts are gone, and the manifest requires leanback.
+- New design system with the Inter font (Anek Devanagari for Hindi).
+- Netflix-style **Home**: a billboard and endless rows (categories, popular, by language, because-you-watched).
+- **TV Guide**: time grid, info header, and catch-up replay of past shows.
+- **Settings** is two panes.
+- The page header and the categories column are shared by Live Channels and TV Guide.
 
-## Earlier betas
+## Navigation
+- Left **navigation rail**: Search, Home, Live Channels, Favourites, TV Guide, Settings. It dims and blurs the screen behind it when open.
+- **Menu key** opens a channel-number pad: up to 4 digits, plays after a short pause (at once on 4 digits).
+- **Remote buttons**: assign any action to any button, tap or hold, with Standard, Fire TV, Basic and Air-mouse profiles.
+- App language: English or Hindi. A separate channel-language filter limits which channels are listed.
+- Focus fixes: Right from the categories column falls back to the content group in Live and Guide.
 
-### Beta 36
-- **Sony channels play again (#33).** Sony Aath, Sony SAB HD, SET HD, Sony PIX HD, Sony Pal, Sony Marathi and several Sony Sports Ten channels stopped with "The picture stopped". A source the app uses for Sony channels started sending links the app couldn't play. Fixed.
-- **Channels with a dead outside link switch to Jio's own stream (#30).** Some Sony and Zee channels come from outside sources, and some of those links have stopped working (Sony SAB, SET, Sony MAX HD and others). The app now switches to Jio's own stream for that channel. The first time takes a second or two longer; for the next 15 minutes the channel starts straight from Jio.
-- **A channel can't be moved onto another channel's stream.** The outside source can only renew a channel's own stream, never point it at a different one. This guards against things like Zee TV HD showing another channel (#30).
-- **Voice search from anywhere (#34).** The remote's mic or Search button on Home or while watching now opens Search and starts listening straight away.
-- **Your Jio number in Settings (#31).** Settings → Account shows the number this device is signed in with, partly hidden (like 98••••3210). Shown for phone-number (OTP) sign-ins.
+## Playback
+- **Highest quality by default.** On a stall the player steps down one level and steps back up after 45 s of smooth playing (`QualityPolicy`). Manual quality choices are kept.
+- `PlaybackRecovery`: per-error retry budgets (network, expired token, DRM, decoder, live-window, parse).
+- **Fast zapping**: neighbouring channels are prefetched (`ZapController`).
 
-### Beta 35
-- **Your own playlists (#19, #22).** Settings → **Playlists** (at the top) takes up to 10 playlists: an M3U link or an Xtream login (server, username, password). Each playlist gets its own section on Home, with its own categories and its own channel numbers, so it never mixes with or changes your JioTV channels. You can turn a playlist off or remove it at any time.
-- **Add a playlist from your phone or PC.** Settings → Playlists → **Add from phone or PC** shows an address and a 4-digit code on the TV. Open the address on a phone or computer on the same Wi-Fi and fill in the playlist there instead of typing with the remote. It only works while that screen is open, and stops after 10 minutes.
-- **JioTV can be switched off.** Settings → Playlists → **JioTV** hides all JioTV channels and the Guide. The setup screen has a new **Skip** button for people who only want to use their own playlists. Turning JioTV back on asks you to sign in, and your playlists stay.
-- **Replay: Down shows the seek bar.** When watching a replay or an older episode, Down now opens the seek bar first; Down again on the bar changes channel. Live channels change channel on Down as before.
-- **Channels no longer all land in "Other" (#21).** When Jio's category list failed to load, every channel showed under "Other". The app now falls back to the usual categories.
-- **Library and security updates** for the app and the server.
+## Security
+- Jio tokens, the server access code and playlist passwords are encrypted with an Android Keystore key.
+- Cleartext HTTP is allowed only to private, loopback, link-local and `.local` hosts on calls that carry a server access code. Other hosts need HTTPS.
+- The in-app updater checks the APK's SHA-256 and signing certificate before installing.
+- Android backup is off.
 
-Backups include your playlists but never their passwords: after a restore, open an Xtream playlist and enter its password again.
-
-### Beta 34
-- **Back up all your settings (#18).** Settings → Backup now saves your settings (look, languages, picture and sound, categories, remote buttons and more) together with your favourites, to `Downloads/JTV-backup.json`. Restore brings the settings back and adds the favourites. Your sign-in is never put in the file. Old favourites-only backups still restore.
-- **Simple mode (#18).** Settings → General → **Mode**. Simple shows your channels as a grid with a **Favourites | All channels** switch and no categories, hides the Guide tab, and keeps only the everyday settings. Settings → Channel view switches Simple mode between grid and list. Advanced is the app as before.
-
-### Beta 33
-- **Zee 24 Taas plays again (#15),** and so do other Zee channels Jio carries itself. The app used a backup Zee source first; when its link had expired, the channel failed. It now falls back to Jio's own stream.
-- **No crash when pressing Back twice quickly.** On slower TV boxes, a fast double Back could close the app with a crash. Fixed.
-- **Server (Docker) — update your stack to get these:**
-  - **Full HD in the web player and in TiviMate / Kodi.** Jio's plain stream of many HD channels (Colors HD and others) stops at 360p. On the server's https address the web player now uses the Widevine stream, up to 1080p. In the playlist builder, tick **Full HD** (`&hd=1`) for TiviMate, Kodi and OTT Navigator.
-  - **DRM channels are in the playlist by default.** Kodi, TiviMate and OTT Navigator play them without adding `drm=1`. For VLC use `&drm=plain`.
-  - **A web player more like the app:** channel list next to the video, ↑/↓ and number keys to change channel, language switch for channels like History TV18 HD, Recent channels, channel numbers, Restart show, a Live button, picture-in-picture, and an accent colour picker (Account → Appearance). The web UI also has the app's logo.
-
-### Beta 32
-- **Languages are together again.** "Group languages together" is switched back on for everyone, so channels like History TV18 HD, Discovery and Animal Planet show once, and you pick Hindi, Tamil, Telugu or English in the player. The language list no longer shows "Default" next to English.
-- **Speak to search.** Press **Speak** on the Search screen (or the remote's search key) and say a channel name. With the programme guide on, Search also finds shows, not only channels.
-- **Continue watching on the Android TV home screen.** The last channel appears in the "Play next" row; press it to go straight back.
-- **Works with Google Assistant and media keys.** "Pause", play and stop now work by voice and from TV remotes with media buttons.
-- **After standby, the channel starts fresh** instead of trying an old, expired stream.
-- **"This channel isn't in your Jio plan"** instead of a generic error, plus a new switch in Settings → Channels to hide those channels.
-- **Steadier playback.** Picture quality no longer drops when the sign-in token renews, a stuck channel now shows an error instead of reloading forever, and the screen can turn off when paused or on an error.
-- **Guide fixes.** The guide catches Jio sending the wrong day, and a TV left on overnight gets today's shows.
-- **Fewer sign-in prompts.** The sign-in is renewed earlier, before it can expire between checks.
-- **Safer updates.** The in-app update rejects a half-downloaded file.
-- **Server: DRM channels in TiviMate / Kodi.** Add `&drm=1` to your playlist link to include Widevine channels. See the server README.
-
-### Beta 31
-- **Typing a channel number plays that channel.** After switching to a channel in another category (by number, from the channel browser or with "previous channel"), the player sometimes jumped straight back to the old channel. Fixed.
-- **No more endless loading on start.** With "Open last channel" on and no channels available (for example, offline on first start), the app spun forever and Settings couldn't be reached. It now opens the home screen.
-- **Voice Boost can't distort.** After the sound format changed in the middle of a channel, Voice Boost could keep turning the volume up until it distorted. Fixed.
-- **Fewer "sign in again" prompts.** On a slow network, a new sign-in token could be lost while it was being saved. It is now always saved.
-- **Server: safer.**
-  - The stream proxy only sends your Jio sign-in to Jio's own servers, including after redirects.
-  - Login attempt limits can no longer be dodged with a fake proxy header.
-  - A disk error while building the guide no longer crashes the server.
-  - If you run the server behind a proxy on another machine, see `TRUST_PROXY` in the server README.
-
----
-
-### Beta 30
-- **HD channels fill the screen again (#11).** Some HD channels, such as Sony Vizha, showed smaller with black bars on the sides in **Fit**. Fixed: the picture now keeps its real shape, while SD channels like Kalaignar TV still get the 4:3 fix.
-
----
-
-### Beta 29
-- **A much better Voice Boost.** Voice Boost now listens for speech and lifts voices only while someone is talking, turning the background down a little at the same time. Music between lines is left alone, so it no longer "pumps", and switching it on no longer makes the sound quieter. It works on the many channels that are close to mono, where the old Voice Boost made little difference. Try **Medium** first; **Max** gives the most voice lift.
-
----
-
-## Earlier betas
-
-### Beta 28
-- **Watch from the start.** Missed the beginning of a show? On channels with replay, open **Options (→)** in the player or the show in the **Guide** and choose **Watch from the start**. When you catch up, it goes back to live by itself.
-- **Faster.** The channel list appears straight away on start, channels start sooner after a zap, holding ↑ / ↓ no longer loads every channel on the way, and lists scroll more smoothly on slower boxes.
-- **Works on boxes with a wrong clock.** The app now uses Jio's time, so channels no longer reload every few seconds when the TV's clock is off.
-- **Better on Jio hotspot / JioFiber.** Connections no longer stall when the network's IPv6 is broken.
-- **Fixes.**
-  - The app no longer crashes on Android 7.
-  - A bad entry in an outside playlist no longer empties the channel list.
-  - Channels with an expired link show a message instead of loading forever.
-  - Sign out now stays signed out.
-  - Typing a number in Favourites plays the right channel, and tunes at once when no longer number matches.
-  - Voice Boost keeps its setting.
-  - No sound in the background after pressing Home.
-  - Holding Back only closes the panel.
-  - The playing channel stays the same when the list changes.
-
----
-
-## Earlier betas
-
-### Beta 27
-- **Channel numbers show in full.** In the channel browser (press **←** while watching), 3, 4 and 5-digit numbers were cut to the first two digits. They now show in full (#13). The same fix applies to the Live TV grid, where 4-digit numbers next to the logo were cut off.
-- **Smaller numbers.** Channel numbers in the channel browser and the Live TV grid are smaller, so names get more room.
-- **Cleaner highlight.** The selected channel in the channel browser is now just the white highlight, without the yellow bar on its left.
-
----
-
-## Earlier betas
-
-### Beta 26
-- **Replay on Sony channels.** Sony Yay (Hindi, Tamil, Telugu), SET, SET HD, Sony SAB, MAX, Pal, Aath, PIX, BBC Earth, Marathi and WAH had replay greyed out or failing with "This show can't be replayed right now". Replay now works on all of them. The first start after updating takes a little longer while the channel list is rebuilt once.
-- **Sony Vizha.** Replay works for the shows Jio has made available. Many Vizha shows are still not on Jio's side, and those stay unavailable.
-
----
-
-## Earlier betas
-
-### Beta 25
-- **Grid view for Live TV.** Switch between **List** and **Grid** with the toggle at the top of the Live TV page, or in **Settings → General → Channel view**. Each card shows the logo, number, full channel name and the show on now with a progress bar. A bar under the grid shows what's on and what's next for the channel you're on. Moving favourites around works in the grid too.
-- **New channel browser in the player.** Press **←** while watching to open a two-pane list: categories on the left, channels on the right with the show on now. **↑ ↓** move through channels, **←** goes to the categories, **OK** watches. Prefer the old strip? Choose it in **Settings → Channel browser**.
-- **No more "Ends 9:00 PM" pill** on the Live TV channel rows.
-
----
-
-## Earlier betas
-
-### Beta 24
-- **Right channel from Favourites and global search.** Tapping a favourite in the Guide, or using **Start with → Last channel** after watching from Favourites or a global search, could open a different channel. Fixed. Favourites in a hidden language now play from the Guide too.
-- **Player label.** A channel opened from global search shows "All 1000+ Channels" instead of a raw code.
-- **Channel languages.** The in-stream multi-audio list is limited to Hungama, Super Hungama, Disney Channel, Disney Junior, Pogo, Sonic, Nickelodeon, Cartoon Network and Sony Yay, and the counts in **Settings → Channel languages** include them.
-
----
-
-## Earlier betas
-
-### Beta 23
-- **Global Search across all 1000+ Channels (#12):**
-  - Added a search scope toggle in the Search screen: toggle between searching all 1000+ channels globally or searching within your active language filters.
-  - Channels selected from global search launch directly with seamless navigation.
-- **Persistent Favorites across Language Filters (#11, #12):**
-  - Favorited channels in any language remain permanently visible and accessible in the Favourites category and Search, even when that language is filtered out in Live TV settings.
-  - Fixed the favorite channel count discrepancy: the category tab badge and the Live TV list header count now match 100% accurately.
-- **Aspect Ratio "Fit" Framing for SD Channels (#11):**
-  - Fixed PAL standard definition channels (e.g. Kalaignar TV, 720x576) squishing horizontally in "Fit" mode due to missing SAR metadata in HLS streams.
-  - The player now recognizes Jio's declared 4:3 aspect ratio and standard PAL SD dimensions, accurately framing the picture in true 4:3 proportions without distortion.
-- **Sony YAY Tamil Catch-up & Multi-Audio Channel Filtering (#10):**
-  - Fixed catch-up replay for Sony YAY and other Sony channels by automatically falling back to Widevine DRM DASH streams when clear HLS catch-up manifests are missing or 404 on Jio's CDN.
-  - Channels broadcast with multi-language in-stream audio (Hungama, Super Hungama, Disney Channel, Disney Junior, Pogo, Sonic, Nickelodeon, Cartoon Network, Sony Yay) remain visible when filtering by Tamil, Telugu, or other supported audio languages.
-
----
-
-## Earlier betas
-
-### Beta 22
-- **Hardware-Accelerated Scaling & Full Aspect Ratio Fix for Zee Talkies & SD Channels:**
-  - After examining and decoding the authentic live broadcast frames of Zee Talkies (`1024x576`), resolved the windowboxing (postage-stamp) and aspect ratio limitations on Android TV:
-  - **Zoom (Crop Black Bars)**: Eliminates both the top/bottom letterbox bars and left/right pillarbox bars on SD movie channels like Zee Talkies, scaling the picture symmetrically to fill the 16:9 screen with 100% natural, undistorted proportions.
-  - **Stretch (Full Screen)**: Anamorphically stretches 4:3 broadcast content horizontally to completely fill 16:9 widescreen with zero black bars.
-  - **4:3 (Classic Box)**: Accurately squeezes wide streams into a centered 4:3 box ($1440 \times 1080$) for legacy content broadcast wide.
-  - **Fit (Original View)**: Clean, uncropped 1.0x native presentation.
-  - **16:9 (Widescreen)**: Forces full widescreen format.
-  - **Unified Picture Size Controls**: Settings and Player Sidebar are now 100% synchronized with identical options and immediate visual feedback.
-
----
-
-## Earlier betas
-
-### Beta 21
-- **Accurate Original View & Standard Aspect Presets.** Initial aspect ratio adjustments for Zee Talkies and removed recursive layout listeners.
-
-### Beta 20
-- **Aspect Ratio Fixed for Zee Talkies & SD Channels.** Direct `contentFrame` and hardware `SurfaceView` layout parameters for aspect ratio adjustments.
-
-### Beta 19
-- **Aspect Ratio & Picture Size Controls Fixed.** Restored functional aspect ratio handling across both Settings and the Player Sidebar.
-- **Server Extra Channels & M3U Sharing.** The companion `server/` now automatically fetches, plays, and shares extra channels (Zee, Star Sports, Sony Sports & Entertainment) with automatic playlist updates from GitHub, token auto-renewal from live Akamai cookies, and built-in offline fallbacks. Serves M3U playlists with all extra channels directly to external IPTV players (VLC, TiviMate, OTT Navigator, Kodi) and in the web player.
-
-### Beta 18
-- **Full Sony Sports & Entertainment Channels.** Restored high-availability live HLS streams for Sony Sports Ten 1, 2, 3, 4, 5 (HD/SD), SET HD/SD, Sony SAB HD/SD, Sony MAX HD/SD, Sony MAX 2, Sony WAH, Sony PIX HD, Sony BBC Earth HD, Sony Yay, and DD Sports. Dynamic auto-token rotation and native AES-128 HLS decrypt ensure reliable streaming on all login methods without depending on Jio SIM authentication.
-- **Auto-renewing tokens for Zee & Star Sports.** Integrated automated background token refresh from the live Akamai cookie source whenever tokens approach expiration, eliminating 48–72h playback cutoffs.
-- **Accurate JioTV categorization & logos.** All Zee, Star Sports, and Sony channels are mapped into their official JioTV categories (Sports, Entertainment, Movies, News, Kids, Infotainment) with official channel numbers, STB numbers, and official high-resolution Jio CDN logos.
-
-### Beta 17
-- **Channel language filter.** Added a dedicated **Channel languages** setting (**Settings → Channels → Channel languages**): multi-select which languages you want to watch with channel counts, and show or hide channels language-wise across the entire app (Home, Categories, Guide, Search, and Player).
-- **Fixed double audio & decoder stability.** Fixed ghost audio and channel playback stops caused by multiple background player instances and preference flow re-triggers when switching preview/picture settings (display fit, stretch, aspect ratio); background playback is now cleanly paused when entering Settings or other screens.
-- **Live Star Sports & Sony Sports playback.** Updated sports streams upstream to an auto-renewing live feed (`mjelo`), resolving expired token errors (HTTP 403) across all Star Sports (Star Sports 1, 2, 3, Select 1/2 in English, Hindi, Tamil, Telugu, Kannada) and Sony Sports channels.
-- **Added Zee Thirai & Zee Thirai HD.** Added Tamil movie channel Zee Thirai and Zee Thirai HD with ClearKey DRM playback.
-- **Credits & Acknowledgments.** Huge thanks to [rathee-ashish/zee-playlist](https://github.com/rathee-ashish/zee-playlist) and community playlist contributors for channel stream metadata and Zee/sports playlist feeds.
-
-### Beta 16
-- **Added Star Sports & Sony Sports channels.** Added all 23 Star Sports channels (Star Sports 1, 2, 3, Select 1, Select 2 in English, Hindi, Tamil, Telugu, Kannada) and Sony Sports channels (Sony Sports Ten 1, 2, 3, 4, 5 HD/SD, Eurosport, DD Sports) with ClearKey DRM streams.
-- **Added Zee Thirai & Zee Thirai HD.** Added Tamil movie channel Zee Thirai and Zee Thirai HD with ClearKey DRM playback and offline fallbacks.
-
-
-### Beta 15
-- **Working Zee channels & ClearKey DRM playback.** Restored working playback for Zee channels (Zee TV HD, Zee Cinema HD, &pictures HD, Zee News, Zee Marathi, Zing, Zee Talkies, and regional feeds) with ClearKey DRM support and official JioTV channel numbers and categories.
-- **Fixed category reordering.** Reordering categories in Settings → Categories preserves any unlisted or custom channels without disrupting navigation order.
-- **Background channel cache loading.** Asynchronous cache reading avoids IO pool stalls and thread deadlocks during app launch on Android TV and mobile devices.
-
-### Beta 14
-- **Find your server automatically.** Sign-in → *Self-hosted server* now lists the JTV servers on your home network (name, address, *Full* or *Lite*). Pick one and enter your access code. *Custom server* below still takes any address.
-- Works with the full Docker server and the new tiny **JTV lite** server for routers (OpenWrt, Raspberry Pi, any PC). Both use one port, **29180**.
-
-### Beta 13
-- **Open when the TV turns on** (requested in #8). Settings → General → *Open when the TV turns on*: **After the box starts up**, or **Also after standby** for TVs that only sleep when switched off. With *Start with → Last channel*, it plays like a normal TV. On Android 10 and newer, a popup explains the one permission (*Display over other apps*) and opens that setting for you.
-- **Guide fixed after midnight.** For a few hours after midnight Jio's guide still sends the previous day, so the Guide showed "Nothing scheduled". JTV now also loads the next day.
-- **One loading sign on phone and tablet** in full screen (the spinner in the middle no longer shows while the controls' ring does).
-
-### Beta 12
-- **Favourites numbered everywhere.** In the Favourites category, the numbers 1, 2, 3 (your own order) now also show in the Guide, the player's channel card, the controls, the error card, the options panel, the mini player and the Home side panel. Other categories keep Jio's channel numbers.
-
-### Beta 11
-- **One loading sign.** While a channel loads with the controls open, only the ring around Play/Pause shows (there used to be a second spinner in the middle).
-- **Tidier phone and tablet player.** In full screen, the show bar at the bottom spans the width with even gaps on all sides. On the portrait player, the channel tag is a small rounded label set in from the corner.
-
-### Beta 10
-- **Pictures of what's on.** On TV and tablet Home, the side panel shows a picture of the show playing on the channel you rest on, with its time and description, even with the programme guide setting off. The channels just above and below are loaded ahead, so moving down is quick.
-- **Choose your categories.** **Settings → Categories**: show or hide any category and change their order (Move up, Move down, Move to top). Your choice applies to Home, the Guide and the player's channel list. All channels always stays.
-- **Volume up / Volume down** can now be put on any button (Settings → Remote buttons), handy for game controllers.
-- **Fixes for TV remotes:**
-  - **Remove buttons** in Remote buttons works with remotes connected over HDMI-CEC (it used to record OK instead).
-  - **Remove from favourites** now asks and then removes correctly with a remote.
-
-### Beta 9
-- **Works on more TV boxes.** Some boxes (for example MXQ Pro) were shown the phone layout. JTV now asks once at first start: **TV, Phone or Tablet**. You can change it any time in **Settings → Device type** (#6).
-- **Favourites are numbered 1, 2, 3…** in your own order. Typing a number in Favourites picks that favourite (#7).
-- **A calmer player:**
-  - The channel card is now one wide, see-through bar with the channel logo, at the bottom of the screen.
-  - The seek bar shows only when it's useful (paused, rewound, replays).
-  - When a channel can't play, a small centred card shows the logo and two clear buttons.
-  - ↑ goes to the next channel, the same as CH+. You can switch this back in Settings → Remote buttons.
-- **Remote and game controller:** volume buttons and controller buttons (A, B, X, Y, L1, R1…) can now be given actions. There are new **Channel up / Channel down** actions too. A volume button with no action still changes the volume.
-- **New version popup:** when an update is out, JTV offers it once with **Download and install**, **Later** or **Ignore this version**.
-- **Mouse fix:** with an air mouse, lists no longer scroll by themselves under a still pointer.
-- Smaller clock, channel names on focused tiles, Settings uses the full screen width.
-
-### Beta 8
-- **Clearer message when no channel plays.** When Jio refuses every channel, the problem is the connection or the account, not the channels. JTV now refreshes the sign-in once by itself. If Jio still refuses, it tells you what to check: an active Jio plan with JioTV, no VPN (Jio only streams to Indian networks), or signing in again. Before, every channel said "Jio isn't providing this channel" (#4).
-- **No leftover picture.** When a channel can't load, the previous channel's video no longer stays on screen behind the message.
-
-### Beta 7
-- **हिन्दी में JTV.** The whole app can now be in Hindi: **Settings → General → App language** (Same as device / English / हिन्दी). Menus, buttons, categories, languages, days and months are translated. Channel names and show titles stay as Jio sends them.
-- **Send a problem report.** If the app crashes or freezes, **Settings → About → Send problem report** shares what went wrong. Sign-in details are removed first. With a JTV server, reports are uploaded to it automatically.
-- **Cleaner channel list.** JTV now uses Jio's newer channel list, so about 100 old or dead channels are gone. A few Zee regional channels that are only in the old list are kept.
-- **For server users:**
-  - Lighter TV guide download.
-  - The server remembers each channel's stream type across restarts.
-  - A crash-report inbox in the admin page.
-  - The Docker image now runs as a normal user. **Before updating**, run once: `sudo chown -R 1000:1000 <your data folder>`.
-
-### Beta 6
-- **Replay category** in the guide: only the channels you can watch again. Each has an amber replay mark, and so does every past show you can replay.
-
-### Beta 5
-- **Catch-up from the guide:** press OK on a past show to watch it from the start, up to 7 days back, with a seek bar, **Go live** and **Watch next programme**.
-- **Picture-in-picture** on phone and tablet.
-- **Custom remote buttons on TV** (Settings → Remote buttons), with profiles for Standard, Fire TV, Basic and Air-mouse remotes.
-- **Faster:**
-  - The APK is about 27% smaller.
-  - Near-instant zapping up and down.
-  - HTTP/2 streaming.
-  - The channel list loads faster.
-- Fixed a crash on launch on some devices.
-
-### Beta 4
-- **Pause and rewind live TV:** a seek bar and a **Live** button. Controls work like YouTube's.
-- **Recorded-schedule channels** (Sony Yay and similar) start at the right show, with a seek bar and **Back to schedule**.
-- One smooth fade for every screen change, including the back gesture.
-- The status bar stays visible on player pages (except full screen).
-- Fixed playback stopping when Voice Boost was Off. Fixed the audio language names.
-
-### Beta 3
-- **Accent colour:** pick the highlight colour in Settings, on every device.
-- Amber beta icon (stable stays purple).
-- Better phone landscape layouts.
-
-### Beta 2
-- Back to the original JTV logo.
-
-### Beta 1
-- The new **JTV 2.0** design for TV, phone and tablet.
-- **YouTube-style mini player** on phone and tablet, plus a tablet navigation rail.
-- **Favourites sync over home Wi-Fi** between phone and TV (pair once with a 4-digit code), and **Play on TV**.
-- **Recent** channels on the home screen and in Search.
-- 12-hour time, favourites backup and restore, and a fix for holding OK on basic remotes.
-
----
-
-Please report anything odd in [Issues](https://github.com/F-e-n-y-x/JioTV-AndroidTV-/issues), with your device model. 🙏
+## Server
+- Discovery answers on `/rcx-server` and, for older apps, `/jtv-server`. mDNS announces `_rcx-server._tcp` and the old `_jtv-server._tcp`.
+- `RCX_SERVER_TOKEN` replaces `JTV_SERVER_TOKEN`. The old name still works and logs a deprecation line.
+- `/api/credentials` and `/api/refresh` answer 401 when no access code or admin password is set. Exceptions: loopback requests, or `ALLOW_OPEN_CREDENTIALS=1`.
+- Docker image: `ghcr.io/rohan3004/rcx-server`. The image runs as the `node` user (uid 1000), so a volume made by an older image may need a one-time `chown` (see `server/README.md`).
+- The lite server (`lite/`) has the same discovery names and credential API.

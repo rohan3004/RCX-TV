@@ -1,7 +1,7 @@
 # jtv-lite (RCX-TV lite)
 
 A tiny RCX-TV server (under 1 MB) for routers and small boxes. It signs in to Jio once, keeps the
-tokens fresh, and hands them to the RCX-TV app on your TVs and phones. It does **not** proxy streams,
+tokens fresh, and hands them to the RCX - Live TV+ app (RCX-TV) on your TVs. It does **not** proxy streams,
 host playlists or the EPG; use the full `server/` for that.
 
 Everything runs on one port, **29180**: the admin page, the app API, and `/rcx-server` (and the old `/jtv-server`), which the
@@ -15,7 +15,7 @@ app uses to find the server on your network. It also announces itself over mDNS
 2. Run it: `chmod +x jtv-lite-linux-amd64 && ./jtv-lite-linux-amd64`
 3. Open `http://<this-machine-ip>:29180`, choose an admin password, and sign in to Jio with your
    mobile number and the OTP.
-4. In the RCX-TV app, pick the server (or type the address shown on the page) and enter an access
+4. In the app (Fire TV, Android TV or Google TV), pick the server (or type the address shown on the page) and enter an access
    code. A code called "Default" is created at setup, and you can add one per TV.
 
 Options: `-port` (env `PORT`, default 29180), `-name` (env `SERVER_NAME`, the name shown in the

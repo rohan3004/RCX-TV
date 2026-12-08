@@ -1,416 +1,202 @@
 <div align="center">
 
-<img src="screenshot/rcx-logo.webp" width="120" alt="RCX-TV" />
+<img src="screenshot/rcx-logo.webp" width="120" alt="RCX - Live TV+" />
 
-# RCX-TV — Live TV, made easy
+# RCX - Live TV+
 
 **Live TV for the big screen, made for a plain TV remote.**
 
+[![Beta](https://img.shields.io/github/v/release/rohan3004/RCX-TV?include_prereleases&label=release&color=F0A12E)](https://github.com/rohan3004/RCX-TV/releases)
+![Android](https://img.shields.io/badge/Android%20TV-7.0%2B-3DDC84?logo=android&logoColor=white)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
+<a href="https://github.com/rohan3004/RCX-TV/releases"><b>⬇️ Releases</b></a>
+
+</div>
+
+---
+
+RCX - Live TV+ is the app's name on screen. The repository, code and Android package are called **RCX-TV** (`com.rcx.tv`).
+
 ## Supported devices
 
-RCX - Live TV+ installs and runs on **Fire TV, Android TV and Google TV only** (Android 7.0 / API 24 and up).
-The manifest requires `android.software.leanback`, so phones and tablets cannot install it from a store and
-get no launcher icon.
+The app is **TV only**: Fire TV, Android TV and Google TV. The manifest requires `android.software.leanback`, so phones and tablets cannot install it from a store and get no launcher icon. The minimum is Android 7.0 (API 24).
 
 | Device | OS | API | Supported |
 |---|---|---|---|
-| Fire TV Stick 3rd gen, Fire TV Cube 2nd gen | Fire OS 6 | 25 | yes (minSdk 24 covers it) |
-| Fire TV Stick Lite, Fire TV Stick 4K / 4K Max | Fire OS 7 / 8 | 28 / 28+ | yes |
+| Fire TV Stick 3rd gen, Fire TV Cube 2nd gen | Fire OS 6 | 25 | yes |
+| Fire TV Stick Lite, Fire TV Stick 4K / 4K Max | Fire OS 7 / 8 | 28+ | yes |
 | Android TV, Google TV (incl. Chromecast with Google TV) | Android 7.0+ | 24+ | yes |
 | Fire TV Stick 1st/2nd gen, Fire TV 1st gen | Fire OS 5 | 22 | **no** (below API 24) |
 | Phones, tablets | any | any | **no** |
 
-Not verified on physical Fire TV hardware yet. Sideload with `adb install` (Fire TV: Settings, My Fire TV,
-Developer options, ADB debugging); the app appears under Your Apps & Channels.
+Not verified on physical Fire TV hardware yet.
 
-[![Stable](https://img.shields.io/github/v/release/rohan3004/RCX-TV?label=stable&color=success)](https://github.com/rohan3004/RCX-TV/releases/latest)
-[![Beta](https://img.shields.io/github/v/release/rohan3004/RCX-TV?include_prereleases&label=beta&color=F0A12E)](https://github.com/rohan3004/RCX-TV/releases)
-![Android](https://img.shields.io/badge/Android-7.0%20%E2%86%92%2016-3DDC84?logo=android&logoColor=white)
-[![Downloads](https://img.shields.io/github/downloads/rohan3004/RCX-TV/total?color=111113)](https://github.com/rohan3004/RCX-TV/releases)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+## What's in it
 
-<a href="https://github.com/rohan3004/RCX-TV/releases/latest"><b>⬇️ Download stable (1.5.x)</b></a>
-&nbsp;·&nbsp;
-<a href="https://github.com/rohan3004/RCX-TV/releases"><b>🧪 All releases (including betas)</b></a>
+**Navigation**
+- A **left navigation rail**: Search, Home, Live Channels, Favourites (once you have one), TV Guide and Settings. When it opens it dims and blurs the screen behind it.
+- **Home** is Netflix-style: a billboard on top and endless rows below (categories, popular, by language, because-you-watched).
+- **Live Channels** and **TV Guide** share one categories column.
+- **TV Guide** is a time grid with an info header. Press OK on a past show to replay it (catch-up).
+- **Search** looks through channels (and shows).
+- **Settings** has two panes: sections on the left, options on the right.
+- **Menu key**: opens a channel-number pad. Type up to 4 digits; it plays after a short pause, or at once on 4 digits.
+- **Remote buttons** (Settings): bind an action to any button, tap or hold. Profiles for Standard, Fire TV, Basic and Air-mouse remotes.
 
-</div>
+**Language**
+- App language: English or Hindi (Settings). Channel names and show titles stay as Jio sends them.
+- A separate channel-language filter chooses which channel languages are listed.
 
----
+**Playback**
+- Quality is **Highest** by default. If playback stalls, the player steps down one quality level, then steps back up after 45 s of smooth playing (`QualityPolicy`). Manual quality choices are kept.
+- `PlaybackRecovery` decides what to do on errors (retry, refresh the token, re-resolve the stream URL, reset DRM, fall back on the decoder) with a retry budget per error type.
+- Fast zapping: channels next to the current one are prefetched (`ZapController`).
+- Voice Boost (dialogue enhancer), HLS and DASH/Widevine through Media3 / ExoPlayer.
+- The UI font is Inter, with Anek Devanagari for Hindi.
 
-## 🧪 Meet RCX-TV
-
-A ground-up redesign called **"Everyday"**. It has a calm near-black or light look, one warm amber accent, and the same layout on every screen size. It is tuned for 10-foot TV viewing and for people who just want to watch TV.
-
-### On the TV
-
-<div align="center">
-  <img src="screenshot/v2/tv-home.png" width="49%" alt="TV home: categories, channels, and the running show with its picture" />
-  <img src="screenshot/v2/tv-guide.png" width="49%" alt="Guide with the Replay category: past shows you can watch again" />
-  <img src="screenshot/v2/tv-player.png" width="49%" alt="Channel card: logo, show, time left and what's next" />
-  <img src="screenshot/v2/tv-browse.png" width="49%" alt="Channel browser: tiles over the picture, the focused one shows its name" />
-  <img src="screenshot/v2/tv-paused-seek.png" width="49%" alt="Paused live TV with the seek bar and Live button" />
-  <img src="screenshot/v2/tv-options.png" width="49%" alt="Options panel: language, quality, voice boost, sleep" />
-  <img src="screenshot/v2/tv-controls.png" width="49%" alt="Controls while live: no seek bar until you need it" />
-</div>
-
-- **What's on now, at a glance.** Every channel shows its number, logo, the show and time left. Press **OK** to watch.
-- **Guide with replays.** A time grid with a gentle "now" line. The **Replay** category lists channels Jio lets you watch again: press OK on a past show to watch it from the start, up to 7 days back.
-- **Pause and rewind live TV.** Pause keeps your place. Use ←/→ to rewind or skip, and **Live** to jump back.
-- **The channel card.** Change channel and a wide, see-through card shows the logo, number, show, time left and what's next.
-- **Browse without stopping the show.** Press ← to open a two-pane channel list over the left of the picture: categories on the left, channels and the show on now on the right. The old strip is still in Settings → Channel browser.
-- **One clear Options panel (→).** Language, picture quality in plain words, aspect, Voice Boost, sleep timer and favourite.
-- **Your remote, your buttons.** Settings → Remote buttons: put any action on any button (holding a button counts too). There are profiles for Standard, Fire TV, Basic and Air-mouse remotes.
-
-### On your phone and tablet
-
-<div align="center">
-  <img src="screenshot/v2/phone-home-dark.png" width="19%" alt="Phone home, dark" />
-  <img src="screenshot/v2/phone-player.png" width="19%" alt="Phone player with show details" />
-  <img src="screenshot/v2/phone-mini.png" width="19%" alt="Mini player while browsing" />
-  <img src="screenshot/v2/phone-search.png" width="19%" alt="Search with recently watched and favourites" />
-  <img src="screenshot/v2/phone-home-light.png" width="19%" alt="Phone home, light" />
-</div>
-<div align="center">
-  <img src="screenshot/v2/tablet-home.png" width="49%" alt="Tablet home with the running show's picture" />
-  <img src="screenshot/v2/tablet-player.png" width="49%" alt="Tablet player: video, details and channels side by side" />
-  <img src="screenshot/v2/tablet-mini.png" width="49%" alt="Tablet with the floating mini player" />
-  <img src="screenshot/v2/phone-landscape.png" width="49%" alt="Phone landscape: small controls, the picture stays clear" />
-</div>
-
-- **A YouTube-style player.**
-  - Phone: the video sits on top, with the show info, a compact action row and the channel list below it.
-  - Tablet: the video and details are on the left, the channels on the right.
-- **Mini player.** Press Back, or the ⌄ button, to shrink the video into a bar (phone) or a floating card (tablet). It keeps playing while you browse.
-- **Picture-in-picture.** Press Home while watching and the video keeps playing in a small window, with previous / pause / next.
-- **Landscape that doesn't hide the picture.** Small round controls sit at the edges, with one slim info line. The channel tiles appear only when you tap the list icon.
-- **Light and near-black dark modes.** They follow your phone's setting, or you can choose one in Settings.
-
-### Everywhere
-
-- ⭐ **Favourites that follow you.** Pair your phone and TV once with a 4-digit code (**Settings → Devices**). After that, favourites stay in sync over home Wi-Fi, with no server needed.
-- 📺 **Play on TV.** From your phone, open a channel's options and choose **Play on <TV name>**. The TV switches channel.
-- 🕘 **Recent.** Your last channels are one tap away, on the home screen and in Search.
-- 🔲 **List or grid.** Live TV can show channels as a list or as a grid of cards (Settings → Channel view).
-- 🔎 **Search every channel.** Search can look through all channels or only the languages you kept on (switch at the top of Search). Favourites stay in your Favourites list even when you hide their language.
-- 💾 **Favourites backup.** Save them to a file and restore them after a fresh install.
-- 🇮🇳 **हिन्दी में भी.** The whole app can be in Hindi: **Settings → App language**. Channel names and show titles stay as Jio sends them.
-- 🎨 **Your colour.** Pick the accent colour (amber, purple, blue, green, rose or teal) in Settings.
-- ⚡ **Fast.** Zapping up and down is near-instant, because the channels around you are fetched ahead of time.
-- 🪶 **Still tiny.** The APK is about **3 MB** and runs smoothly on cheap TV boxes.
-
-> **Beta notes:** RCX-TV is a fork of RCX-TV and is still in beta. Found something odd? [Open an issue](https://github.com/rohan3004/RCX-TV/issues) and tell us your device.
+**Security**
+- Jio tokens, the server access code and playlist passwords are encrypted with an Android Keystore key before they are stored.
+- Plain `http://` is allowed only for the home network (private, loopback, link-local and `.local` hosts) on every call that carries a server access code. Anything else must be HTTPS.
+- The in-app updater checks the APK's SHA-256 and that its signing certificate matches the installed app before installing.
+- Android backup is turned off (`allowBackup="false"`).
 
 ---
 
-## 📥 Install
+## 📥 Install (sideload)
 
-1. Download the APK:
-   - `RCX-TV-v<version>.apk` from [Releases](https://github.com/rohan3004/RCX-TV/releases). Each release also lists the file's SHA-256 (`RCX-TV-v<version>.apk.sha256`); the in-app updater checks it before installing.
-   - Builds of the old JTV app (`com.fenyx.jtv`) are a different app and do not update to RCX-TV; install RCX-TV alongside or after removing it.
-2. **Install it on your TV.**
-   - The easiest way is to copy it to a USB stick and open it with a file manager such as **X-plore** or **File Commander**.
-   - Or use ADB:
+The app is not on a store. Download `RCX-TV-v<version>.apk` from [Releases](https://github.com/rohan3004/RCX-TV/releases). Each release also lists the file's SHA-256 (`.sha256`).
+
+**This is a fresh install.** The package changed from the older JTV builds (`com.fenyx.jtv`) to `com.rcx.tv`, so those builds do not update to this one. Install RCX - Live TV+ next to the old app, or remove the old one first. Sign in again and set up favourites again.
+
+### Fire TV
+
+1. **Settings → My Fire TV → Developer options.** (If it is missing, open About and click the device name 7 times.)
+2. Turn on **ADB debugging** and **Apps from Unknown Sources**. On newer Fire OS, "Install unknown apps" is set per app (for example for Downloader).
+3. Install with one of these:
+   - **ADB** (from a computer on the same network; the TV's IP is under Settings → My Fire TV → About → Network):
      ```bash
-     adb connect <YOUR_TV_IP>:5555
+     adb connect <TV_IP>:5555
      adb install -r RCX-TV-v<version>.apk
      ```
-3. **Sign in.** Use your Jio number and OTP, or connect to your own [RCX-TV server](#%EF%B8%8F-companion-server-optional) with an access code.
+     Accept the "Allow USB debugging" prompt on the TV the first time.
+   - **Downloader app** (from the Amazon Appstore): open it, enter the APK's download URL, then Install.
+4. The app appears under **Your Apps & Channels**.
 
-Updates arrive through the in-app updater. All releases are signed with the same key, so updating keeps your login and favourites.
+### Android TV / Google TV
 
----
+Turn on Developer options (Settings → Device Preferences → About → click Build 7 times), enable USB/network debugging, and use the same `adb connect` / `adb install` commands. Or copy the APK to a USB stick and open it with a file manager such as X-plore or File Commander, after allowing installs from that app.
 
-## 🎮 Remote controls (stable 1.5.x)
+### First start
 
-| Button | In the channel grid | While watching |
-|---|---|---|
-| **↑ / ↓** | Move | Change channel |
-| **CH+ / CH−** | — | Change channel |
-| **←** | — | Open channel list / categories |
-| **→** | — | Player side panel (audio, quality, sleep timer…) |
-| **OK** | Open channel | Show/hide channel info |
-| **Hold OK** | Channel menu: favourite, move, group by category | — |
-| **0–9** | — | Jump to a channel number |
-| **Back** | Exit app | Close overlay / exit player |
+Sign in with your Jio number and OTP, or connect to your own [RCX-TV server](#️-your-own-server-optional) with an access code.
+
+Later updates come through the in-app updater. Releases are signed with one key, so updating keeps your login and favourites.
 
 ---
 
-## ⭐ Favourites: add, reorder, group, back up
+## 🎮 Remote controls
 
-1. **Add:** on any channel, **hold OK** and choose **Add to Favorites**.
-2. **Reorder:** in **★ Favorites**, hold OK on a channel and choose **Move**.
-   - ◀ ▶ moves it one place; ▲ ▼ moves it a whole row.
-   - **OK** saves, **BACK** cancels.
-   - **Move to top** and **Move to bottom** are one-press shortcuts.
-3. **Group by category:** choose this to line them up as all News, then Movies, then Music. Categories keep the order they first appear in.
-4. **Back up and restore** (Settings → Favourites):
-   - **Back Up Favourites** saves them to `Downloads/RCX-TV-backup.json`, which stays after you uninstall.
-   - After a fresh install, choose **Restore Favourites**.
-   - On boxes without a file picker, open the file with RCX-TV from any file manager.
-
-Your order is used everywhere, including in the player: CH+/CH− follow it.
-
-<div align="center">
-  <img src="screenshot/v154_move_mode.png" width="48%" alt="Moving a favourite" />
-  <img src="screenshot/v158_favourites_backup.png" width="48%" alt="Back up and restore favourites" />
-</div>
+- **Arrows and OK** move and open. While watching, ↑/↓ and CH+/CH− change channel, and **0–9** jump to a channel number.
+- **Menu** opens the channel-number pad (up to 4 digits, plays after a short pause or at once on 4 digits).
+- **Hold OK** on a channel opens its menu (favourite, move, group by category).
+- **Back** closes the current overlay, then leaves the player.
+- **Settings → Remote buttons** lets you put an action on any button (tap or hold) or pick a profile: Standard, Fire TV, Basic or Air-mouse.
 
 ---
 
-## 🔊 Voice Boost (dialogue enhancer)
+## ⭐ Favourites
 
-Many channels mix dialogue too quietly under loud music and effects, and most TVs can't fix that. RCX-TV can.
+1. **Add:** hold OK on any channel and choose **Add to Favorites**.
+2. **Reorder:** in Favourites, hold OK on a channel and choose **Move** (◀ ▶ one place, ▲ ▼ a row; OK saves, Back cancels), or **Move to top / bottom**.
+3. **Group by category:** lines favourites up by category.
+4. **Back up and restore** (Settings → Favourites): saves to `Downloads/RCX-TV-backup.json`. Restore adds to your current favourites and never deletes any. Backups include your playlists but not their passwords.
 
-1. Open the player panel (**→**).
-2. Choose **Voice Boost**: Off → Low → Medium → High → Max.
-
-It lifts the voice and lowers the background while keeping the bass full. **Medium** or **High** suits most shows. Pair it with **Auto Volume** to even out loudness between channels.
+CH+/CH− follow your favourites order when you watch from Favourites.
 
 ---
 
 ## 🖥️ Your own server (optional)
 
-A server at home lets you **sign in to Jio once and share it with every TV and phone**. Each device
-connects with a short access code, and the server keeps the login fresh, so no TV ever needs its own
-OTP. The app still plays channels straight from Jio; the server only hands out the login.
+A server at home lets you **sign in to Jio once and share it with every TV**. Each TV connects with a short access code, and the server keeps the login fresh. The app still plays channels straight from Jio; the server hands out the login.
 
-The app finds your server by itself: **Sign-in → Self-hosted server** lists the servers on your home
-network (beta 14+). Both kinds of server use one port, **29180**.
+The app lists the servers on your home network (**Sign-in → Self-hosted server**). Both kinds of server use one port, **29180**, and answer discovery on `/rcx-server` (the older `/jtv-server` still works).
 
 | | **RCX-TV server** (full) | **RCX-TV lite** |
 |---|---|---|
 | What it is | Docker image (Node + React) | One small file, **under 1 MB** |
-| Runs on | NAS, home server, Raspberry Pi, any Docker host | OpenWrt routers, Raspberry Pi, any Linux or Windows PC, Docker |
+| Runs on | NAS, home server, Raspberry Pi, any Docker host | OpenWrt routers, Raspberry Pi, Linux or Windows PC, Docker |
 | One login for all TVs | ✅ | ✅ |
 | Found automatically by the app | ✅ | ✅ |
 | Web player in the browser | ✅ | — |
 | M3U playlist + EPG for VLC, TiviMate, Kodi… | ✅ | — |
-
-**RCX-TV server**, the ready-made image (Portainer stack, `docker run` and compose in [`server/README.md`](server/README.md)):
 
 ```bash
 docker run -d --name rcx-server --restart unless-stopped -p 29180:29180 \
   -v rcx-data:/app/data ghcr.io/rohan3004/rcx-server:latest
 ```
 
-**RCX-TV lite** on an OpenWrt router (binaries for other machines are on the [Releases](https://github.com/rohan3004/RCX-TV/releases) page; details in [`lite/README.md`](lite/README.md)):
+Details, Portainer and compose are in [`server/README.md`](server/README.md). The lite server is in [`lite/README.md`](lite/README.md).
 
-```sh
-wget -qO- https://raw.githubusercontent.com/rohan3004/RCX-TV/main/lite/openwrt/install.sh | sh
-```
+Settings that matter:
+- `RCX_SERVER_TOKEN` is the server token variable. The old `JTV_SERVER_TOKEN` still works but logs a deprecation line.
+- Credentials are **closed by default**: `/api/credentials` and `/api/refresh` answer 401 until you set an access code or admin password. Exceptions: requests from the machine itself (loopback), or `ALLOW_OPEN_CREDENTIALS=1` on a trusted home network.
+- Do not forward port 29180 from your router to the internet.
 
-Then open `http://<server-ip>:29180`, set a password, sign in to Jio with your number and OTP, and
-enter the access code in the app.
+Then open `http://<server-ip>:29180`, set a password, sign in to Jio, add an access code and enter it in the app.
 
 ---
 
 ## 🛠️ Building from source
 
-You need the Android SDK and JDK 17 or later.
+You need **JDK 17 or later** and the Android SDK.
 
 ```bash
 git clone https://github.com/rohan3004/RCX-TV.git
 cd RCX-TV/android
-./gradlew assembleDebug        # → app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleRelease   # → app/build/outputs/apk/release/
 ```
 
-<details>
-<summary><b>Signed release builds</b></summary>
+**Signing.** Put a `keystore.properties` file next to `android/gradlew` (it is gitignored):
 
-1. Put a `keystore.properties` file next to `android/gradlew`. It's gitignored.
-   ```properties
-   storeFile=rcx-release.keystore
-   storePassword=YOUR_STORE_PASSWORD
-   keyAlias=YOUR_ALIAS
-   keyPassword=YOUR_KEY_PASSWORD
-   ```
-2. Create the keystore once:
-   ```bash
-   keytool -genkeypair -v -keystore rcx-release.keystore -alias rcx -keyalg RSA -keysize 2048 -validity 10000
-   ```
-3. Build:
-   ```bash
-   ./gradlew assembleRelease
-   ```
+```properties
+storeFile=rcx-release.keystore
+storePassword=YOUR_STORE_PASSWORD
+keyAlias=YOUR_ALIAS
+keyPassword=YOUR_KEY_PASSWORD
+```
 
-</details>
+Create the keystore once with `keytool -genkeypair -v -keystore rcx-release.keystore -alias rcx -keyalg RSA -keysize 2048 -validity 10000`. **Without `keystore.properties`, the release build is signed with the debug key.** An APK signed with a different key cannot update an installed one.
 
 | Area | Technology |
 |---|---|
-| UI | Jetpack Compose (Compose for TV on TV), custom "Everyday" design system |
+| UI | Jetpack Compose (Compose for TV), custom design system |
 | Media | AndroidX Media3 / ExoPlayer (HLS + DASH/Widevine) |
 | Architecture | MVVM · Kotlin Coroutines · StateFlow · Navigation 3 |
-| Storage | DataStore + on-disk cache |
-| Sync | Local-network discovery (NSD) with paired devices, no cloud |
+| Storage | DataStore (secrets encrypted with the Android Keystore) |
 
----
-
-## 📸 Stable 1.5 (v1)
-
-The stable app, version 1.5.x, on a TV.
-
-<div align="center">
-  <img src="screenshot/v1/tv-home.png" width="49%" alt="Stable home: channel grid with favourites starred" />
-  <img src="screenshot/v1/tv-guide.png" width="49%" alt="Stable guide view: now playing and what's next" />
-  <img src="screenshot/v1/tv-favourites.png" width="49%" alt="Stable favourites" />
-  <img src="screenshot/v1/tv-channel-menu.png" width="49%" alt="Hold OK on a channel: watch or add to favourites" />
-  <img src="screenshot/v1/tv-settings.png" width="49%" alt="Stable settings" />
-  <img src="screenshot/v1/tv-settings-playback.png" width="49%" alt="Playback settings: Up arrow = next channel, reverse CH+/CH-" />
-</div>
-
-<details>
-<summary><b>📝 Changelog</b></summary>
-
-### v2.0-beta
-
-The **"Everyday"** redesign for TV, phone and tablet:
-- New home, guide, player strap, channel browser, options panel and search.
-- YouTube-style phone and tablet player, with a mini player.
-- Light and near-black dark themes, and 12-hour time.
-- One clean Language menu, with plain-word picture quality.
-- Show details: type, genre, rating, cast and director.
-- A Recent category.
-- Wi-Fi favourites sync with "Play on TV", plus favourites backup.
-
-### v1.5.8
-- **Hold OK now keeps the menu open** (reported in issue #1). On remotes without a mouse, releasing a
-  held OK used to count as a click: the channel opened at once and the menu disappeared, so you
-  couldn't pick **Add to Favorites** or **Move**. Now the menu stays open until you press OK on the
-  option you want.
-- **Back up and restore favourites.** In **Settings → Favourites**, save your favourites to
-  `Downloads/RCX-TV-backup.json` and restore them after reinstalling. Restore adds to your
-  current favourites and never deletes any. On boxes without a file picker, open the backup file
-  with RCX-TV from a file manager.
-
-### v1.5.7
-- **Stays signed in even if Jio drops the session.** If Jio ever rejects the saved login, RCX-TV now
-  rebuilds the session from your existing sign-in (the same token exchange the JioTV apps use)
-  instead of asking for a new OTP. Works for phone sign-in (after signing in once on v1.5.7) and the
-  RCX-TV server.
-- **No more refresh spam from an error screen.** While the player shows an error, it stops
-  re-requesting the stream every minute.
-- **Server: full TV guide for IPTV players.** `/epg.xml` (and the new `/epg.xml.gz`) now include the
-  programme schedule (yesterday–tomorrow) for every channel, built in the background from Jio's own
-  guide. Before, TiviMate/Kodi showed an empty guide.
-- **Server: safer stream proxy.** It only fetches from Jio's own servers, so your Jio tokens can never be
-  sent anywhere else.
-- **Server: crash-safe settings.** `config.json` is written atomically with a `.bak` copy, so a power cut
-  can't wipe the admin password.
-
-### v1.5.6
-- **Streams no longer stop after a while** (issue #3). Jio's login has a 12-hour access token and a
-  refresh token that breaks if it's used several times at once. RCX-TV used to refresh only *after* the
-  token had expired, and also on every channel Jio refuses (each Zee channel press), sometimes in
-  parallel. That eventually made Jio reject the refresh token, and only a new sign-in helped.
-  Now the app and the server:
-  - refresh **before** the token expires (and in the background while the TV is idle),
-  - allow **only one refresh at a time**,
-  - never refresh because of a refused channel,
-  - and, if Jio does end the session, say so clearly ("sign in again") instead of retrying forever.
-
-### v1.5.5
-- **More Zee channels play again.** Zee Bangla, Zee Tamil, Zee Yuva, Zee Cinemalu, Zee Sarthak,
-  Zee Classic and Zee Bangla Sonar were failing because Jio sends a broken DASH link for them. RCX-TV now
-  checks it and switches to the working HLS stream, and sends the correct headers for its decryption key.
-- **Clear message when Jio doesn't carry a channel.** Most other Zee Entertainment channels (Zee TV,
-  Zee Cinema, &Pictures, Zee Talkies…) have been removed from JioTV by Jio itself: every Jio endpoint
-  refuses them or returns an empty stream. Instead of retrying 5 times and then wrongly saying
-  "login expired", the player now tells you straight away that the channel isn't available from Jio.
-
-### v1.5.4
-- **Reorder your favorites.** In ★ Favorites, hold OK on a channel and pick **Move**, then place it with
-  the arrow keys (▲▼ jump a whole row). Press OK to save or BACK to cancel. The menu also has
-  **Move to top**, **Move to bottom** and **Remove from Favorites**.
-- **Group favorites by category.** One press lines your favorites up by category, e.g. all News, then
-  all Movies, then Music. Categories keep the order they first appear in, so move one News channel to
-  the top first to put News first.
-- **Favorites everywhere.** Hold OK on any channel to add it to favorites without opening it. The
-  sidebar shows how many you have, and the player's category list (press ← twice) now starts with ★ Favorites,
-  so CH+/CH− follow your own order.
-- Mouse, air-mouse and touch taps now always act on the item you tapped.
-
-### v1.5.3
-- **Self-Healing Token Refresh**: Fixed a nested control-flow bug in `refreshToken` ensuring non-2xx failures correctly propagate and auto-recovery reliably re-authenticates.
-- **7-Day Catch-Up Horizon & VOD Replay**: Expanded EPG program parsing with show IDs (`srno`, `showId`, `showtime`, and `isCatchupAvailable`) and added `stream_type=Catchup` VOD playback support.
-- **Upstream Upgrades**: Modernized API version code to `422` (JioTV v7.1.8), OkHttp headers to `4.12.0`, and stream user-agents to `plaYtv/7.1.8`.
-- **Companion Server Negative Caching**: Added 60s cooldown cache for 404/403 dead channels to protect against upstream IP rate limiting.
-- **IPTV Catch-Up & DRM Filtering**: Enhanced M3U playlists with `?drm=hide` and `?catchup=1` support for TiviMate, Kodi, and OTT Navigator.
-
-### v1.5.2
-- **No more reload a second into every channel.** The saved quality preference loaded *after* playback
-  had already started and (needlessly) re-fetched the stream and re-prepared the player. Quality never
-  affected the stream URL in the first place — it now applies to track selection only, so each channel
-  loads exactly once.
-- **Smoother picture on TV boxes.** Resolution switches are no longer allowed when they'd force the
-  secure hardware decoder to tear down and re-initialise (which these MediaTek/Amlogic chips can't do
-  seamlessly), and live-edge speed correction is now gentle and infrequent instead of nudging playback
-  speed every second.
-- Reverted two experimental playback options from v1.5.1 (Media3 dynamic scheduling, Widevine
-  multi-session) — unproven, and not worth the risk to a steady picture.
-
-### v1.5.1
-- **Video quality now actually follows your setting.** Picking **High (1080p)** used to be a *ceiling*
-  only, so playback still began on Jio's lowest rendition (as low as 320×180) and slowly crept up. The
-  chosen quality is now a **floor as well as a ceiling**, and the player starts on the top rendition
-  immediately instead of ramping. *(Verified on-device: 1080p @2.3 Mbps selected from the first segment.)*
-- **Faster channel zaps on DRM channels** — playback no longer blocks on the Widevine license round-trip
-  before rendering.
-- **Lighter playback loop** on weak TV CPUs (Media3 1.11 dynamic scheduling).
-- Toolchain/library currency: Kotlin 2.4.0 · Gradle 9.6.1 · AGP 9.2.1 · Compose 2026.06.01 ·
-  Navigation3 1.1.4 · DataStore 1.2.1 · Coroutines 1.11.0 · core-ktx 1.19.0.
-
-### v1.5.0
-- **Platform modernization** — updated the build toolchain and core libraries: AGP 9.2 · Gradle 9.4.1 ·
-  Kotlin 2.3.21 · Jetpack Compose 2026.06 · **AndroidX Media3 1.11** · Lifecycle 2.11 · Coil 2.7
-  (`compileSdk 37`; `minSdk`/`targetSdk` unchanged).
-- **Baseline Profile groundwork** — added a `:baselineprofile` module + ProfileInstaller so a
-  generated launch→browse→play profile can be embedded for faster cold start on low-end TV boxes.
-- **Tests** — added unit tests for stream-token extraction/expiry and EPG timestamp parsing.
-- **Cleanup** — removed unused settings keys and a stale dependency entry.
-
-### v1.4.0
-- **Companion server** (self-hostable, Docker): log in once and share it across every TV, a full
-  **browser web player** (channel grid, TV guide, catch-up, favourites, language filter), and an
-  **M3U playlist generator** for external IPTV players (VLC/TiviMate/OTT Navigator) with EPG + catch-up.
-- Non-DRM channels now **play in the browser over plain HTTP** (hls.js + server-side AES-key handling);
-  DRM channels play over the server's HTTPS URL.
-- **App:** fixed token auto-refresh (captures the refresh token at login and calls the refresh endpoint
-  correctly), so the app recovers stale sessions on its own.
-
-### v1.3.2
-- Reworked **Voice Boost** into a 5-level dialogue enhancer (center-channel processing) with **bass preserved** and a presence boost for clarity — no more thin/hollow sound. The old "Reduce Background" toggle is merged in.
-
-### v1.3
-- In-player **audio controls** (Voice Boost, Auto Volume), a **real audio-track/language selector**, the current channel is kept when opening Settings, and the player side panel now scrolls.
-
-### v1.2
-- **DRM channels no longer cut out every ~2 minutes** (transparent stream-token refresh), fixed release-build crashes, off-by-default tunneling, smoother buffering, instant cached startup, app-icon fix, and `targetSdk 36`.
-
-See the [Releases page](https://github.com/rohan3004/RCX-TV/releases) for full notes and downloads.
-
-</details>
+Developer notes are in [`android/developer_guide.md`](android/developer_guide.md) and [`docs/`](docs/). Unreleased changes are in [`.github/BETA_NOTES.md`](.github/BETA_NOTES.md).
 
 ---
 
 ## 🙏 Credits
 
-RCX-TV is a fork of the JTV app by Ayush (F-e-n-y-x), used under the Apache License 2.0 (see [NOTICE](NOTICE)).
+RCX - Live TV+ is a fork of the JTV app by Ayush (F-e-n-y-x), used under the Apache License 2.0 (see [NOTICE](NOTICE)).
 
-Built with reference to, and inspiration from:
+Built with reference to:
 - [dineshintry/plugin.kodi.jiotv](https://github.com/dineshintry/plugin.kodi.jiotv)
 - [JioTV-Go/jiotv_go](https://github.com/JioTV-Go/jiotv_go)
-- [rathee-ashish/zee-playlist](https://github.com/rathee-ashish/zee-playlist) — channel playlists and stream metadata for Zee and sports feeds
-- Upstream live stream feeds and community playlist contributors
+- [rathee-ashish/zee-playlist](https://github.com/rathee-ashish/zee-playlist) (Zee and sports feeds)
 
-The UI font is [Anek Latin](https://github.com/EkType/Anek) (SIL Open Font License).
+Fonts: [Inter](https://github.com/rsms/inter) and [Anek Devanagari](https://github.com/EkType/Anek), both SIL Open Font License 1.1 (see [`third_party/fonts`](third_party/fonts/README.md)).
 
 ## ⚖️ Disclaimer
 
-RCX-TV is an independent, unofficial client made for **educational purposes**. It is **not** affiliated with, authorised, maintained, or endorsed by JioTV, Jio Platforms or Reliance. You need a valid Jio account to sign in, and you're responsible for how you use it.
+RCX - Live TV+ is an independent, unofficial client made for **educational purposes**. It is **not** affiliated with, authorised, maintained, or endorsed by JioTV, Jio Platforms or Reliance. You need a valid Jio account to sign in, and you're responsible for how you use it.
 
 ## 📄 License
 
-[Apache License 2.0](LICENSE). You're free to use, modify, fork or port RCX-TV, as long as you keep the copyright and licence notice ([NOTICE](NOTICE)).
+[Apache License 2.0](LICENSE). You may use, modify, fork or port it, as long as you keep the copyright and licence notice ([NOTICE](NOTICE)).
 
 ---
 

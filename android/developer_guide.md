@@ -1,133 +1,287 @@
-# JioTV Go TV - Developer Guide & Architecture
+# RCX - Live TV+ : Developer Guide
 
-This document provides a comprehensive overview of the application's architecture, authentication flow, stream extraction (plugin) logic, and UI structure. It is intended to help developers (and AI assistants) easily maintain and update the application if JioTV's APIs or IPTV mechanisms change.
+How the Android TV app is built and how its parts fit together. It is written for people (and assistants) who
+maintain it, including when Jio's APIs or IPTV mechanics change. The server and the Go variant have their own
+READMEs (`server/README.md`, `lite/README.md`).
 
 ## 0. Target devices and manifest
 
-TV only: Fire TV, Android TV, Google TV. `AndroidManifest.xml` requires `android.software.leanback`, sets
-`touchscreen` to not required, locks the activity to `sensorLandscape`, and exposes only the
-`LEANBACK_LAUNCHER` category (Fire TV's launcher and Android TV's home both use it; a `LAUNCHER` entry would
-only add an icon on phones). `minSdk = 24` covers Fire OS 6 (API 25) and 7/8 (API 28+). Fire OS 5 (API 22) is
-unsupported. `adb shell am start -n com.rcx.tv/.MainActivity` still launches it; Android Studio's run
-configuration also works on TV images.
+TV only: Fire TV, Android TV, Google TV. `AndroidManifest.xml`:
+- requires `android.software.leanback`, marks `touchscreen` as not required, locks `MainActivity` to
+  `sensorLandscape`;
+- exposes only the `LEANBACK_LAUNCHER` category (no `LAUNCHER`, so no icon on phones);
+- declares no Picture-in-Picture support;
+- `allowBackup="false"`, with `backup_rules.xml` and `data_extraction_rules.xml` excluding the DataStore and
+  crash reports anyway;
+- `network_security_config.xml` trusts system CAs only (debug adds user CAs). It still permits cleartext at the
+  base level. The real rule is in code (`data/NetPolicy.kt`, section 8).
 
-## 0.1 Playback quality
+`minSdk = 24` (Fire OS 6 and later), `targetSdk = 36`. Fire OS 5 (API 22) is unsupported. Launch from the shell
+with `adb shell am start -n com.rcx.tv/.MainActivity`.
 
-`player/QualityPolicy` is the single place that decides video constraints. Default ("auto"/"highest"): no caps,
-no viewport limit, `forceHighestSupportedBitrate`, best track the device decoders report as playable.
-Manual "high"/"medium"/"low" keep their old bounds. A stall steps the cap down one rung (1080, 720, 480, 360)
-and sustained playing steps it back up. Wiring for the player screen: docs/PERF_NOTES.md.
+## 1. Project layout
 
-## 1. Project Structure
+Package and applicationId: `com.rcx.tv`. Kotlin, Jetpack Compose with `androidx.tv:tv-material`, Media3
+(ExoPlayer), Navigation 3, DataStore, OkHttp, Coil 2.x. No DI framework: singletons are Kotlin `object`s or
+classes built from a `Context`.
 
-The project is structured around the modern Android recommended architecture using Kotlin, Jetpack Compose, and Material 3 for Android TV. The base package is `com.rcx.tv`.
+Gradle modules (`android/settings.gradle.kts`): `:app` and `:baselineprofile` (a `com.android.test` Macrobenchmark
+module). Versions live in `gradle/libs.versions.toml`; `versionName` and `versionCode` are in
+`app/build.gradle.kts`.
 
-- `com.rcx.tv.MainActivity`: The main entry point. Sets up the Compose UI surface.
-- `com.rcx.tv.Navigation.kt`: Manages screens (Login, Main/Home, Player, Settings) using `androidx.navigation3`.
-- `com.rcx.tv.ui`: Contains all Compose UI screens.
-- `com.rcx.tv.data`: Contains data classes, API clients, Settings manager, and Plugin logic.
+Source under `app/src/main/java/com/rcx/tv/`:
 
-**Modules:** `:app` (the TV app) and `:baselineprofile` (a `com.android.test` Macrobenchmark module
-that generates a Baseline Profile for the launch → browse → play journey). Generate the profile on an
-API 33+ device/emulator with `./gradlew :app:generateReleaseBaselineProfile`; the result is embedded in
-release builds via ProfileInstaller and benefits API 24+ devices at runtime.
+| Path | Contents |
+|---|---|
+| `MainActivity.kt`, `RcxApplication.kt` | Entry point; application setup (crash handler, locale, token scheduler, LAN sync, Coil image loader sized by `LoadTuning`). |
+| `Navigation.kt`, `NavigationKeys.kt` | Navigation 3 back stack (`Home` root, `Player`, ...), setup/login gate, tab switching, autoplay of the last channel. |
+| `ui/main` | `RcxShell` (left rail), `HomeScreen`/`HomeFeed`/`HomeModel`/`HomeParts`, `MainScreen` (Live Channels), `ChannelGrid`, `ChannelNumberPad`, `PrimaryFocus`, `ShellLogic`, `MainViewModel`. |
+| `ui/components` | `CategoryColumn` (shared), `PageHeader`, `RcxCard`, `RcxComponents`, `RcxImage`. |
+| `ui/guide` | `GuideScreen`. |
+| `ui/search` | `SearchScreen`, `ShowSearch`. |
+| `ui/settings` | `SettingsScreen`, `SettingsPanes` and the sub-UIs (categories, channel languages, devices, favourites backup, playlists, remote buttons). |
+| `ui/setup`, `ui/login` | First-run chooser, access-code / server setup, Jio OTP login. |
+| `ui/player` | `TvPlayerScreen` plus the files extracted from it (section 6). |
+| `player/` | Non-UI player code (section 6). |
+| `theme/` | `Rcx` (colour tokens, fonts, `Rcx.colors`/`Rcx.type`), `RcxType`, `RcxPanel`, `RcxSurface`, `RcxDimens`, `RcxMotion`, `Theme`. |
+| `data/` | API clients, repositories, `SettingsManager`, `SecretBox`, `NetPolicy`, `AppUpdateManager`, playlists, EPG, favourites, `WatchNext`. |
+| `sync/` | LAN sync and the playlist web setup page. |
+| `crash/` | `CrashReports`, `Redact`. |
+| `i18n/` | `AppLocale`, `UiText`. |
 
-**Tests:** pure helpers are unit-tested under `app/src/test` — `JioApiClientTokenTest`
-(`extractHdneaToken` / `extractTokenExpiryEpochSec`), `EpgRepositoryTest` (`parseXmltvMillis`), and
-`ChannelLanguageTest` (language-variant collapsing). Run with `./gradlew testDebugUnitTest`.
+Also in the repo: `server/` (Node companion server and web player), `lite/` (Go variant), `tools/make_icons.py`
+(renders legacy launcher PNGs and the TV banner), `third_party/fonts` (Inter and Anek Devanagari licences and build
+scripts), `docs/` (plans and notes).
 
-## 2. Authentication & Login Flow
+## 2. Build, sign, release
 
-The app authenticates against the Jio API via SMS/OTP login.
+Run from `android/`. Use `sh ./gradlew ...` if the wrapper is not executable.
 
-- **Files:** `JioApiClient.kt`, `LoginScreen.kt`
-- **Mechanism:**
-  1. User enters their Jio Mobile Number.
-  2. `JioApiClient.sendOTP()` sends a POST request to `https://jiotvapi.media.jio.com/userservice/apis/v1/loginotp/send` with the base64-encoded `+91`-prefixed number.
-  3. User enters the received OTP.
-  4. `JioApiClient.verifyOTP()` POSTs the number + OTP + device info to `https://jiotvapi.media.jio.com/userservice/apis/v1/loginotp/verify`.
-  5. The API returns `ssoToken`, `authToken`, a `refreshToken`, and session attributes (`subscriberId`/crmid, `unique`, `uid`).
-  6. `SettingsManager.kt` stores these credentials in Android DataStore.
+```
+sh ./gradlew testDebugUnitTest          # JVM unit tests
+sh ./gradlew assembleDebug              # debug APK
+sh ./gradlew assembleRelease            # R8 + resource shrinking, release-signed when keystore.properties exists
+```
 
-> [!NOTE]
-> **Session token refresh** (distinct from the per-stream `__hdnea__` refresh in §7): when `geturl`
-> returns 401/403/419, `JioApiClient.refreshToken()` POSTs to
-> `https://auth.media.jio.com/tokenservice/apis/v1/refreshtoken` with the stored `refreshToken` in the
-> body **and** the current `authToken` as the `accesstoken` header (both are required — without the
-> header Jio replies "refresh token has expired"). Older logins that predate `refreshToken` capture
-> must sign in again to enable it.
+- **Signing.** `android/keystore.properties` (gitignored, as are `*.keystore` and `*.jks`) must define `storeFile`
+  (relative to `android/`), `storePassword`, `keyAlias`, `keyPassword`. Without it the release build falls back to
+  debug signing. Such an APK must not be published, and the in-app updater rejects an APK signed with a different
+  certificate than the installed one.
+- **Optional dev copy.** If the Gradle property `rcxApkDir` is set (in `~/.gradle/gradle.properties`),
+  `assembleRelease` also copies the APK there as `RCX-TV-v<version>-build<N>.apk`.
+- **Beta release.** Bump `versionName` (must contain a `-`, for example `2.0-beta.38`) and `versionCode`, write the
+  notes in `.github/BETA_NOTES.md`, commit, then run `./release-beta.sh` (`DRY_RUN=1` prints the publish steps).
+  The script refuses a dirty tree or a missing `keystore.properties`, builds, checks the APK is not debug-signed
+  and has the right `versionName`, writes `<apk>.sha256`, pushes the branch and tag, creates the GitHub
+  pre-release with `gh`, and deletes older beta pre-releases. The in-app updater needs the `.sha256` asset.
+- **CI.** `.github/workflows/build-apk.yml` builds and releases the APK; `docker-server.yml` builds the server image.
+- **Baseline profile.** `:baselineprofile` generates the profile for launch, browse and play. It needs a device
+  or emulator on API 33+, so it cannot run on CI or a machine without one:
+  `sh ./gradlew :app:generateReleaseBaselineProfile`. The result is embedded in release builds through
+  ProfileInstaller and helps API 24+ devices. Regenerate it after large UI changes.
+- **Lint.** Missing or extra translations and format-string mismatches are fatal. Resource languages are
+  limited to `en` and `hi`.
 
-> [!WARNING]
-> If JioTV updates their login endpoints or headers in the future, check the Kodi plugin's updated Python files, map the new endpoint URLs, and update the HTTP headers in `JioApiClient.kt`.
+## 3. Tests
 
-## 3. Stream Extraction (The Plugin Logic)
+JVM unit tests only, under `app/src/test/java/com/rcx/tv/`. There are no Compose UI tests, no `androidTest` and no
+ViewModel tests. Run all with `sh ./gradlew testDebugUnitTest`, one class with
+`sh ./gradlew testDebugUnitTest --tests "com.rcx.tv.player.ZapControllerTest"`.
 
-To play a channel, the app must convert a channel number into a playable M3U8/MPD stream URL and extract necessary DRM keys.
+| Area | Test classes |
+|---|---|
+| `ui` (focus, shell, grids) | `RcxFocusMathTest`, `GridLogicTest`, `PlayIndexTest`, `ShowSearchTest`, `NumberEntryTest`, `main/ShellLogicTest`, `main/HomeModelTest`, `main/HomeFeedTest`, `main/PastGuideRefetchTest`, `main/ChannelNumberPadTest` |
+| `ui/player`, `ui/settings` | `AspectCorrectionTest`, `PlayerLanguageTest`, `BrowsePanelLogicTest`, `ReleaseNotesTextTest`, `RemoteGroupsTest` |
+| `player` | `PlaybackRecoveryTest`, `ZapControllerTest`, `QualityPolicyTest`, `LoadTuningTest`, `DialogueAudioProcessorTest`, `JioLoadErrorHandlingPolicyTest` |
+| `data` | `SecretBoxTest`, `NetPolicyTest`, `UpdateIntegrityTest`, `UpdateVersionTest`, `ServerClientTest`, `ServerDiscoveryTest`, `JioApiClientTokenTest`, `EpgRepositoryTest`, `ZeeRepositoryTest`, `PlaylistTest`, `CustomPlaylistTest`, `StreamUrlCacheTest`, `ChannelLanguageTest`, `ChannelSourcesTest`, `CategoryPrefsTest`, `FavoriteOrderTest`, `FavoritesBackupTest`, `CatchupRequestTest`, `RemoteKeysTest`, `SetupModeTest`, `CoroutinesTest`, `NotInPlanTest` |
+| `crash`, `sync`, `i18n` | `RedactTest`, `LogRedactionTest`, `SyncLogicTest`, `StringsTranslationTest` |
 
-- **Files:** `JioApiClient.getStreamUrl()`
-- **Mechanism:**
-  1. The app requests `https://jiotvapi.media.jio.com/playback/v1/geturl?channel_id={channelNumber}&stream_type=Seek` using the user's `ssotoken`, `uniqueId`, `crmid`, and `deviceId`.
-  2. The JSON response contains a bitrates array or a direct URL.
-  3. The app parses the JSON and forms the final stream URL.
-  4. If the stream is DRM protected (`isMpd = true`), the response includes DRM license URLs and headers. These are bundled into a `StreamData` object.
-  5. `TvPlayerScreen.kt` passes these DRM parameters to AndroidX Media3 ExoPlayer.
+Logic that needs tests is kept pure (no Android types) so it runs on the JVM: grid and focus math, home feed
+building, number-pad rules, the player's recovery, zap and quality policies. Compose code only wires it.
+Network and I/O paths (`JioApiClient`, `MiniHttpServer`, `LanSync` routing, `SettingsManager`) are not unit tested.
 
-> [!TIP]
-> **Updating the Plugin:** If the stream extraction fails, or if you have a newer Kodi plugin zip file, extract it and look at `plugin.video.jiotv/resources/lib/utils.py` or `api.py`. Compare the headers, payload structures, and endpoint URLs. Update `JioApiClient.getStreamUrl()` to match the Python implementation's logic.
+## 4. Shell, focus model and navigation
 
-## 4. UI Components
+### RcxShell (`ui/main/RcxShell.kt`, `ShellLogic.kt`)
 
-### Main Screen (`MainScreen.kt`)
-- Uses `MainViewModel` to manage state.
-- Features a two-pane layout: a category sidebar on the left and a grid/list on the right.
-- **EPG Mode:** If enabled in settings, uses a custom `LazyColumn` with horizontal `LazyRow` timelines for electronic program guides.
-- **Auto-Play:** On startup, `Navigation.kt` intercepts the `allChannels` state and if `autoplayLastChannel` is enabled, automatically redirects to `TvPlayerScreen`.
+Every top-level screen sits inside the shell: a vertical rail on the left edge. Collapsed it is a 72 dp icon
+strip whose space stays reserved. Focused, it expands over the content (248 dp) on a dark left-to-right scrim, with
+a blur behind it (`Modifier.blur` on API 31+, a one-shot CPU blur snapshot below that, `softBlurBitmap`).
+Tabs come from `shellTabs(simple, hasFavorites)`: Search, Home, Live, Favorites (only once there is a favourite),
+Guide (not in simple mode, which is used when JioTV is off), Settings. `effectiveTab` falls back to Live when the
+selected tab disappears.
 
-### Player Screen (`TvPlayerScreen.kt`)
-- Uses `ExoPlayer` for playback.
-- Has a custom overlay that auto-hides after 5 seconds of inactivity.
-- **Right Arrow:** Opens `Player Settings` (quality, language, view mode).
-- **Left/Right/Up/Down:** Navigate channels seamlessly.
-- Continuously saves the `LAST_CHANNEL_ID` to `SettingsManager` for the Autoplay feature.
+### Focus rules
 
-## 5. Electronic Program Guide (EPG)
+- **`railArmed`.** The rail is not focusable unless armed, so pane changes, scrolling, recomposition and focus
+  restoration can never land in it. It is armed only by an explicit transfer: Left that the content cannot take,
+  or Back from the content. It disarms when it loses focus. The rail is expanded when `railHasFocus && railArmed`.
+- **`PrimaryFocus`.** `PrimaryFocusHolder` holds each screen's main focus target. A screen marks one element with
+  `Modifier.rcxPrimaryFocus()`. After a rail selection the shell asks the holder for focus, so focus lands on the
+  page's main element (for example Home's Watch button, the selected category, the search field).
+- **`rcxLeftEdgeToRail`.** Put on every horizontal row and left-most column group. A Left that would leave the group
+  goes straight to the rail (`LocalRailEntry`, provided by the shell) instead of letting the 2D focus search fall
+  into another row.
+- **KeyUp navigation.** OK on a rail item is swallowed on key down and up; navigation happens on KeyUp, so the new
+  page never sees the OK release (which would re-expand the rail). Right on a rail item does the same.
+- **Back policy.** Dialogs and panes first (they register their `BackHandler` later and win), then content to rail
+  (`transferToRail`), then rail to Home. On Home Back is left unhandled and the activity finishes. Inside screens:
+  Live Channels and Guide go grid to categories first (`BackHandler` in `MainScreen` / `GuideScreen`).
+- A screen that has just opened (each tab has its own shell instance) moves focus into its content, not the rail.
 
-- **Files:** `EpgRepository.kt`, `MainViewModel.kt`
-- **Mechanism:**
-  1. The app downloads an XMLTV gzip file from the URL specified in Settings (default: `https://avkb.short.gy/epg.xml.gz`).
-  2. The file is unzipped and parsed chunk-by-chunk to prevent OutOfMemory errors.
-  3. Parsed programs are mapped to `Channel.id`.
-  4. To support missing channels, `MainViewModel` fetches native EPG data dynamically using `https://jiotv.data.cdn.jio.com/apis/v1.3/getepg/get`.
+### Navigation (`Navigation.kt`)
 
-## 6. Settings Management
+A Navigation 3 back stack (`rememberNavBackStack(Home)`). Tab switches reset the stack to the chosen tab; the player
+is pushed on top. `pop` never empties the stack. The setup gate shows `SetupScreen`, then `LoginScreen` (Jio OTP) or
+`ServerSetupScreen` (access code or server URL), depending on `SetupMode`. `autoplayLastChannel` opens the player
+for the saved channel once the channel list is available.
 
-All persistent data is managed by `SettingsManager.kt` using Jetpack DataStore Preferences.
-- Preferences include: Auth Tokens, EPG URL, Video Quality, Audio Language, Player Resize Mode, Autoplay flags, Favorite Channels, Tunneling, and Playback Buffer (seconds).
-- Stored asynchronously and accessed as Kotlin `Flows`.
+## 5. Screens
 
-## 7. Playback Resilience & Token Refresh
+- **Home** (`HomeScreen`, `HomeFeed`, `HomeModel`, `HomeParts`). A hero (with a Watch button as primary focus)
+  followed by endless rows. `buildHomePool` makes one pass of shelves in this order: Continue watching, Favourites,
+  Live now: popular, Because you watched, then each category with a language row after every third category.
+  `homeFeed` takes the first `count` shelves and, after the pool is used up, cycles reshuffled passes. It starts at
+  10 rows, adds 6 per page, and stops at `HomeMaxRows` = 60. Rows with more cards than fit loop (`rowLoops`).
+  `HomeFocus` (row, column) is kept across a trip to the player.
+- **Live Channels** (`MainScreen`, `ChannelGrid`, `GridLogic`). Shared `CategoryColumn` on the left, channel grid
+  on the right. Favourites can be reordered in place (`FavoritesEditing`, move mode with Back to cancel). A
+  language filter dialog and the `PlayIndex` mapping make the player zap within the list the user opened.
+- **CategoryColumn** (`ui/components`). The one category list used by Live Channels and the Guide: All channels,
+  Favourites, Recent, Replay (Guide only), then groups in the user's order from Settings.
+- **TV Guide** (`GuideScreen`). Categories on the left; on the right an info header for the focused programme, one
+  time ruler and a channel by time grid with a sticky channel column. Left/Right move along time, Left at the
+  earliest programme goes to the categories, and from there to the rail. OK plays an airing programme, replays a past
+  one that has catch-up, or opens a details dialog. The Guide or Play key jumps to now.
+- **Search** (`SearchScreen`, `ShowSearch`). Text field with optional speech input (hidden if no recogniser is
+  installed), channel and show results in rows.
+- **Settings** (`SettingsScreen`, `SettingsPanes`). Rows are built as data (`SRow`) and rendered as a two-pane list.
+  Sub-UIs: categories, channel languages, devices (LAN sync), favourites backup, playlists, remote buttons.
+- **ChannelNumberPad** (`ChannelNumberPad.kt`). Quick channel entry from non-player screens. Up to 4 digits,
+  auto-commits after 1.8 s, tunes through `LocalChannelTune`. `findChannelByNumber` looks up the shown number.
+- **Remote buttons.** `data/RemoteKeys.kt` (user mapping) and `ui/player/RemoteKeyHook.kt` run before the player's
+  own key handling.
 
-Jio's live stream URLs carry a short-lived Akamai token (`__hdnea__`, `exp - st ≈ 120s`). Both the
-manifest URL **and** each segment are authorized by this token — supplied as a URL query parameter
-*and* as a `Cookie: __hdnea__=...` header. When it expires the CDN returns HTTP 403/404, which would
-otherwise surface as a fatal player error and a full reload (a visible "buffering/black-screen").
+## 6. Theme and player
 
-The player keeps playback alive transparently (`TvPlayerScreen.kt`):
+### Theme (`theme/`)
 
-1. **Token holder** — an `AtomicReference<String>` holding the freshest token.
-2. **`ResolvingDataSource`** — wraps the HTTP data source and, on every request, rewrites the URL's
-   `__hdnea__` query param **and** the `Cookie` header with the latest token.
-3. **Refresh loop** — a coroutine parses `exp` from the current token and, ~15s before expiry, calls
-   `JioApiClient.getStreamUrl()` again, extracts the new token (`JioApiClient.extractHdneaToken`),
-   and publishes it to the holder. Playback never sees an expired token.
-4. **`JioLoadErrorHandlingPolicy`** — a safety net that makes 403/404 retryable for a few attempts
-   with a short backoff (the retry then goes out with the refreshed token).
+- **Colours.** `RcxColors` (`Rcx.colors`): `bg`, `s1`, `s2` (surface ramp), `line`, `tx`/`t2`/`t3` (text), `acc`/`accTx`
+  (accent), `inv`/`invTx` (the solid fill a focused button or row takes), plus `live`, `success`, `error`. The base is
+  a dark neutral palette with an amber accent (`#F0A12E`). The user can pick another accent (`withAccent`: amber,
+  purple, blue, green, rose, teal). The player always uses the dark palette (`RcxDarkOnly`).
+- **Type.** `RcxType` (`Rcx.type`) with Inter (`rcx_text_regular/medium/semibold/bold.ttf`) and `rcx_num_bold.ttf`
+  for numerals. Hindi falls back to Anek Devanagari. Font sources and licences are in `third_party/fonts`.
+- **Surfaces.** `Modifier.rcxPanel(shape, color, outline)` draws a flat, solid panel from the surface ramp. There
+  are no glass, gradient or rim effects. The only blur is behind the expanded rail (section 4).
+- `RcxMotion` honours the reduce-motion setting (`LocalReduceMotion`).
 
-Buffering is tuned in `JioExoPlayerFactory.kt` (large min/max buffers, back-buffer, live speed
-control) and the max buffer is user-configurable via the **Playback Buffer** setting. Tunneling is
-**off by default** (it causes black screens on many Amlogic/MediaTek TVs) and exposed as a toggle.
+### Player (`ui/player/TvPlayerScreen.kt` and `player/`)
 
-> [!TIP]
-> If channels start cutting out again after a JioTV change, first log the raw `geturl` response and
-> confirm the token still appears as `__hdnea__` in the stream URL. If Jio changes the token name or
-> delivery mechanism, update `extractHdneaToken` and the `ResolvingDataSource` resolver accordingly.
+`TvPlayerScreen` holds the playback state and effects. Its UI pieces live in sibling files: `PlayerVideoSurface`,
+`PlayerControls`, `PlayerStrap` (info strap), `PlayerOverlays`, `PlayerPanel` (solid overlay panel),
+`PlayerOptions`, `BrowsePanel` (channel browser), `PlayerStatusLayers` (error and loading layers),
+`PlayerReplay` (catch-up), `PlayerUiState`, `PlayerSupport`, `RemoteKeyHook`, `AspectCorrection`, `PlayerLanguage`.
+
+Non-UI code in `player/`:
+- `RcxPlayerFactory` builds the ExoPlayer: load control sized by RAM class, track selector with
+  `forceHighestSupportedBitrate`, decoder fallback on, audio focus, becoming-noisy handling, network wake mode.
+  Tunneling is off by default.
+- `QualityPolicy` decides video constraints. Default ("auto", labelled "Highest"): no caps. Manual high, medium and
+  low keep bounds. A stall steps the cap down one rung (1080, 720, 480, 360) and sustained playing steps it up.
+- `PlaybackRecovery` classifies errors and returns bounded actions (`ResyncLive`, `RePrepare`, `RefreshToken`,
+  `ReResolveUrl`, `ResetDrm`, `DecoderFallback`, `GiveUp`) with jittered backoff, plus a stall watchdog.
+- `ZapController` pre-resolves the stream URL of the neighbouring channels into `StreamUrlCache`.
+- `LoadTuning` picks buffer, image cache and RAM-class settings.
+- `JioLoadErrorHandlingPolicy` makes 403/404/410 retryable for a few attempts and stops on an expired token.
+- `AudioEnhancer` (loudness) and `DialogueAudioProcessor` (voice boost).
+
+All of these are wired in `TvPlayerScreen`. Details and open measurements: `docs/PERF_NOTES.md`.
+
+## 7. Jio login, stream extraction, EPG, settings
+
+### Login (`JioApiClient.kt`, `LoginScreen.kt`)
+1. The user enters the Jio mobile number. `JioApiClient.sendOTP()` POSTs to
+   `https://jiotvapi.media.jio.com/userservice/apis/v1/loginotp/send` with the base64 `+91` number.
+2. `verifyOTP()` POSTs number, OTP and device info to `.../loginotp/verify`. The reply holds `ssoToken`, `authToken`,
+   `refreshToken` and session attributes (`subscriberId`/crmid, `unique`, `uid`).
+3. `SettingsManager` stores them in DataStore, encrypted by `SecretBox` (section 8).
+
+Session refresh (separate from the per-stream `__hdnea__` token): when `geturl` returns 401/403/419,
+`refreshToken()` POSTs to `https://auth.media.jio.com/tokenservice/apis/v1/refreshtoken` with the stored
+`refreshToken` in the body and the current `authToken` as the `accesstoken` header. Both are required. Logins made
+before `refreshToken` was captured must sign in again. If Jio changes login endpoints or headers, update
+`JioApiClient.kt`. Auth and `geturl` use `HttpURLConnection` on purpose, because header casing matters.
+
+### Stream extraction (`JioApiClient.getStreamUrl()`)
+1. Request `https://jiotvapi.media.jio.com/playback/v1/geturl?channel_id=...` with the user's `ssotoken`,
+   `uniqueId`, `crmid` and `deviceId`.
+2. Parse the JSON (a bitrates array or a direct URL) into the final stream URL.
+3. For DRM streams (`isMpd = true`) the response carries license URLs and headers, bundled in `StreamData`.
+   `TvPlayerScreen` hands them to Media3. Clear-key `jwk:` licences use a local DRM callback.
+4. `StreamUrlCache` keeps up to 6 pre-resolved URLs (single use).
+
+If extraction breaks, compare headers, payloads and endpoints with a current Kodi `plugin.video.jiotv`
+(`resources/lib/api.py`, `utils.py`) and update `getStreamUrl()`.
+
+### Token refresh while playing
+Live URLs carry a short-lived Akamai `__hdnea__` token (about 120 s) in the URL and in a `Cookie` header. The player
+keeps playback alive with: a token holder (`AtomicReference`), a `ResolvingDataSource` that rewrites the query
+parameter and cookie on every request, a refresh loop that calls `getStreamUrl()` about 15 s before expiry and
+publishes the new token (`extractHdneaToken`), and `JioLoadErrorHandlingPolicy` as a retry safety net. If channels
+start cutting out after a Jio change, log the raw `geturl` response and confirm the token is still named
+`__hdnea__`.
+
+### Other data sources
+- **EPG** (`EpgRepository`): XMLTV gzip from the URL in Settings, parsed in chunks; native Jio guide for channels
+  missing from XMLTV.
+- **Server mode** (`ServerClient`, `ServerDiscovery`, `SetupMode`): sign-in credentials come from the companion
+  server with an access code. `ServerDiscovery` probes `:29180/rcx-server` (and the old `/jtv-server`) on the /24
+  subnet plus NSD `_rcx-server._tcp` (and the old `_jtv-server._tcp`).
+- **Playlists** (`Playlist`, `CustomPlaylist`): M3U and Xtream, each with its own channel-number block.
+  **Zee** channels come from `ZeeRepository`. `ChannelSources` merges sources.
+- **Settings** (`SettingsManager`): one Preferences DataStore; a corruption handler resets to defaults.
+
+## 8. Security-relevant code
+
+- **`data/SecretBox.kt`.** AES-256-GCM with an Android Keystore key (alias `rcx_settings_v1`); stored as
+  `v1:<iv>:<ciphertext>`. Encrypts Jio tokens, mobile number, ids, the server access code and the playlists JSON.
+  Old plaintext values are re-encrypted once after the first frame (`SettingsManager.migrateSecrets`). If a write
+  fails nothing is stored; if a value cannot be decrypted it is dropped and the user signs in again.
+- **`data/NetPolicy.kt`.** `http://` is allowed only for private, loopback, link-local and `*.local` hosts. Applied in
+  `ServerClient`, `CrashReports`, `SyncClient` and the `Net.serverClient` interceptor. Jio/CDN streams and user
+  playlists are not covered.
+- **Updater** (`data/AppUpdateManager.kt`, tested by `UpdateIntegrityTest`). Repo `rohan3004/RCX-TV`, https only, GitHub
+  hosts only. The APK is installed only if its SHA-256 matches the `<apk>.sha256` release asset (or GitHub's
+  `digest` field) and the signing certificate matches the installed app.
+- **`crash/Redact.kt`.** Strips tokens, auth headers, JSON credential fields, JWTs, bearer tokens and mobile numbers
+  from logs and crash reports. Mirrors the server's redactor.
+- More in `docs/SECURITY_NOTES.md`.
+
+## 9. Sync and web setup (`sync/`)
+
+- `LanSync`: foreground-only device-to-device favourites sync. A `MiniHttpServer` on an ephemeral port, advertised
+  over NSD. Pairing with a 4-digit code, then a shared key used as a bearer token. Favourites merge
+  last-write-wins by `updatedAt`.
+- `MiniHttpServer`: raw `ServerSocket` with header/body limits, short timeouts, at most 8 connections, private peers only.
+- `PlaylistWebSetup`: a LAN page on port 8765 for adding playlists from a phone or PC. It needs the TV's 4-digit
+  code and stops after 5 bad codes or 10 minutes.
+- `SyncLogic`: pure rules (`FavoritesSync`, `PairingSession`, `SyncCrypto`), covered by `SyncLogicTest`.
+
+## 10. Localisation (`i18n/`, `res/values*`)
+
+English and Hindi. Strings are split across `strings.xml`, `strings_account`, `strings_guide`, `strings_home`,
+`strings_homev2`, `strings_numpad`, `strings_player`, `strings_search`, `strings_security` and `strings_settings`,
+each with a twin in `values-hi`. `StringsTranslationTest` and lint enforce parity. `UiText` (Raw, Res, Plural) lets
+code without a `Context` carry translatable text. `AppLocale` uses `LocaleManager` on Android 13+ and a stored
+override below that. Adding a language needs a full set of string files, `locales_config.xml`, and the resource
+filter in `build.gradle.kts`.
+
+## 11. Conventions
+
+- Keep decision logic in pure Kotlin with tests; keep Compose code thin.
+- Never put user-visible text in code: use string resources (both languages) or `UiText`.
+- New focus code must follow the shell rules in section 4: mark one `rcxPrimaryFocus`, put `rcxLeftEdgeToRail`
+  on left-most groups, and register `BackHandler`s so dialogs win over the shell.
+- Suspend code must rethrow `CancellationException` (`data/Coroutines.kt` has `suspendRunCatching`).
+- Secrets go through `SettingsManager` (so `SecretBox`), never into logs; pass log text through `Redact`.

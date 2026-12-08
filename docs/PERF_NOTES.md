@@ -1,4 +1,7 @@
-# Performance notes (Dev A)
+# Performance notes
+
+Status: `ZapController`, `PlaybackRecovery` and `QualityPolicy` are wired into `TvPlayerScreen` (checked against the
+code, with line numbers below). Nothing here has been measured on a device yet.
 
 ## ZapController (fast channel zap, non-UI)
 
@@ -10,17 +13,14 @@
 - At most 1 (default) or 2 resolves in flight. Starts only after the channel has played 1.5 s.
 - A failed id backs off 2 s, 4 s, 8 s ... capped at 60 s; success or `onNetworkChanged()` clears it.
 
-### Integration (3 lines, in the player; not wired yet)
+### Integration (wired)
 
-```kotlin
-val zap = remember { ZapController.forJio(context, scope) { settingsManager.authDataFlow.first() } }
-DisposableEffect(zap) { onDispose { zap.close() } }
-LaunchedEffect(playingChannel, currentIndex) { if (ready) zap.onChannelChanged(currentChannels.map { it.id }, currentIndex) }
-```
-
-This replaces the inline prefetch `LaunchedEffect` at `TvPlayerScreen.kt` ~line 876 (which is sequential,
-has no backoff and polls `playbackState`). Pass ids after the language-variant mapping that block
-does (`variantsFor(...)`), and call `zap.cancel()` on playback error.
+In `TvPlayerScreen.kt` (~L898-915): `ZapController.forJio(context, scope) { settingsManager.authDataFlow.first() }`
+is created with `remember`, closed in a `DisposableEffect`, and a `LaunchedEffect` keyed on the player, playing
+channel, channel list, index and `streamRefreshTrigger` calls `zap.cancel()` and, once the player is `READY`,
+`zap.onChannelChanged(playingNumber, neighbourNumbers)`. The neighbours come from `zapNeighbourIndices` and are mapped
+through the language variants, so they match what a zap would pick. The old inline prefetch effect is gone.
+`MainViewModel` also calls `JioApiClient.prefetchStreamUrl` for its own prefetch (not through `ZapController`).
 
 Not measured: zap latency on a device. Targets are in ARCHITECTURE_PLAN 3.8.
 
@@ -35,25 +35,20 @@ playing. A stall (buffering ≥ 10 s) gives `RePrepare` ×2, `ReResolveUrl`, the
 Decoder fallback is already on in `RcxPlayerFactory` (`setEnableDecoderFallback(true)`); the
 `DecoderFallback` action is the second step: rebuild the player with `tunneling=false, hardwareOnly=false`.
 
-### Integration in TvPlayerScreen (5 lines + executing the action; not wired yet)
+### Integration in TvPlayerScreen (wired)
 
-```kotlin
-val recovery = remember(exoPlayer) { PlaybackRecovery(clock = SystemClock::elapsedRealtime) }
-LaunchedEffect(playingChannel) { recovery.reset() }                                   // 1: fresh budget per zap
-// in Player.Listener.onPlaybackStateChanged:  if (buffering && !userPaused) recovery.onBuffering()
-//   else if (ready && playWhenReady) recovery.onPlaying() else recovery.onIdle()    // 2: feed state
-// in onPlayerError:  act(recovery.onError(PlaybackRecovery.infoFrom(error)))        // 3: replaces the retryCount ladder
-// stall watchdog, replaces the 6 s `isBuffering` effect:
-LaunchedEffect(isBuffering) { while (isBuffering) { delay(1_000); recovery.checkStall()?.let(::act) } }  // 4
-// act(): delay(a.delayMs), then ResyncLive -> seekToDefaultPosition()+prepare(); RePrepare -> prepare();
-//   RefreshToken -> ensureFreshAccessToken() then streamRefreshTrigger++; ReResolveUrl -> streamRefreshTrigger++;
-//   ResetDrm -> stop()+clearMediaItems()+streamRefreshTrigger++; DecoderFallback -> set tunnelingPref=false,
-//   hardwareOnlyPref=false (rebuilds the player); GiveUp -> playbackError = PlayerError(...)   // 5
-```
+`TvPlayerScreen.kt` creates `PlaybackRecovery(clock = SystemClock::elapsedRealtime)` (~L270) and:
+- resets it on every zap (`recovery.reset()`, ~L584);
+- feeds playback state from the player listener (`onBuffering`, `onPlaying`, `onIdle`, ~L540-561);
+- routes `onPlayerError` through `act(recovery.onError(PlaybackRecovery.infoFrom(error)))` (~L566);
+- runs the stall watchdog in the `isBuffering` effect (`recovery.checkStall()`, ~L830-845);
+- `act()` (~L423) waits the backoff and then executes the action: `ResyncLive`, `RePrepare`, `RefreshToken`,
+  `ReResolveUrl`, `ResetDrm`, `DecoderFallback` (rebuilds the player without tunneling and with software decoders
+  allowed), and `GiveUp` (shows the "picture stopped" error with Retry and Next channel). A zap during the delay
+  cancels the retry (`playingRef` guard).
 
-Keep the existing `audioKick` step (AudioEnhancer binding) ahead of the stall action: it fixes a different
-cause (AudioTrack not starting) that does not raise an error. Guard `act` with
-`if (playingRef.value == failed)` as the current code does, so a zap during the delay cancels the retry.
+The `audioKick` step (re-attach the audio effect at 6 s, up to 3 times per channel) still runs ahead of the stall
+action: it fixes an AudioTrack that did not start and raises no error.
 
 ## Audit: player/ and stream resolution (pass 3)
 
@@ -74,11 +69,11 @@ single-use; `JioLoadErrorHandlingPolicy` bounds 403/404/410 retries and stops on
 `AudioEnhancer` releases before re-attaching.
 
 Not fixed (listed):
-- `TvPlayerScreen` (Dev B): `audioEnhancer.release()` and `exoPlayer.release()` are separate effects, so the
+- `TvPlayerScreen`: `audioEnhancer.release()` and `exoPlayer.release()` are still separate effects, so the
   order depends on Compose's disposal order. Safe today (releasing a `LoudnessEnhancer` after its session is
   gone is a no-op), but one effect that releases the enhancer first and the player second is cleaner.
-- `TokenRefreshScheduler` alarms do not survive a reboot until the app starts again; `AutoStart` could
-  re-schedule. Low impact: the token is refreshed on the next playback anyway.
+- `TokenRefreshScheduler` alarms do not survive a reboot until the app starts again (it is scheduled only from
+  `RcxApplication.onCreate`); `AutoStart` could re-schedule. Low impact: the token is refreshed on the next playback anyway.
 - `JioLoadErrorHandlingPolicy` uses fixed 500 ms × n delays without jitter; `PlaybackRecovery` jitters the
   app-level retries, which is where a thundering herd would matter.
 - `infoFrom` (HTTP status from the cause chain) is not unit-tested: building a `PlaybackException` needs
@@ -102,19 +97,19 @@ one core on the weakest box.
 
 ## Highest quality by default (`player/QualityPolicy`)
 
-`RcxPlayerFactory` now builds the track selector with `forceHighestSupportedBitrate(true)` and the viewport
+`RcxPlayerFactory` builds the track selector with `forceHighestSupportedBitrate(true)` and the viewport
 limit off, so a new player picks the best track the device decoders can play (ExoPlayer filters by
 `RendererCapabilities`; it never prefers a track the codec reports unsupported). Jio's `geturl` request has no
 quality parameter (`stream_type=Live&channel_id=…`); the quality tier is chosen from the manifest, and DASH is
 already preferred over HLS. HLS master selection is left to ExoPlayer.
 
-UI integration (ui/player, 3 lines; owned by Dev B). Replace the `when (quality)` block in `TvPlayerScreen`
-(`LaunchedEffect(exoPlayer, language, quality)`) and add a stall hook:
-```kotlin
-val qp = remember { QualityPolicy(clock = SystemClock::elapsedRealtime) }                  // 1
-QualityPolicy.apply(builder, qp.paramsFor(QualityPolicy.parse(quality)))                   // 2: replaces the when block; re-run when qp.recoveryStep changes
-// where recovery.checkStall() returns non-null: qp.onStall(); on READY ticks: qp.onPlaying(); on buffering/idle: qp.onNotPlaying(); on zap: qp.reset()   // 3
-```
-Until that lands, "auto" still caps at 1080p in the screen (`else -> setMaxVideoSize(1920,1080)`), so Highest is
-not fully effective. Labels: the "auto" option should read "Highest" in the settings UI (key stays `auto`; the
-default in `SettingsManager` is already `auto`).
+UI integration (wired). `TvPlayerScreen` creates `QualityPolicy(clock = SystemClock::elapsedRealtime)` (~L274) and
+applies `QualityPolicy.apply(builder, qp.paramsFor(QualityPolicy.parse(quality)))` (~L413) in the track-selector
+effect, which re-runs when `qp.recoveryStep` changes (`qpStep`). The stall watchdog calls `qp.onStall()` where
+`recovery.checkStall()` fires (~L844), ready ticks call `qp.onPlaying()`, buffering or idle calls
+`qp.onNotPlaying()`, and a zap calls `qp.reset()` (~L585). The old fixed 1080p cap for "auto" is gone. The "auto"
+option reads "Highest" in the player and settings UI (`player_quality_auto`, `settings_quality_auto`); the stored key
+stays `auto`, which is also the default.
+
+Still open: no device has confirmed the picked track on a 4K channel, and the step-down and step-up timing of
+`QualityPolicy` has only been tested with a fake clock.
