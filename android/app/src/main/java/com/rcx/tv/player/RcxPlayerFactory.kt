@@ -43,19 +43,32 @@ object RcxPlayerFactory {
         dialogueProcessor: androidx.media3.common.audio.AudioProcessor? = null,
         // Video: with FrameRateMode.ALWAYS pass VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF (FrameRateMatcher owns
         // the display switch); Off/Seamless keep ExoPlayer's default seamless-only behaviour.
-        videoChangeFrameRateStrategy: Int = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
+        videoChangeFrameRateStrategy: Int = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS,
+        audioMonitor: com.rcx.tv.player.audio.AudioOutputMonitor? = null,
+        floatOutput: Boolean = false
     ): ExoPlayer {
         // Amlogic Audio Sync Fix + optional dialogue (center-channel) processor. We insert the
         // processor via DefaultAudioProcessorChain so the built-in Sonic processor (used by the live
         // speed control) is preserved.
+        //
+        // Audio route: Builder(context) makes the sink read AudioCapabilities from the platform (HDMI
+        // EDID plus the Fire OS / Android ENCODED surround setting) and re-read them on HDMI hot-plug,
+        // so AC-3 / E-AC-3 (incl. JOC) is passed through when the sink accepts it and decoded to PCM
+        // otherwise. Do NOT call setAudioCapabilities: it would freeze the capabilities. Audio offload
+        // stays off (the default; it is for long on-demand playback, not live). Encoded passthrough
+        // bypasses the processor chain. Chain: downmix to stereo when the route cannot take multichannel
+        // PCM, then Voice Boost / Even loudness / limiter. Both handle float PCM, so [floatOutput] is
+        // safe; it stays off by default because live AAC is 16-bit anyway.
+        val routeTracker = com.rcx.tv.player.audio.AudioRouteTracker(context)
         val sinkBuilder = DefaultAudioSink.Builder(context)
-            .setEnableFloatOutput(false)
+            .setEnableFloatOutput(floatOutput)
             .setEnableAudioOutputPlaybackParameters(false)
-        if (dialogueProcessor != null) {
-            sinkBuilder.setAudioProcessorChain(
-                DefaultAudioSink.DefaultAudioProcessorChain(dialogueProcessor)
-            )
-        }
+        val chain = ArrayList<androidx.media3.common.audio.AudioProcessor>(2)
+        chain += com.rcx.tv.player.audio.DownmixAudioProcessor { routeTracker.maxPcmChannels() }
+        if (dialogueProcessor != null) chain += dialogueProcessor
+        sinkBuilder.setAudioProcessorChain(
+            DefaultAudioSink.DefaultAudioProcessorChain(*chain.toTypedArray())
+        )
         val audioSink = sinkBuilder.build()
 
         val renderersFactory = object : DefaultRenderersFactory(context) {
@@ -100,6 +113,9 @@ object RcxPlayerFactory {
         val trackSelector = DefaultTrackSelector(context, adaptiveFactory)
         trackSelector.parameters = trackSelector.buildUponParameters()
             .setPreferredAudioLanguage(preferredAudioLang)
+            .setAudioOffloadPreferences(
+                androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.DEFAULT
+            )
             .setTunnelingEnabled(tunneling)
             // ─── The "picture glitches for a second mid-programme" fix ───
             // On these boxes every ABR resolution change tears down and re-initialises the SECURE AVC
@@ -194,6 +210,11 @@ object RcxPlayerFactory {
                 // scales to fit; aspect handling is done in the UI. SDR/HDR is passed through to the
                 // display untouched: no tone mapping or effects are applied by the app.
                 it.videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT
+            }
+            .also { player ->
+                // Audio: policy for the current route + HDMI hot-plug updates; optional output monitor.
+                routeTracker.bind(trackSelector, player)
+                audioMonitor?.let { player.addAnalyticsListener(it) }
             }
     }
 }

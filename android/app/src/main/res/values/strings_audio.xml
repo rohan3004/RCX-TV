@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_unavailable_passthrough">Unavailable with surround passthrough</string>
+    <string name="audio_output_passthrough">Surround passthrough (%1$s)</string>
+    <string name="audio_output_pcm_stereo">Stereo</string>
+    <string name="audio_output_pcm_surround">Surround (PCM)</string>
+    <string name="audio_even_loudness">Even loudness</string>
+    <string name="audio_even_loudness_hint">Evens out loud ads and quiet scenes</string>
+    <string name="audio_fire_tv_passthrough_hint">For Dolby surround on Fire TV, set Settings > Display &amp; Sounds > Audio > Surround Sound to Best available.</string>
+</resources>

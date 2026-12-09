@@ -217,6 +217,61 @@ class DialogueAudioProcessorTest {
         assertTrue("peak $peak", peak < 0.25 * 32767)
     }
 
+    // ── Even loudness, float PCM, bypass ──
+
+    @Test
+    fun evenLoudness_alone_isActive_boostsQuiet_andNeverClips() {
+        val p = newProcessor(0).apply { setEvenLoudness(true) }
+        val quiet = signal(4.0) { i -> 0.05 * kotlin.math.sin(2 * Math.PI * 1000 * i / 48_000) }
+        val inPcm = ShortArray(quiet.remaining() / 2).also { quiet.duplicate().order(ByteOrder.nativeOrder()).asShortBuffer().get(it) }
+        p.queueInput(quiet)
+        val out = p.output
+        val a = ShortArray(out.remaining() / 2); for (k in a.indices) a[k] = out.getShort(out.position() + k * 2)
+        val from = a.size - 48_000 * 2
+        assertTrue("gain ${db(rms(a, from) / rms(inPcm, from))}", db(rms(a, from) / rms(inPcm, from)) in 5.5..8.5)
+        val loud = run2(p, 0.99)
+        assertTrue(loud.none { it == Short.MAX_VALUE || it == Short.MIN_VALUE })
+    }
+
+    private fun run2(p: DialogueAudioProcessor, amp: Double): ShortArray {
+        p.queueInput(signal(1.0) { i -> amp * kotlin.math.sin(2 * Math.PI * 300 * i / 48_000) })
+        val out = p.output
+        return ShortArray(out.remaining() / 2).also { for (k in it.indices) it[k] = out.getShort(out.position() + k * 2) }
+    }
+
+    @Test
+    fun floatPcm_isAcceptedAndKeepsEncoding_andOffIsExact() {
+        val p = DialogueAudioProcessor()
+        val fmt = AudioProcessor.AudioFormat(48_000, 2, C.ENCODING_PCM_FLOAT)
+        assertEquals(fmt, p.configure(fmt))
+        p.flush(AudioProcessor.StreamMetadata.DEFAULT)
+        val b = ByteBuffer.allocateDirect(256 * 8).order(ByteOrder.nativeOrder())
+        for (i in 0 until 512) b.putFloat(0.3f * kotlin.math.sin(i * 0.1f))
+        b.flip()
+        val expected = bytes(b)
+        p.queueInput(b)
+        assertArrayEquals(expected, bytes(p.output))
+        p.setLevel(3)
+        val b2 = ByteBuffer.allocateDirect(256 * 8).order(ByteOrder.nativeOrder())
+        for (i in 0 until 512) b2.putFloat(0.3f * kotlin.math.sin(i * 0.1f))
+        b2.flip()
+        p.queueInput(b2)
+        assertEquals(256 * 8, p.output.remaining())
+    }
+
+    @Test
+    fun monoAndMultichannelAndEncoded_areInactive() {
+        for (f in listOf(
+            AudioProcessor.AudioFormat(48_000, 1, C.ENCODING_PCM_16BIT),
+            AudioProcessor.AudioFormat(48_000, 6, C.ENCODING_PCM_16BIT),
+            AudioProcessor.AudioFormat(48_000, 6, C.ENCODING_E_AC3),
+        )) {
+            val p = DialogueAudioProcessor()
+            p.configure(f)
+            assertFalse(p.isActive)
+        }
+    }
+
     private fun rms(pcm: ShortArray, from: Int): Double {
         var s = 0.0
         for (i in from until pcm.size) s += pcm[i].toDouble() * pcm[i]

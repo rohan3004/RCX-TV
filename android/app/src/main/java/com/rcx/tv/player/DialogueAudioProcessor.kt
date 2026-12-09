@@ -4,14 +4,16 @@ import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
+import com.rcx.tv.player.audio.Biquad
+import com.rcx.tv.player.audio.LoudnessLeveler
+import com.rcx.tv.player.audio.SoftLimiter
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.log10
 import kotlin.math.pow
-import kotlin.math.sin
-import kotlin.math.sqrt
+import kotlin.math.roundToInt
 
 /**
  * Software dialogue enhancer ("Voice Boost" v3). Built for Indian TV, which is close to mono, so
@@ -31,16 +33,28 @@ import kotlin.math.sqrt
  *  5. **Loudness match** — a slow gain keeps the output's 3 s level equal to the input's, so turning
  *     Voice Boost on never makes the channel quieter (≤ +1 dB/s up, ≤ −6 dB/s down, ±6 dB, frozen in
  *     silence).
- *  6. **Soft limiter** — anything above −3 dBFS is rounded off below −1 dBFS, so nothing clips.
+ *  6. **Even loudness** (optional, [setEvenLoudness]) — [LoudnessLeveler], a gentle AGC toward
+ *     −16 LUFS (10 ms attack, 300 ms release, max +9 dB). Works with or without Voice Boost.
+ *  7. **Soft limiter** — [SoftLimiter], a zero-latency peak limiter plus soft clip, so boost and
+ *     loudness gain never clip.
  *
- * All gains are computed once per 5 ms block and ramped linearly across the next block (no clicks,
- * no per-sample log/pow). Levels 0–4 (Off/Low/Medium/High/Max); Off is an exact pass-through.
- * Only 16-bit stereo PCM is processed; anything else passes through untouched.
+ * All Voice Boost gains are computed once per 5 ms block and ramped linearly across the next block
+ * (no clicks, no per-sample log/pow). Levels 0–4 (Off/Low/Medium/High/Max). With Voice Boost off and
+ * Even loudness off the buffer is copied unchanged (no DSP). Processes 16-bit and float stereo PCM
+ * and writes the same encoding; everything else (mono, multichannel, encoded passthrough) is not
+ * touched, and the processor reports itself inactive. Adds no latency: output frames equal input
+ * frames and there is no look-ahead.
  */
 @UnstableApi
 class DialogueAudioProcessor : BaseAudioProcessor() {
 
     @Volatile private var level = 0          // 0..4
+    @Volatile private var even = false       // Even loudness (AGC)
+    private var levelerOn = false
+    private var floatIo = false
+    private var scratch = FloatArray(0)      // interleaved stereo working buffer, grown on demand
+    private val leveler = LoudnessLeveler()
+    private val limiter = SoftLimiter()
     private var appliedLevel = -1
     private var sampleRate = 48000
     private var block = 240                  // frames per 5 ms control block
@@ -88,10 +102,20 @@ class DialogueAudioProcessor : BaseAudioProcessor() {
         this.level = level.coerceIn(0, 4)
     }
 
+    /** Even loudness (AGC toward −16 LUFS). Independent of [setLevel]. */
+    fun setEvenLoudness(enabled: Boolean) {
+        even = enabled
+    }
+
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
-        return if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT && inputAudioFormat.channelCount == 2) {
+        val enc = inputAudioFormat.encoding
+        return if ((enc == C.ENCODING_PCM_16BIT || enc == C.ENCODING_PCM_FLOAT) && inputAudioFormat.channelCount == 2) {
+            floatIo = enc == C.ENCODING_PCM_FLOAT
             sampleRate = inputAudioFormat.sampleRate
             block = sampleRate / 200
+            leveler.configure(sampleRate, 2)
+            limiter.configure(sampleRate, 2)
+            levelerOn = false
             appliedLevel = -1 // recompute coefficients for the new sample rate
             resetBlock() // a partial block counted at the old rate must not overshoot the new one
             inputAudioFormat
@@ -129,23 +153,51 @@ class DialogueAudioProcessor : BaseAudioProcessor() {
         // into itself -> IllegalArgumentException "The source buffer is this buffer" -> player error
         // loop -> "Playback stopped". That was issue #3's "only with Voice Boost Off". Nothing to do.
         if (!inputBuffer.hasRemaining()) return
-        val position = inputBuffer.position()
-        val limit = inputBuffer.limit()
-        val size = limit - position
+        val lvl = level
+        val evenOn = even
+        val size = inputBuffer.remaining()
         val output = replaceOutputBuffer(size)
 
-        if (level == 0) {
+        if (lvl == 0 && !evenOn) {
+            // Everything off: unchanged samples, no DSP.
             output.put(inputBuffer)
             output.flip()
             return
         }
-        if (level != appliedLevel) recompute()
+        if (lvl != appliedLevel) recompute()
+        if (evenOn != levelerOn) { leveler.reset(); levelerOn = evenOn }
 
+        val src = inputBuffer.duplicate().order(ByteOrder.nativeOrder())
+        val frames = size / inputAudioFormat.bytesPerFrame
+        if (scratch.size < frames * 2) scratch = FloatArray(frames * 2)
+        val s = scratch
+        var pos = src.position()
+        if (floatIo) {
+            for (i in 0 until frames * 2) { s[i] = src.getFloat(pos); pos += 4 }
+        } else {
+            for (i in 0 until frames * 2) { s[i] = src.getShort(pos) / 32768f; pos += 2 }
+        }
+        inputBuffer.position(inputBuffer.position() + frames * inputAudioFormat.bytesPerFrame)
+
+        if (lvl > 0) dialogueStage(s, frames)
+        if (evenOn) leveler.process(s, frames)
+        limiter.process(s, frames)
+
+        if (floatIo) {
+            for (i in 0 until frames * 2) output.putFloat(s[i])
+        } else {
+            for (i in 0 until frames * 2) output.putShort(toPcm(s[i]))
+        }
+        output.flip()
+    }
+
+    /** Voice Boost on [frames] interleaved stereo frames of [s], in place (no limiter). */
+    private fun dialogueStage(s: FloatArray, frames: Int) {
         val sg = sideGain
-        var i = position
-        while (i < limit) {
-            val l = inputBuffer.getShort(i) / 32768f
-            val r = inputBuffer.getShort(i + 2) / 32768f
+        var idx = 0
+        for (f in 0 until frames) {
+            val l = s[idx]
+            val r = s[idx + 1]
             val m = (l + r) * 0.5f
             val v = lpVoice.process(hpVoice.process(m))
             val e = sibMid.process(shelfMid.process(bodyMid.process(boxMid.process(hpMid.process(m)))))
@@ -157,14 +209,12 @@ class DialogueAudioProcessor : BaseAudioProcessor() {
             val kOut = kShelfOut.process(mid)
             eMid += m * m; eVoice += v * v; eIn += kIn * kIn; eMix += kOut * kOut
 
-            output.putShort(toPcm(softLimit(outL * gain)))
-            output.putShort(toPcm(softLimit(outR * gain)))
+            s[idx] = outL * gain
+            s[idx + 1] = outR * gain
             duck += dDuck; lift += dLift; gain += dGain
             if (++n >= block) endBlock()
-            i += 4
+            idx += 2
         }
-        inputBuffer.position(limit)
-        output.flip()
     }
 
     /** Once per 5 ms: update the voice detector, compressor and loudness match; set the next ramps. */
@@ -206,6 +256,7 @@ class DialogueAudioProcessor : BaseAudioProcessor() {
         }
         // A new stream (zap/seek) starts from neutral gains, not the previous channel's levels.
         resetBlock()
+        leveler.reset(); limiter.reset()
         eMidS = 0f; eVoiceS = 0f; flux = 0f; vad = 0f
         duck = 1f; lift = 0f; gain = 1f
         envDb = -100f; comp = 1f
@@ -218,20 +269,7 @@ class DialogueAudioProcessor : BaseAudioProcessor() {
         dDuck = 0f; dLift = 0f; dGain = 0f
     }
 
-    /**
-     * Linear up to 0.7 (−3 dBFS), then rounds off smoothly towards 0.89 (−1 dBFS), never above.
-     * ponytail: a soft clipper is the only peak control; add a short look-ahead peak limiter if loud,
-     * already-clipping channels sound gritty with Voice Boost on.
-     */
-    private fun softLimit(x: Float): Float {
-        val a = abs(x)
-        if (a <= KNEE) return x
-        val over = (a - KNEE) / (CEILING - KNEE)
-        val y = KNEE + (CEILING - KNEE) * (over / (1f + over))
-        return if (x < 0) -y else y
-    }
-
-    private fun toPcm(v: Float): Short = (v * 32767f).toInt().coerceIn(-32768, 32767).toShort()
+    private fun toPcm(v: Float): Short = (v * 32768f).roundToInt().coerceIn(-32768, 32767).toShort()
 
     private companion object {
         // Per-block (5 ms) one-pole coefficients: 1 - exp(-5 ms / τ).
@@ -247,77 +285,8 @@ class DialogueAudioProcessor : BaseAudioProcessor() {
         const val MATCH_DOWN = 0.03f         // 6 dB/s
         const val SILENCE = 1e-5f            // −50 dBFS mean square
         const val THRESHOLD_OVER_LEVEL = 2f  // dB above the 3 s level
-        const val KNEE = 0.7f
-        const val CEILING = 0.89f
         // Voice detector, tuned on real channel clips (news, serial, movie, commentary).
         const val SHARE0 = 0.25f; const val SHARE_K = 6f   // full at 42 % speech-band share
         const val FLUX0 = 0.04f; const val FLUX_K = 50f    // full at 0.06 flux
-    }
-
-    /** Transposed-direct-form-II biquad (RBJ cookbook coefficients). */
-    private class Biquad {
-        private var b0 = 1f; private var b1 = 0f; private var b2 = 0f
-        private var a1 = 0f; private var a2 = 0f
-        private var z1 = 0f; private var z2 = 0f
-
-        fun reset() { z1 = 0f; z2 = 0f }
-
-        fun setHighPass(f0: Float, q: Float, fs: Int) {
-            val (c, alpha) = cosAlpha(f0, q.toDouble(), fs)
-            val a0 = 1 + alpha
-            set((1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, -2 * c / a0, (1 - alpha) / a0)
-        }
-
-        fun setLowPass(f0: Float, q: Float, fs: Int) {
-            val (c, alpha) = cosAlpha(f0, q.toDouble(), fs)
-            val a0 = 1 + alpha
-            set((1 - c) / 2 / a0, (1 - c) / a0, (1 - c) / 2 / a0, -2 * c / a0, (1 - alpha) / a0)
-        }
-
-        /** 0 dB peak gain. */
-        fun setBandPass(f0: Float, q: Float, fs: Int) {
-            val (c, alpha) = cosAlpha(f0, q.toDouble(), fs)
-            val a0 = 1 + alpha
-            set(alpha / a0, 0.0, -alpha / a0, -2 * c / a0, (1 - alpha) / a0)
-        }
-
-        fun setPeaking(f0: Float, q: Float, gainDb: Float, fs: Int) {
-            val a = 10.0.pow(gainDb / 40.0)
-            val (c, alpha) = cosAlpha(f0, q.toDouble(), fs)
-            val a0 = 1 + alpha / a
-            set((1 + alpha * a) / a0, -2 * c / a0, (1 - alpha * a) / a0, -2 * c / a0, (1 - alpha / a) / a0)
-        }
-
-        /** Shelf slope [s] (1 = steepest without overshoot). */
-        fun setHighShelf(f0: Float, s: Double, gainDb: Float, fs: Int) {
-            val a = 10.0.pow(gainDb / 40.0)
-            val w0 = 2.0 * Math.PI * f0 / fs
-            val c = cos(w0)
-            val k = 2 * sqrt(a) * sin(w0) / 2 * sqrt((a + 1 / a) * (1 / s - 1) + 2)
-            val a0 = (a + 1) - (a - 1) * c + k
-            set(
-                a * ((a + 1) + (a - 1) * c + k) / a0,
-                -2 * a * ((a - 1) + (a + 1) * c) / a0,
-                a * ((a + 1) + (a - 1) * c - k) / a0,
-                2 * ((a - 1) - (a + 1) * c) / a0,
-                ((a + 1) - (a - 1) * c - k) / a0,
-            )
-        }
-
-        private fun cosAlpha(f0: Float, q: Double, fs: Int): Pair<Double, Double> {
-            val w0 = 2.0 * Math.PI * f0 / fs
-            return cos(w0) to sin(w0) / (2 * q)
-        }
-
-        private fun set(nb0: Double, nb1: Double, nb2: Double, na1: Double, na2: Double) {
-            b0 = nb0.toFloat(); b1 = nb1.toFloat(); b2 = nb2.toFloat(); a1 = na1.toFloat(); a2 = na2.toFloat()
-        }
-
-        fun process(x: Float): Float {
-            val y = b0 * x + z1
-            z1 = b1 * x - a1 * y + z2
-            z2 = b2 * x - a2 * y
-            return y
-        }
     }
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_unavailable_passthrough">सराउंड पासथ्रू के साथ उपलब्ध नहीं</string>
+    <string name="audio_output_passthrough">सराउंड पासथ्रू (%1$s)</string>
+    <string name="audio_output_pcm_stereo">स्टीरियो</string>
+    <string name="audio_output_pcm_surround">सराउंड (PCM)</string>
+    <string name="audio_even_loudness">समान आवाज़</string>
+    <string name="audio_even_loudness_hint">तेज़ विज्ञापन और धीमे दृश्यों की आवाज़ बराबर करता है</string>
+    <string name="audio_fire_tv_passthrough_hint">Fire TV पर Dolby सराउंड के लिए सेटिंग्स > डिस्प्ले और साउंड > ऑडियो > सराउंड साउंड को \"Best available\" पर सेट करें।</string>
+</resources>
