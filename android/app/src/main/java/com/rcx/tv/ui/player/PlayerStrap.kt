@@ -148,10 +148,10 @@ internal fun programMeta(p: EpgProgram, language: String?): String {
 internal fun EpgStrap(
     channel: Channel, epg: EpgSource, s: StrapSizes, modifier: Modifier = Modifier, playing: Boolean = true,
     timeshift: Timeshift? = null,
-    videoHeight: Int = 0, videoFps: Float = 0f,
+    videoHeight: Int = 0, videoFps: Float = 0f, videoBitrate: Int = 0,
 ) {
     val nn = rememberNowNext(epg, channel.id, always = playing)
-    InfoStrap(channel, nn, LocalNow.current, s, modifier, timeshift, videoHeight, videoFps)
+    InfoStrap(channel, nn, LocalNow.current, s, modifier, timeshift, videoHeight, videoFps, videoBitrate)
 }
 
 /**
@@ -178,7 +178,7 @@ internal fun InfoStrap(
     /** The playing channel's timeshift: the LIVE chip / "Behind live −02:35" next to the name. */
     timeshift: Timeshift? = null,
     /** Height / frame rate of the video on screen (0 = unknown, no badge). */
-    videoHeight: Int = 0, videoFps: Float = 0f,
+    videoHeight: Int = 0, videoFps: Float = 0f, videoBitrate: Int = 0,
 ) {
     val c = Rcx.colors
     val cur = nn?.now
@@ -197,21 +197,7 @@ internal fun InfoStrap(
                     }
                     JText(channel.name, s.nameSize, color = if (cur != null) c.t2 else c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
                     if (timeshift != null) LiveStatus(timeshift, s.metaSize, Modifier.padding(start = 14.dp))
-                    if (videoHeight > 0) {
-                        val label = stringResource(
-                            when {
-                                videoHeight >= 2160 -> R.string.player_quality_badge_4k
-                                videoHeight >= 1080 -> R.string.player_quality_badge_fhd
-                                videoHeight >= 720 -> R.string.player_quality_badge_hd
-                                else -> R.string.player_quality_badge_sd
-                            },
-                        )
-                        val fps = if (videoFps >= 1f) "${videoHeight}p${Math.round(videoFps)}" else null
-                        Spacer(Modifier.width(14.dp))
-                        JText(label, s.metaSize, color = c.t2, weight = FontWeight.SemiBold,
-                            modifier = Modifier.border(1.dp, c.t2.copy(alpha = 0.5f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp))
-                        if (fps != null) JText(fps, s.metaSize, color = c.t2.copy(alpha = 0.7f), modifier = Modifier.padding(start = 8.dp))
-                    }
+                    QualityBadge(videoHeight, videoFps, videoBitrate, s.metaSize, Modifier.padding(start = 14.dp))
                 }
                 JText(
                     cur?.title ?: channelSubtitle(channel), if (cur != null) s.titleSize else s.metaSize,
@@ -517,5 +503,52 @@ internal fun ErrorPanel(
                 RcxButton(errorActionLabel(a), { onAction(a) }, minHeight = h, fontSize = 16.sp)
             }
         }
+    }
+}
+
+// ───────────────────────── Quality badge ─────────────────────────
+
+/** Shorter side of the decoded picture as shown (rotation and pixel aspect ratio applied); 0 = no frame yet. */
+internal fun decodedShortSide(v: androidx.media3.common.VideoSize): Int {
+    if (v.width <= 0 || v.height <= 0) return 0
+    val par = if (v.pixelWidthHeightRatio > 0f) v.pixelWidthHeightRatio else 1f
+    var w = v.width * par
+    var h = v.height.toFloat()
+    if (v.unappliedRotationDegrees % 180 != 0) { val t = w; w = h; h = t }
+    return Math.round(minOf(w, h))
+}
+
+/** Bit rate (bit/s) of a video Format: bitrate, else peak, else average; 0 = unknown. */
+internal fun formatBitrate(f: androidx.media3.common.Format): Int = when {
+    f.bitrate > 0 -> f.bitrate
+    f.peakBitrate > 0 -> f.peakBitrate
+    f.averageBitrate > 0 -> f.averageBitrate
+    else -> 0
+}
+
+/** "1080p50 · 6.2 Mbps", parts omitted when unknown. */
+internal fun qualityText(height: Int, fps: Float, bitrate: Int): String =
+    listOfNotNull(
+        if (fps >= 1f) "${height}p${Math.round(fps)}" else "${height}p",
+        if (bitrate > 0) "%.1f Mbps".format(java.util.Locale.US, bitrate / 1_000_000.0) else null,
+    ).joinToString(" · ")
+
+/** The real quality of the picture: a "Full HD" chip and a muted "1080p50 · 6.2 Mbps". Nothing until a frame is decoded. */
+@Composable
+internal fun QualityBadge(height: Int, fps: Float, bitrate: Int, size: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier) {
+    if (height <= 0) return
+    val c = Rcx.colors
+    val label = stringResource(
+        when {
+            height >= 2160 -> R.string.player_quality_badge_4k
+            height >= 1080 -> R.string.player_quality_badge_fhd
+            height >= 720 -> R.string.player_quality_badge_hd
+            else -> R.string.player_quality_badge_sd
+        },
+    )
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        JText(label, size, color = c.t2, weight = FontWeight.SemiBold,
+            modifier = Modifier.border(1.dp, c.t2.copy(alpha = 0.5f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp))
+        JText(qualityText(height, fps, bitrate), size, color = c.t2.copy(alpha = 0.7f), modifier = Modifier.padding(start = 8.dp))
     }
 }

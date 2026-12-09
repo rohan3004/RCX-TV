@@ -43,6 +43,8 @@ class PlayerUi(initial: PlayerOverlay) {
     /** Height (px) and frame rate of the video actually playing (0 = unknown). Changes on ABR switches only. */
     var videoHeight by mutableIntStateOf(0)
     var videoFps by mutableFloatStateOf(0f)
+    /** Bit rate (bit/s) of the playing video Format, 0 = unknown. */
+    var videoBitrate by mutableIntStateOf(0)
     var optionsPage by mutableStateOf(OptionsPage.Main)
     /** The page the panel was opened on (a sub page opened directly closes after a pick). */
     var optionsEntry by mutableStateOf(OptionsPage.Main)

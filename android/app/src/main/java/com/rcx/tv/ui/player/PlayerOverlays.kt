@@ -257,7 +257,7 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
                         }
                         CompositionLocalProvider(LocalFavNumbers provides nums) {
                             EpgStrap(strapCh, d.epg, TvStrap, playing = isPlaying, timeshift = if (isPlaying) d.timeshift else null,
-                                videoHeight = if (isPlaying) ui.videoHeight else 0, videoFps = ui.videoFps)
+                                videoHeight = if (isPlaying) ui.videoHeight else 0, videoFps = ui.videoFps, videoBitrate = ui.videoBitrate)
                         }
                     }
                     BottomHint(hints(if (browsing) BrowseHint else BannerHint))
@@ -335,7 +335,7 @@ private fun TvControls(ui: PlayerUi, d: OverlayData) {
                 },
             )
             Spacer(Modifier.height(10.dp))
-            d.playing?.let { EpgStrap(it, d.epg, TvStrap) }
+            d.playing?.let { EpgStrap(it, d.epg, TvStrap, videoHeight = ui.videoHeight, videoFps = ui.videoFps, videoBitrate = ui.videoBitrate) }
             BottomHint(hints(if (paused && ts.seekable) ControlsPausedHint else ControlsHint))
         }
     }

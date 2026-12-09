@@ -508,14 +508,26 @@ fun TvPlayerScreen(
 
     // Listen for errors (keyed on exoPlayer so a rebuilt player gets its own listener)
     DisposableEffect(exoPlayer) {
-        // Height / frame rate of what is on screen now, for the quality badge (a state write only when it changes).
-        fun updateVideoBadge() {
-            val h = exoPlayer.videoSize.height
-            val fr = exoPlayer.videoFormat?.frameRate ?: -1f
+        // What is really on screen: decoded size (VideoSize, shorter side after rotation / pixel ratio) and the
+        // playing Format's frame rate / bitrate. Hidden until the first frame. State is written only on change.
+        fun updateVideoBadge(fmt: androidx.media3.common.Format? = exoPlayer.videoFormat) {
+            if (ui.curtainClosed) return
+            val h = decodedShortSide(exoPlayer.videoSize)
+            val fr = fmt?.frameRate ?: -1f
             val fps = if (fr > 0f) fr else 0f
+            val br = fmt?.let { formatBitrate(it) } ?: 0
             if (ui.videoHeight != h) ui.videoHeight = h
             if (ui.videoFps != fps) ui.videoFps = fps
+            if (ui.videoBitrate != br) ui.videoBitrate = br
         }
+        val badgeAnalytics = object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+            override fun onVideoInputFormatChanged(
+                eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                format: androidx.media3.common.Format,
+                decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?,
+            ) = updateVideoBadge(format)
+        }
+        exoPlayer.addAnalyticsListener(badgeAnalytics)
         val listener = object : Player.Listener {
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
                 updateVideoBadge()
@@ -615,7 +627,7 @@ fun TvPlayerScreen(
             }
         }
         exoPlayer.addAnalyticsListener(drmTiming)
-        onDispose { exoPlayer.removeListener(listener); exoPlayer.removeAnalyticsListener(drmTiming) }
+        onDispose { exoPlayer.removeListener(listener); exoPlayer.removeAnalyticsListener(drmTiming); exoPlayer.removeAnalyticsListener(badgeAnalytics) }
     }
 
     LaunchedEffect(playingChannel) {
@@ -664,7 +676,7 @@ fun TvPlayerScreen(
             val tuneKey = ch.id + "|" + (cu?.toString() ?: "")
             if (lastTuneKey.value != tuneKey) {
                 lastTuneKey.value = tuneKey
-                ui.videoHeight = 0; ui.videoFps = 0f
+                ui.videoHeight = 0; ui.videoFps = 0f; ui.videoBitrate = 0
                 ui.curtainClosed = true
             }
             if (cu == null) zapT.apply {
@@ -1918,7 +1930,8 @@ fun TvPlayerScreen(
             if (statsOverlayOn) {
                 val st = statsSnapshot
                 val lines = listOf(
-                    stringResource(R.string.video_stats_video, st.videoWidth, st.videoHeight, "%.2f".format(st.frameRate), st.videoCodec),
+                    stringResource(R.string.video_stats_video, st.videoWidth, st.videoHeight, "%.2f".format(st.frameRate), st.videoCodec) +
+                        (if (ui.videoHeight > 0) "  [${qualityText(ui.videoHeight, ui.videoFps, ui.videoBitrate)}]" else ""),
                     stringResource(R.string.video_stats_decoder, st.decoderName,
                         stringResource(if (st.softwareDecoder) R.string.video_stats_decoder_sw else R.string.video_stats_decoder_hw)),
                     stringResource(R.string.video_stats_frames, st.rendered, st.dropped, st.skipped),
