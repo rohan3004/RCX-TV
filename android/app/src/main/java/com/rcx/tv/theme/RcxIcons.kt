@@ -68,6 +68,11 @@ object RcxIcons {
     val Phone: ImageVector @Composable get() = ImageVector.vectorResource(Lucide.drawable.lucide_ic_smartphone)
     val Server: ImageVector @Composable get() = ImageVector.vectorResource(Lucide.drawable.lucide_ic_server)
 
+    // Player overlay: start over (catch-up), picture settings, stats for nerds.
+    val StartOver: ImageVector @Composable get() = ImageVector.vectorResource(Lucide.drawable.lucide_ic_rotate_ccw)
+    val Picture: ImageVector @Composable get() = ImageVector.vectorResource(Lucide.drawable.lucide_ic_monitor)
+    val Stats: ImageVector @Composable get() = ImageVector.vectorResource(Lucide.drawable.lucide_ic_activity)
+
     /** Outline star: favourite action when the channel is not yet a favourite. */
     val Favorite: ImageVector @Composable get() = Star
 
