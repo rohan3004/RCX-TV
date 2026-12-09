@@ -76,9 +76,21 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.background)
                 ) {
-                    MainNavigation()
-                    // LAN sync: "Pair with <device>? Code 1234" when another device asks, on any screen.
-                    com.rcx.tv.ui.settings.PairRequestHost()
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                        MainNavigation()
+                        // LAN sync: "Pair with <device>? Code 1234" when another device asks, on any screen.
+                        com.rcx.tv.ui.settings.PairRequestHost()
+                        // App-opening loader: covers the first composition while settings load, then fades out.
+                        // Shown for at least 600 ms so it never flashes.
+                        var loaderVisible by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+                        androidx.compose.runtime.LaunchedEffect(Unit) {
+                            val t0 = android.os.SystemClock.elapsedRealtime()
+                            com.rcx.tv.data.suspendRunCatching { settings.themeModeFlow.first() }
+                            kotlinx.coroutines.delay((600L - (android.os.SystemClock.elapsedRealtime() - t0)).coerceAtLeast(0L))
+                            loaderVisible = false
+                        }
+                        com.rcx.tv.ui.loader.AppLoader(visible = loaderVisible)
+                    }
                 }
             }
         }
