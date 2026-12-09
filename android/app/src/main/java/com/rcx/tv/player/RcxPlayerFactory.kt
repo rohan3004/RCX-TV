@@ -147,7 +147,7 @@ object RcxPlayerFactory {
             // Manual overrides and recovery caps are applied later with QualityPolicy.apply.
             .setViewportSizeToPhysicalDisplaySize(false)
             .setForceHighestSupportedBitrate(true)
-            .setExceedRendererCapabilitiesIfNecessary(false)
+            .setExceedRendererCapabilitiesIfNecessary(true) // only used when NO rendition is reported supported: try rather than fail
             .build()
 
         // Buffering tuned for smooth LIVE playback on a wired connection. Large buffers ride out CDN
