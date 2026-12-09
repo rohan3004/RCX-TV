@@ -257,6 +257,7 @@ fun TvPlayerScreen(
 
     // Player state
     var isBuffering by remember { mutableStateOf(true) }
+    val lastTuneKey = remember { object { var value: String? = null } }
     // A load may finish after Home / Settings: it must not start the sound then (read in the load effect).
     val lifecycleOwner = LocalLifecycleOwner.current
     val isActiveState = rememberUpdatedState(isActive)
@@ -507,8 +508,17 @@ fun TvPlayerScreen(
 
     // Listen for errors (keyed on exoPlayer so a rebuilt player gets its own listener)
     DisposableEffect(exoPlayer) {
+        // Height / frame rate of what is on screen now, for the quality badge (a state write only when it changes).
+        fun updateVideoBadge() {
+            val h = exoPlayer.videoSize.height
+            val fr = exoPlayer.videoFormat?.frameRate ?: -1f
+            val fps = if (fr > 0f) fr else 0f
+            if (ui.videoHeight != h) ui.videoHeight = h
+            if (ui.videoFps != fps) ui.videoFps = fps
+        }
         val listener = object : Player.Listener {
             override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                updateVideoBadge()
                 val opts = mutableListOf<AudioOption>()
                 // Diagnostic: log EVERY audio track the loaded manifest exposes, including ones the
                 // device can't decode (adaptiveSupported/isSupported), so "missing language" reports can
@@ -556,7 +566,10 @@ fun TvPlayerScreen(
             }
             override fun onRenderedFirstFrame() {
                 zapT.log(android.os.SystemClock.elapsedRealtime())
+                ui.curtainClosed = false
+                updateVideoBadge()
             }
+            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) = updateVideoBadge()
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_READY && zapT.open && zapT.ready == 0L) zapT.ready = android.os.SystemClock.elapsedRealtime()
                 // Catch-up: the replayed programme is over -> "Watch next programme" / "Go live".
@@ -647,6 +660,13 @@ fun TvPlayerScreen(
         // right after it starts. NOTE: `quality` is deliberately NOT a key here — it does not change
         // the stream URL, only track selection, which the separate effect below applies live.
         if (ch != null && prefsLoaded) {
+            // New channel / replay: cover the old picture with black (fades out at the first frame).
+            val tuneKey = ch.id + "|" + (cu?.toString() ?: "")
+            if (lastTuneKey.value != tuneKey) {
+                lastTuneKey.value = tuneKey
+                ui.videoHeight = 0; ui.videoFps = 0f
+                ui.curtainClosed = true
+            }
             if (cu == null) zapT.apply {
                 reload = this.ch == ch.channelNumber.toString() && open.not() && t0 != 0L
                 t0 = android.os.SystemClock.elapsedRealtime(); url = 0L; prep = 0L; ready = 0L; keys = 0L
@@ -1677,7 +1697,7 @@ fun TvPlayerScreen(
                     val entering = ui.number.isNotEmpty()
                     val controlsUp = ov == PlayerOverlay.Controls
                     // Any key inside the TV controls layer keeps it up.
-                    if (controlsUp && down) ui.bannerToken++
+                    if ((controlsUp || ov == PlayerOverlay.Banner) && down) ui.bannerToken++
 
                     // TV timeshift: Left/Right seek (10 s, held: 30 s then 60 s; the seek happens on release)
                     // on the seek bar, or anywhere while paused (except Prev/Next and the top bar).
@@ -1868,6 +1888,8 @@ fun TvPlayerScreen(
             VideoSurface(exoPlayer, resizeMode, Modifier.fillMaxSize(), currentChannel,
                 keepScreenOn = !userPaused && playbackError == null && !replayEnded,
                 onVideoSurface = { surf -> frameMatcherState.value?.setSurface(surf) })
+
+            FirstFrameCurtain(ui)
 
             val name = currentChannel?.name
             val buffering = isBuffering && playbackError == null

@@ -110,6 +110,9 @@ private val BrowseHint = listOf(
 private fun hints(items: List<Pair<Int, Int>>): List<Pair<String, String>> =
     items.map { (k, a) -> stringResource(k) to stringResource(a) }
 
+private const val BannerAfterFrameMs = 2_500L
+private const val BannerWaitCapMs = 8_000L
+
 /**
  * Hides the banner / touch controls (and the TV controls layer) after [ms] unless something restarts
  * the timer. The controls stay up while [paused], and while a finger is still dragging the seek bar.
@@ -118,9 +121,11 @@ private fun hints(items: List<Pair<Int, Int>>): List<Pair<String, String>> =
 internal fun BannerAutoHide(ui: PlayerUi, ms: Long, paused: Boolean = false, ts: Timeshift? = null) {
     val ov = ui.overlay
     val token = ui.bannerToken
-    LaunchedEffect(ov, token, paused) {
+    val awaitingFrame = ui.curtainClosed
+    LaunchedEffect(ov, token, paused, awaitingFrame) {
         if (ov == PlayerOverlay.Banner || (ov == PlayerOverlay.Controls && !paused)) {
-            delay(ms)
+            // The banner's short timer counts from the first frame; until then it only has a safety cap.
+            delay(if (ov != PlayerOverlay.Banner) ms else if (awaitingFrame) BannerWaitCapMs else BannerAfterFrameMs)
             while (ts?.scrubMs != null) delay(500)
             if (ui.overlay == ov) {
                 ui.overlay = PlayerOverlay.None
@@ -251,7 +256,8 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
                             else -> emptyMap()
                         }
                         CompositionLocalProvider(LocalFavNumbers provides nums) {
-                            EpgStrap(strapCh, d.epg, TvStrap, playing = isPlaying, timeshift = if (isPlaying) d.timeshift else null)
+                            EpgStrap(strapCh, d.epg, TvStrap, playing = isPlaying, timeshift = if (isPlaying) d.timeshift else null,
+                                videoHeight = if (isPlaying) ui.videoHeight else 0, videoFps = ui.videoFps)
                         }
                     }
                     BottomHint(hints(if (browsing) BrowseHint else BannerHint))

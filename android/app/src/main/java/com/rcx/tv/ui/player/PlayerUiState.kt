@@ -37,6 +37,11 @@ class PlayerUi(initial: PlayerOverlay) {
     var overlay by mutableStateOf(initial)
     /** Bumped to restart the banner's auto-hide timer. */
     var bannerToken by mutableIntStateOf(0)
+    /** True from a tune until its first video frame is drawn: the black curtain is up and the banner waits. */
+    var curtainClosed by mutableStateOf(true)
+    /** Height (px) and frame rate of the video actually playing (0 = unknown). Changes on ABR switches only. */
+    var videoHeight by mutableIntStateOf(0)
+    var videoFps by mutableFloatStateOf(0f)
     var optionsPage by mutableStateOf(OptionsPage.Main)
     /** The page the panel was opened on (a sub page opened directly closes after a pick). */
     var optionsEntry by mutableStateOf(OptionsPage.Main)

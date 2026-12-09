@@ -153,4 +153,9 @@
     <string name="player_hint_channels">channels</string>
     <string name="player_hint_close">close</string>
     <string name="player_panel_fav_note">Numbers follow your own order</string>
+    <!-- Quality badge in the info strap -->
+    <string name="player_quality_badge_sd">SD</string>
+    <string name="player_quality_badge_hd">HD</string>
+    <string name="player_quality_badge_fhd">Full HD</string>
+    <string name="player_quality_badge_4k">4K</string>
 </resources>

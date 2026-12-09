@@ -147,9 +147,10 @@ internal fun programMeta(p: EpgProgram, language: String?): String {
 internal fun EpgStrap(
     channel: Channel, epg: EpgSource, s: StrapSizes, modifier: Modifier = Modifier, playing: Boolean = true,
     timeshift: Timeshift? = null,
+    videoHeight: Int = 0, videoFps: Float = 0f,
 ) {
     val nn = rememberNowNext(epg, channel.id, always = playing)
-    InfoStrap(channel, nn, LocalNow.current, s, modifier, timeshift)
+    InfoStrap(channel, nn, LocalNow.current, s, modifier, timeshift, videoHeight, videoFps)
 }
 
 /**
@@ -175,6 +176,8 @@ internal fun InfoStrap(
     channel: Channel, nn: NowNext?, now: Long, s: StrapSizes, modifier: Modifier = Modifier,
     /** The playing channel's timeshift: the LIVE chip / "Behind live −02:35" next to the name. */
     timeshift: Timeshift? = null,
+    /** Height / frame rate of the video on screen (0 = unknown, no badge). */
+    videoHeight: Int = 0, videoFps: Float = 0f,
 ) {
     val c = Rcx.colors
     val cur = nn?.now
@@ -193,6 +196,21 @@ internal fun InfoStrap(
                     }
                     JText(channel.name, s.nameSize, color = if (cur != null) c.t2 else c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
                     if (timeshift != null) LiveStatus(timeshift, s.metaSize, Modifier.padding(start = 14.dp))
+                    if (videoHeight > 0) {
+                        val label = stringResource(
+                            when {
+                                videoHeight >= 2160 -> R.string.player_quality_badge_4k
+                                videoHeight >= 1080 -> R.string.player_quality_badge_fhd
+                                videoHeight >= 720 -> R.string.player_quality_badge_hd
+                                else -> R.string.player_quality_badge_sd
+                            },
+                        )
+                        val fps = if (videoFps >= 1f) "${videoHeight}p${Math.round(videoFps)}" else null
+                        Spacer(Modifier.width(14.dp))
+                        JText(label, s.metaSize, color = c.t2, weight = FontWeight.SemiBold,
+                            modifier = Modifier.border(1.dp, c.t2.copy(alpha = 0.5f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp))
+                        if (fps != null) JText(fps, s.metaSize, color = c.t2.copy(alpha = 0.7f), modifier = Modifier.padding(start = 8.dp))
+                    }
                 }
                 JText(
                     cur?.title ?: channelSubtitle(channel), if (cur != null) s.titleSize else s.metaSize,

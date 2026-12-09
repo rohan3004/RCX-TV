@@ -143,4 +143,9 @@
     <string name="player_hint_channels">चैनल</string>
     <string name="player_hint_close">बंद करें</string>
     <string name="player_panel_fav_note">नंबर आपके अपने क्रम में हैं</string>
+    <!-- Quality badge in the info strap -->
+    <string name="player_quality_badge_sd">SD</string>
+    <string name="player_quality_badge_hd">HD</string>
+    <string name="player_quality_badge_fhd">Full HD</string>
+    <string name="player_quality_badge_4k">4K</string>
 </resources>
