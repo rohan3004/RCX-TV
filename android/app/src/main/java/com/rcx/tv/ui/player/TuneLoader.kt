@@ -34,7 +34,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.rcx.tv.R
 import com.rcx.tv.data.Channel
 import com.rcx.tv.theme.LocalReduceMotion
@@ -46,7 +49,6 @@ import com.rcx.tv.ui.components.LocalNow
 import com.rcx.tv.ui.components.RcxSpinner
 import com.rcx.tv.ui.components.formatTime
 import com.rcx.tv.ui.components.minutesLeft
-import com.rcx.tv.ui.components.rememberRcxImageRequest
 import com.rcx.tv.ui.components.NowNext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -103,18 +105,19 @@ internal fun TuneLoader(ui: PlayerUi, channel: Channel?, epg: EpgSource, settled
     ) {
         if (channel != null) {
             val nn = rememberNowNext(epg, channel.id, always = true)
-            val poster = nn?.now?.posterUrl
-            if (poster != null) {
+            // Programme art only: current thumbnail -> current poster -> next programme's art -> plain background.
+            // Never the channel logo (it stays in the header). The guide may arrive after the tune starts;
+            // the picture then fades in (Coil crossfade) when the url appears.
+            val art = nn?.now?.artUrl ?: nn?.next?.artUrl
+            if (art != null) {
+                val ctx = LocalContext.current
+                val request = remember(art) {
+                    ImageRequest.Builder(ctx).data(art).size(1280, 720).allowRgb565(true).crossfade(150)
+                        .memoryCachePolicy(CachePolicy.ENABLED).diskCachePolicy(CachePolicy.ENABLED).build()
+                }
                 AsyncImage(
-                    model = rememberRcxImageRequest(poster, 960.dp, 540.dp, opaque = true, crossfadeMs = 150),
-                    contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                // No programme art: the channel logo, large and faint.
-                AsyncImage(
-                    model = rememberRcxImageRequest(channel.logoUrl, 480.dp, 270.dp),
-                    contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().alpha(0.12f),
+                    model = request, contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
             Box(Modifier.fillMaxSize().background(scrim))

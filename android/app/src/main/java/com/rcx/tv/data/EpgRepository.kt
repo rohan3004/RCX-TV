@@ -44,9 +44,22 @@ data class EpgProgram(
     val episodeNum: Int? = null,
     /** Show picture path from Jio's guide ("epgdata/….jpg"); see [posterUrl]. */
     val poster: String? = null,
+    /** Landscape episode thumbnail ("episodeThumbnail") or, for XMLTV, the programme's `<icon src>` (absolute). */
+    val thumb: String? = null,
 ) {
+    /** Landscape programme art for full-screen backgrounds: the thumbnail, else the poster. Null when neither exists. */
+    val artUrl: String? get() = epgImageUrl(thumb) ?: posterUrl
+
     /** The show picture (16:9, served at 1920×1080: always load it with a small decode size). */
     val posterUrl: String? get() = poster?.let { "https://jiotvimages.cdn.jio.com/dare_images/shows/$it" }
+}
+
+private const val JIO_SHOW_IMAGES = "https://jiotvimages.cdn.jio.com/dare_images/shows/"
+
+/** A guide image: absolute URLs (XMLTV icons) as they are, Jio file names under the shows CDN. */
+fun epgImageUrl(raw: String?): String? {
+    val v = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return if (v.startsWith("http://") || v.startsWith("https://")) v else JIO_SHOW_IMAGES + v.trimStart('/')
 }
 
 enum class EpgSyncStatus {
@@ -217,6 +230,7 @@ class EpgRepository(private val context: Context) {
             var currentStopMs: Long = 0
             var currentTitle = ""
             var currentDesc = ""
+            var currentIcon: String? = null
             var currentTag = ""
 
             val nowMs = System.currentTimeMillis()
@@ -234,6 +248,9 @@ class EpgRepository(private val context: Context) {
                             currentStopMs = parseXmltvMillis(stopStr, dateFormat)
                             currentTitle = ""
                             currentDesc = ""
+                            currentIcon = null
+                        } else if (xpp.name == "icon" && currentChannel != null) {
+                            currentIcon = xpp.getAttributeValue(null, "src")?.trim()?.takeIf { it.isNotEmpty() }
                         }
                     }
                     XmlPullParser.TEXT -> {
@@ -254,7 +271,7 @@ class EpgRepository(private val context: Context) {
                             val futureCutoff = nowMs + 12 * 60 * 60 * 1000L
                             val ch = currentChannel
                             if (ch != null && currentStopMs > pastCutoff && currentStartMs < futureCutoff) {
-                                val program = EpgProgram(currentTitle, currentDesc, currentStartMs, currentStopMs)
+                                val program = EpgProgram(currentTitle, currentDesc, currentStartMs, currentStopMs, thumb = currentIcon)
                                 epgMap.getOrPut(ch) { mutableListOf() }.add(program)
                             }
                             currentChannel = null
@@ -347,6 +364,7 @@ class EpgRepository(private val context: Context) {
                                 director = shared(shortNames(jsonText(obj, "director"), 3)),
                                 episodeNum = obj.opt("episode_num")?.toString()?.trim()?.toIntOrNull()?.takeIf { it > 0 },
                                 poster = jsonText(obj, "episodePoster") ?: jsonText(obj, "episodeThumbnail"),
+                                thumb = jsonText(obj, "episodeThumbnail"),
                             )
                         )
                     }
