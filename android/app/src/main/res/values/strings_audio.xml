@@ -7,4 +7,9 @@
     <string name="audio_even_loudness">Even loudness</string>
     <string name="audio_even_loudness_hint">Evens out loud ads and quiet scenes</string>
     <string name="audio_fire_tv_passthrough_hint">For Dolby surround on Fire TV, set Settings > Display &amp; Sounds > Audio > Surround Sound to Best available.</string>
+    <string name="audio_output_title">Audio output</string>
+    <string name="audio_output_none">Plays when a channel starts</string>
+    <string name="audio_output_passthrough_named">%1$s passthrough</string>
+    <string name="audio_output_stereo_pcm">Stereo PCM</string>
+    <string name="audio_output_surround_pcm">Surround PCM</string>
 </resources>

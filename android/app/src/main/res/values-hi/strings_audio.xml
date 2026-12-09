@@ -7,4 +7,9 @@
     <string name="audio_even_loudness">समान आवाज़</string>
     <string name="audio_even_loudness_hint">तेज़ विज्ञापन और धीमे दृश्यों की आवाज़ बराबर करता है</string>
     <string name="audio_fire_tv_passthrough_hint">Fire TV पर Dolby सराउंड के लिए सेटिंग्स > डिस्प्ले और साउंड > ऑडियो > सराउंड साउंड को \"Best available\" पर सेट करें।</string>
+    <string name="audio_output_title">ऑडियो आउटपुट</string>
+    <string name="audio_output_none">चैनल शुरू होने पर दिखेगा</string>
+    <string name="audio_output_passthrough_named">%1$s पासथ्रू</string>
+    <string name="audio_output_stereo_pcm">स्टीरियो PCM</string>
+    <string name="audio_output_surround_pcm">सराउंड PCM</string>
 </resources>

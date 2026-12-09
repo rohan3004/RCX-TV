@@ -74,7 +74,10 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     val language by settingsManager.defaultLanguageFlow.collectAsState(initial = "hi")
     val quality by settingsManager.defaultQualityFlow.collectAsState(initial = "auto")
     val hwDecoder by settingsManager.hardwareDecoderFlow.collectAsState(initial = true)
-    val tunneling by settingsManager.tunnelingFlow.collectAsState(initial = false)
+    val tunnelingMode by settingsManager.tunnelingModeFlow.collectAsState(initial = "auto")
+    val frameRateMatch by settingsManager.frameRateMatchFlow.collectAsState(initial = "always")
+    val statsOverlay by settingsManager.statsOverlayFlow.collectAsState(initial = false)
+    val audioOut by com.rcx.tv.player.audio.AudioOutputMonitor.latest.collectAsState()
     val playbackBufferSec by settingsManager.playbackBufferSecFlow.collectAsState(initial = 60)
     val playerResizeMode by settingsManager.playerResizeModeFlow.collectAsState(initial = 0)
     val epgMode by settingsManager.epgModeFlow.collectAsState(initial = false)
@@ -148,6 +151,16 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     val firstItemFocus = remember { FocusRequester() }
     // Initial focus comes from the shell (the selected sidebar group, see rcxPrimaryFocus), not from here.
 
+    val frameRateOptions = listOf(
+        "off" to stringResource(R.string.video_match_rate_off),
+        "seamless" to stringResource(R.string.video_match_rate_seamless),
+        "always" to stringResource(R.string.video_match_rate_always),
+    )
+    val tunnelingOptions = listOf(
+        "auto" to stringResource(R.string.video_tunneling_auto),
+        "on" to stringResource(R.string.video_tunneling_on),
+        "off" to stringResource(R.string.video_tunneling_off),
+    )
     val bufferOptions = listOf(
         30 to stringResource(R.string.settings_buffer_30),
         60 to stringResource(R.string.settings_buffer_60),
@@ -268,6 +281,27 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
             description = stringResource(R.string.settings_sound_language_desc)) { sheet = Sheet.Language })
         val effectiveResizeMode = when (playerResizeMode) { 1 -> 3; 2 -> 4; else -> playerResizeMode }
         add(SRow.Item("resize", stringResource(R.string.settings_picture_size), value = resizeModes.find { it.first == effectiveResizeMode }?.second ?: stringResource(R.string.settings_size_fit_short)) { sheet = Sheet.PictureSize })
+        add(SRow.Item("frameRate", stringResource(R.string.video_match_rate_title), value = frameRateOptions.firstOrNull { it.first == frameRateMatch }?.second ?: frameRateOptions.last().second,
+            description = stringResource(R.string.video_match_rate_summary)) {
+            val i = frameRateOptions.indexOfFirst { it.first == frameRateMatch }
+            scope.launch { settingsManager.setFrameRateMatch(frameRateOptions[(i + 1).mod(frameRateOptions.size)].first) }
+        })
+        add(SRow.Item("tunnel", stringResource(R.string.video_tunneling_title), value = tunnelingOptions.firstOrNull { it.first == tunnelingMode }?.second ?: tunnelingOptions.first().second,
+            description = stringResource(R.string.video_tunneling_row_desc)) {
+            val i = tunnelingOptions.indexOfFirst { it.first == tunnelingMode }
+            scope.launch { settingsManager.setTunnelingMode(tunnelingOptions[(i + 1).mod(tunnelingOptions.size)].first) }
+        })
+        add(SRow.Item("stats", stringResource(R.string.video_stats_title), value = onOff(statsOverlay),
+            description = stringResource(R.string.video_stats_row_desc)) {
+            scope.launch { settingsManager.setStatsOverlay(!statsOverlay) }
+        })
+        val encName = com.rcx.tv.player.audio.AudioOutputMonitor.encodingName(audioOut.encoding)
+        add(SRow.Item("audioOut", stringResource(R.string.audio_output_title), value = when {
+            audioOut.encoding == androidx.media3.common.C.ENCODING_INVALID -> stringResource(R.string.audio_output_none)
+            audioOut.passthrough -> if (encName.isNotEmpty()) stringResource(R.string.audio_output_passthrough_named, encName) else stringResource(R.string.audio_output_passthrough, "")
+            audioOut.channels > 2 -> stringResource(R.string.audio_output_surround_pcm)
+            else -> stringResource(R.string.audio_output_stereo_pcm)
+        }, description = if (android.os.Build.MANUFACTURER.equals("Amazon", true)) stringResource(R.string.audio_fire_tv_passthrough_hint) else null) {})
         add(SRow.Item("buffer", stringResource(R.string.settings_buffer), value = bufferOptions.find { it.first == playbackBufferSec }?.second
             ?: pluralStringResource(R.plurals.settings_buffer_seconds, playbackBufferSec, playbackBufferSec),
             description = stringResource(R.string.settings_buffer_desc)) { sheet = Sheet.Buffer })
@@ -329,10 +363,6 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
         add(SRow.Item("hw", stringResource(R.string.settings_hw), value = onOff(hwDecoder),
             description = stringResource(R.string.settings_hw_desc)) {
             scope.launch { settingsManager.setHardwareDecoder(!hwDecoder) }
-        })
-        add(SRow.Item("tunnel", stringResource(R.string.settings_tunnel), value = onOff(tunneling),
-            description = stringResource(R.string.settings_tunnel_desc)) {
-            scope.launch { settingsManager.setTunneling(!tunneling) }
         })
 
         if (jioEnabled && signedIn) add(SRow.Section(stringResource(R.string.settings_section_account)))
@@ -422,11 +452,13 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     val twoPane = !false
     val toggles = mapOf(
         "jiotv" to jioEnabled, "epg" to epgMode, "variants" to groupLanguageVariants,
-        "notInPlan" to hideNotInPlan, "devAuto" to autoSync, "hw" to hwDecoder, "tunnel" to tunneling,
+        "notInPlan" to hideNotInPlan, "devAuto" to autoSync, "hw" to hwDecoder, "stats" to statsOverlay,
     )
     val segments = mapOf(
         "uiMode" to Seg(listOf(SettingsManager.UI_SIMPLE to stringResource(R.string.mode_simple), SettingsManager.UI_ADVANCED to stringResource(R.string.mode_advanced)),
             if (simple) SettingsManager.UI_SIMPLE else SettingsManager.UI_ADVANCED) { v -> scope.launch { settingsManager.setUiMode(v) } },
+        "frameRate" to Seg(frameRateOptions, frameRateMatch) { v -> scope.launch { settingsManager.setFrameRateMatch(v) } },
+        "tunnel" to Seg(tunnelingOptions, tunnelingMode) { v -> scope.launch { settingsManager.setTunnelingMode(v) } },
         "theme" to Seg(themes, themeValue) { v -> scope.launch { settingsManager.setThemeMode(v) } },
         "channelView" to Seg(listOf("list" to stringResource(R.string.home_view_list), "grid" to stringResource(R.string.home_view_grid)),
             if (channelGrid) "grid" else "list") { v -> scope.launch { if (simple) settingsManager.setSimpleGrid(v == "grid") else settingsManager.setChannelGrid(v == "grid") } },

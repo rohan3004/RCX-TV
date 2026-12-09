@@ -53,9 +53,27 @@ class AudioOutputMonitor : AnalyticsListener {
         _info.value = AudioOutputInfo.fromTrack(
             audioTrackConfig.encoding, audioTrackConfig.sampleRate, audioTrackConfig.channelConfig,
         )
+        _latest.value = _info.value
     }
 
     override fun onPlayerReleased(eventTime: AnalyticsListener.EventTime) {
         _info.value = AudioOutputInfo()
+    }
+
+    companion object {
+        private val _latest = MutableStateFlow(AudioOutputInfo())
+        /** Output of the most recent player (kept after release), for Settings which has no player. */
+        val latest: StateFlow<AudioOutputInfo> = _latest
+
+        /** Short display name of an encoded-audio format; "" for PCM or unknown. */
+        fun encodingName(encoding: Int): String = when (encoding) {
+            C.ENCODING_AC3 -> "Dolby Digital"
+            C.ENCODING_E_AC3, C.ENCODING_E_AC3_JOC -> "Dolby Digital Plus"
+            C.ENCODING_AC4 -> "Dolby AC-4"
+            C.ENCODING_DTS -> "DTS"
+            C.ENCODING_DTS_HD -> "DTS-HD"
+            C.ENCODING_DOLBY_TRUEHD -> "Dolby TrueHD"
+            else -> ""
+        }
     }
 }
