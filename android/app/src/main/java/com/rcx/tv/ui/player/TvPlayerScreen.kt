@@ -294,7 +294,10 @@ fun TvPlayerScreen(
     // hardware-decoder mode can only be set at construction, so the player is keyed on it.
     // null until DataStore answers: the player is built once, with the saved values (building it with
     // defaults first meant a second ExoPlayer and a second stream load on every open).
-    val tunnelingPref by settingsManager.tunnelingFlow.collectAsStateWithLifecycle(initialValue = null)
+    // "auto" | "on" | "off" (video integration; the old boolean maps to "on"/"auto" in SettingsManager).
+    val tunnelingPref by settingsManager.tunnelingModeFlow.collectAsStateWithLifecycle(initialValue = null)
+    val frameRatePref by settingsManager.frameRateMatchFlow.collectAsStateWithLifecycle(initialValue = null)
+    val statsOverlayOn by settingsManager.statsOverlayFlow.collectAsStateWithLifecycle(initialValue = false)
     val hardwareOnlyPref by settingsManager.hardwareDecoderFlow.collectAsStateWithLifecycle(initialValue = null)
     val bufferSecPref by settingsManager.playbackBufferSecFlow.collectAsStateWithLifecycle(initialValue = null)
 
@@ -307,10 +310,21 @@ fun TvPlayerScreen(
     val tunnelingOn = tunnelingPref
     val hardwareOnly = hardwareOnlyPref
     val bufferSec = bufferSecPref
-    if (tunnelingOn == null || hardwareOnly == null || bufferSec == null) {
+    if (tunnelingOn == null || hardwareOnly == null || bufferSec == null || frameRatePref == null) {
         Box(modifier.fillMaxSize().background(Color.Black))
         return
     }
+    val frameRateMode = com.rcx.tv.player.video.FrameRateMode.parse(frameRatePref)
+    val tunnelingSetting = com.rcx.tv.player.video.TunnelingSetting.parse(tunnelingOn)
+    // The stream (DRM or not) is unknown when the player is built, so assume DRM: "On" then needs a secure
+    // tunneled decoder, and "Auto" only enables tunneling on models in TunnelingPolicy.knownGood (empty).
+    val hasSecureTunnel = remember(tunnelingSetting) {
+        tunnelingSetting == com.rcx.tv.player.video.TunnelingSetting.ON &&
+            runCatching { androidx.media3.exoplayer.mediacodec.MediaCodecUtil.getDecoderInfo(MimeTypes.VIDEO_H264, true, true) != null }.getOrDefault(false)
+    }
+    val tunnelActive = com.rcx.tv.player.video.TunnelingPolicy.resolve(
+        setting = tunnelingSetting, isDrm = true, hasSecureTunneledDecoder = hasSecureTunnel,
+    ) && !decoderFallback
     val dialogueProcessor = remember(hardwareOnlyPref, tunnelingPref, bufferSecPref, decoderFallback) {
         com.rcx.tv.player.DialogueAudioProcessor()
     }
@@ -318,14 +332,17 @@ fun TvPlayerScreen(
     // ExoPlayer is built using our custom factory to ensure Android TV optimizations. Keyed on the
     // settings that can only be applied at construction so changing any of them rebuilds the player;
     // the DisposableEffect below releases the previous instance when that happens.
-    val exoPlayer = remember(hardwareOnlyPref, tunnelingPref, bufferSecPref, decoderFallback) {
+    val exoPlayer = remember(hardwareOnlyPref, tunnelingPref, bufferSecPref, decoderFallback, frameRateMode) {
         com.rcx.tv.player.RcxPlayerFactory.create(
             context,
             language,
-            tunneling = tunnelingOn && !decoderFallback,
+            tunneling = tunnelActive,
             hardwareOnly = hardwareOnly && !decoderFallback,
             maxBufferSec = bufferSec,
-            dialogueProcessor = dialogueProcessor
+            dialogueProcessor = dialogueProcessor,
+            // ALWAYS: FrameRateMatcher owns the display switch, so ExoPlayer's own switching stays off.
+            videoChangeFrameRateStrategy = if (frameRateMode == com.rcx.tv.player.video.FrameRateMode.ALWAYS)
+                C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
         )
     }
 
@@ -1006,6 +1023,59 @@ fun TvPlayerScreen(
         }
     }
 
+    // ─── Video (docs/INTEGRATION_VIDEO.md): display frame-rate matching + stats ───
+    val frameMatcher = remember(context) {
+        context.findActivity()?.let { com.rcx.tv.player.video.FrameRateMatcher(it, frameRateMode) }
+    }
+    val frameMatcherState = rememberUpdatedState(frameMatcher)
+    LaunchedEffect(frameMatcher, frameRateMode, exoPlayer) {
+        val m = frameMatcher ?: return@LaunchedEffect
+        m.mode = frameRateMode
+        if (frameRateMode == com.rcx.tv.player.video.FrameRateMode.OFF) m.restore()
+        else exoPlayer.videoFormat?.let { m.onVideoFormat(it) }
+    }
+    DisposableEffect(exoPlayer, frameMatcher) {
+        val m = frameMatcher
+        val formatListener = object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+            override fun onVideoInputFormatChanged(
+                eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                format: androidx.media3.common.Format,
+                decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?,
+            ) { m?.onVideoFormat(format) }
+        }
+        val frameListener = androidx.media3.exoplayer.video.VideoFrameMetadataListener { us, _, _, _ -> m?.onFrameTimestamp(us) }
+        if (m != null) {
+            exoPlayer.addAnalyticsListener(formatListener)
+            exoPlayer.setVideoFrameMetadataListener(frameListener)
+        }
+        onDispose {
+            if (m != null) {
+                exoPlayer.removeAnalyticsListener(formatListener)
+                exoPlayer.clearVideoFrameMetadataListener(frameListener)
+                m.release() // before navigation completes: puts the display back to its own mode
+            }
+        }
+    }
+    val frameMatcherFlow = remember(frameMatcher) {
+        frameMatcher?.state ?: kotlinx.coroutines.flow.MutableStateFlow<com.rcx.tv.player.video.FrameRateMatcher.State>(
+            com.rcx.tv.player.video.FrameRateMatcher.State.Idle)
+    }
+    val frameMatchState by frameMatcherFlow.collectAsStateWithLifecycle()
+    val playbackStats = remember(exoPlayer) {
+        com.rcx.tv.player.video.PlaybackStats(
+            player = exoPlayer,
+            displayMode = {
+                context.findActivity()?.display?.mode
+                    ?.let { "${it.physicalWidth}x${it.physicalHeight} @ ${"%.2f".format(it.refreshRate)} Hz" }.orEmpty()
+            },
+            atTopRung = { com.rcx.tv.player.QualityPolicy.parse(quality) == com.rcx.tv.player.QualityPolicy.Mode.HIGHEST },
+            // Same handling as a buffering stall: one rung down, never a player restart.
+            onDroppedFrameStall = { if (qp.onStall()) qpStep = qp.recoveryStep },
+        )
+    }
+    DisposableEffect(playbackStats) { playbackStats.start(); onDispose { playbackStats.stop() } }
+    val statsSnapshot by playbackStats.stats.collectAsStateWithLifecycle()
+
     // When the TV player is obscured by another screen (e.g. Settings or Guide), pause playback
     // so no ghost audio plays and hardware decoders are relieved. Resume when returning to top.
     LaunchedEffect(isActive) {
@@ -1025,13 +1095,16 @@ fun TvPlayerScreen(
         // A user pause or PiP (the video stays on screen) keeps the old pause-only behaviour.
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_STOP ->
+                Lifecycle.Event.ON_STOP -> {
+                    frameMatcherState.value?.restore()
                     if (userPausedState.value) exoPlayer.pause()
                     else {
                         exoPlayer.stop()
                         background.stopped = true
                     }
+                }
                 Lifecycle.Event.ON_START -> {
+                    frameMatcherState.value?.reapply()
                     // The load effect re-runs on the trigger (fresh URL) and keeps Settings-on-top silent.
                     if (background.stopped) { background.stopped = false; streamRefreshTrigger++ }
                     else if (!userPausedState.value) exoPlayer.play()
@@ -1786,6 +1859,36 @@ fun TvPlayerScreen(
 
             Box(Modifier.fillMaxSize()) { status() }
             TvOverlays(ui, overlayData)
+
+            // "Switching display to 50 Hz": only while the matcher is changing the TV's mode.
+            (frameMatchState as? com.rcx.tv.player.video.FrameRateMatcher.State.Switching)?.let { sw ->
+                androidx.tv.material3.Text(
+                    stringResource(R.string.video_switching_display, "%.0f".format(sw.hz)),
+                    color = Color.White,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(24.dp)
+                        .background(Color(0x99000000)).padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+            // Stats for nerds (Settings toggle): playback stats plus the zap timing ring buffer.
+            if (statsOverlayOn) {
+                val st = statsSnapshot
+                val lines = listOf(
+                    stringResource(R.string.video_stats_video, st.videoWidth, st.videoHeight, "%.2f".format(st.frameRate), st.videoCodec),
+                    stringResource(R.string.video_stats_decoder, st.decoderName,
+                        stringResource(if (st.softwareDecoder) R.string.video_stats_decoder_sw else R.string.video_stats_decoder_hw)),
+                    stringResource(R.string.video_stats_frames, st.rendered, st.dropped, st.skipped),
+                    stringResource(R.string.video_stats_bandwidth, "%.1f".format(st.bandwidthBps / 1_000_000.0)),
+                    stringResource(R.string.video_stats_display, st.displayMode),
+                    stringResource(R.string.video_stats_audio, st.audioCodec, st.audioChannels, st.audioSampleRate),
+                    com.rcx.tv.player.ZapStats.summary(),
+                )
+                androidx.tv.material3.Text(
+                    lines.joinToString("\n"),
+                    color = Color.White,
+                    modifier = Modifier.align(Alignment.TopStart).padding(24.dp)
+                        .background(Color(0xB3000000)).padding(12.dp),
+                )
+            }
 
             if (playbackError == null) {
                 ReconnectingChip(reconnecting && ui.overlay != PlayerOverlay.Options && ui.overlay != PlayerOverlay.Menu, Modifier.align(Alignment.TopCenter).padding(top = 40.dp))

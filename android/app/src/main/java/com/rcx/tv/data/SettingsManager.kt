@@ -42,6 +42,10 @@ class SettingsManager private constructor(private val context: Context, @Suppres
         private val DEFAULT_QUALITY = stringPreferencesKey("default_quality")
         private val HARDWARE_DECODER = booleanPreferencesKey("hardware_decoder")
         private val TUNNELING = booleanPreferencesKey("tunneling_enabled")
+        // Video integration (docs/INTEGRATION_VIDEO.md): "off" | "seamless" | "always"; "auto" | "on" | "off"; stats overlay.
+        private val FRAME_RATE_MATCH = stringPreferencesKey("frame_rate_match")
+        private val TUNNELING_MODE = stringPreferencesKey("tunneling_mode")
+        private val STATS_OVERLAY = booleanPreferencesKey("stats_overlay")
         private val PLAYBACK_BUFFER_SEC = intPreferencesKey("playback_buffer_sec")
         private val VOICE_BOOST = intPreferencesKey("voice_boost")          // 0=off,1=low,2=medium,3=high,4=max
         private val AUDIO_NORMALIZE = booleanPreferencesKey("audio_normalize")
@@ -179,6 +183,20 @@ class SettingsManager private constructor(private val context: Context, @Suppres
     val tunnelingFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[TUNNELING] ?: false
     }.distinctUntilChanged()
+
+    /** Display refresh-rate matching: "off", "seamless" or "always" (default). */
+    val frameRateMatchFlow: Flow<String> = context.dataStore.data.map { it[FRAME_RATE_MATCH] ?: "always" }.distinctUntilChanged()
+    suspend fun setFrameRateMatch(mode: String) { context.dataStore.edit { it[FRAME_RATE_MATCH] = mode } }
+
+    /** "auto" (default), "on" or "off". An old boolean "on" maps to "on". */
+    val tunnelingModeFlow: Flow<String> = context.dataStore.data.map {
+        it[TUNNELING_MODE] ?: if (it[TUNNELING] == true) "on" else "auto"
+    }.distinctUntilChanged()
+    suspend fun setTunnelingMode(mode: String) { context.dataStore.edit { it[TUNNELING_MODE] = mode } }
+
+    /** "Stats for nerds" overlay on the player. */
+    val statsOverlayFlow: Flow<Boolean> = context.dataStore.data.map { it[STATS_OVERLAY] ?: false }.distinctUntilChanged()
+    suspend fun setStatsOverlay(on: Boolean) { context.dataStore.edit { it[STATS_OVERLAY] = on } }
 
     // Max playback buffer in seconds. Higher = smoother (rides out network/CDN jitter) at the cost of
     // more RAM and slightly higher channel-zap time. Default 60s.
