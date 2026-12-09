@@ -222,6 +222,9 @@ object JioApiClient {
     /** Drops [channelId]'s prefetched URL (e.g. its stream failed). */
     fun invalidateStreamUrl(channelId: String) = streamUrlCache.remove(channelId)
 
+    /** Memory pressure: drop every pre-resolved neighbour URL (they are cheap to resolve again). */
+    fun clearPrefetchedStreamUrls() = streamUrlCache.clear()
+
     /**
      * True when [url] answers 2xx with something that looks like an HLS/DASH manifest. A network error
      * counts as alive (let the player try and report it) so a flaky probe never blocks a good channel.

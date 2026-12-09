@@ -137,6 +137,7 @@ object RcxPlayerFactory {
             // within the ~1-min live window anyway) and adds GC pressure.
             .setBackBuffer(tuning.backBufferMs, true)
             .build()
+            .let { TrimmableLoadControl(it) } // zero back buffer under memory pressure (MemoryTrim)
 
         // ─── The "picture blinks/judders every few seconds" fix ───
         // Hold a stable distance from the live edge — but do it RARELY and GENTLY.

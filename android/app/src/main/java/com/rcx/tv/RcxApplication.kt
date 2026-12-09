@@ -112,6 +112,12 @@ class RcxApplication : Application(), ImageLoaderFactory {
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
             runCatching { coil.Coil.imageLoader(this).memoryCache?.clear() }
         }
+        if (com.rcx.tv.player.MemoryTrim.isCritical(level)) {
+            // Pre-resolved neighbour URLs are cheap to fetch again; the player drops its back buffer
+            // (TrimmableLoadControl reads this flag for the next 60 s).
+            com.rcx.tv.player.MemoryTrim.onTrim(level)
+            com.rcx.tv.data.JioApiClient.clearPrefetchedStreamUrls()
+        }
     }
 
     override fun newImageLoader(): ImageLoader {

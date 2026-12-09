@@ -24,9 +24,11 @@ data class LoadTuning(
         const val DEFAULT_TARGET_BYTES = 48 * 1024 * 1024
         /** A device whose per-app heap class is this small (MB) or less counts as low-RAM. */
         const val LOW_RAM_MEMORY_CLASS_MB = 128
+        /** Total device RAM (MB) below which a box counts as low-RAM (1 GB sticks report ~0.9-1.4 GB). */
+        const val LOW_RAM_TOTAL_MB = 1_600
 
-        fun isLowRam(isLowRamDevice: Boolean, memoryClassMb: Int): Boolean =
-            isLowRamDevice || memoryClassMb in 1..LOW_RAM_MEMORY_CLASS_MB
+        fun isLowRam(isLowRamDevice: Boolean, memoryClassMb: Int, totalMemMb: Long = 0L): Boolean =
+            isLowRamDevice || memoryClassMb in 1..LOW_RAM_MEMORY_CLASS_MB || totalMemMb in 1 until LOW_RAM_TOTAL_MB
 
         fun of(userMaxBufferSec: Int, lowRam: Boolean): LoadTuning {
             val sec = userMaxBufferSec.coerceIn(15, 180).let { if (lowRam) minOf(it, LOW_RAM_MAX_BUFFER_SEC) else it }
@@ -48,7 +50,8 @@ data class LoadTuning(
 
         fun isLowRam(context: Context): Boolean {
             val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-            return isLowRam(am?.isLowRamDevice == true, am?.memoryClass ?: 0)
+            val total = ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }.totalMem / (1024 * 1024)
+            return isLowRam(am?.isLowRamDevice == true, am?.memoryClass ?: 0, total)
         }
 
         fun forDevice(context: Context, userMaxBufferSec: Int): LoadTuning {
