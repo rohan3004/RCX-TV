@@ -307,6 +307,8 @@ fun TvPlayerScreen(
     // LoudnessEnhancer handles makeup loudness; the dialogue processor does center-channel voice
     // isolation. Keyed on player build settings so rebuilt players get their own processor instance.
     val audioEnhancer = remember { com.rcx.tv.player.AudioEnhancer() }
+    // What the audio output is doing (PCM vs passthrough); the effects are bypassed on passthrough.
+    val audioMonitor = remember { com.rcx.tv.player.audio.AudioOutputMonitor() }
     val tunnelingOn = tunnelingPref
     val hardwareOnly = hardwareOnlyPref
     val bufferSec = bufferSecPref
@@ -340,6 +342,7 @@ fun TvPlayerScreen(
             hardwareOnly = hardwareOnly && !decoderFallback,
             maxBufferSec = bufferSec,
             dialogueProcessor = dialogueProcessor,
+            audioMonitor = audioMonitor,
             // ALWAYS: FrameRateMatcher owns the display switch, so ExoPlayer's own switching stays off.
             videoChangeFrameRateStrategy = if (frameRateMode == com.rcx.tv.player.video.FrameRateMode.ALWAYS)
                 C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF else C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
@@ -1006,6 +1009,8 @@ fun TvPlayerScreen(
     LaunchedEffect(dialogueProcessor, voiceBoost) {
         dialogueProcessor.setLevel(voiceBoost)
     }
+    // Auto Volume uses the new leveler on the (re)built processor.
+    LaunchedEffect(dialogueProcessor) { audioEnhancer.attach(dialogueProcessor) }
     LaunchedEffect(audioSessionId, voiceBoost, audioNormalize, audioKick) {
         audioEnhancer.apply(audioSessionId, audioNormalize, voiceBoost)
     }
