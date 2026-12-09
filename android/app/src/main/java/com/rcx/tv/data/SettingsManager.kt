@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.map
 // A corrupt settings file (power cut mid-write on a TV box) resets to defaults instead of crashing every launch.
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
-    produceMigrations = { listOf(SetupMode.Migration) },
+    produceMigrations = { listOf(SetupMode.Migration, PaletteMigration) },
     corruptionHandler = androidx.datastore.core.handlers.ReplaceFileCorruptionHandler { androidx.datastore.preferences.core.emptyPreferences() }
 )
 
