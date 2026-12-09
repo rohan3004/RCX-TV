@@ -25,6 +25,9 @@ object RcxPlayerFactory {
      */
     private const val INITIAL_VIDEO_BITRATE_ESTIMATE = 12_000_000L
 
+    /** Sliding-percentile window weight for the bandwidth meter (Media3 default 2000). */
+    private const val BANDWIDTH_SLIDING_WINDOW_WEIGHT = 3_000
+
     /**
      * @param tunneling  Tunneled playback. Off by default: on many Amlogic/MediaTek TVs (incl. MiTV)
      *                   tunneling is the main cause of random black screens / video freezing while
@@ -99,15 +102,24 @@ object RcxPlayerFactory {
         // let ABR correct downward if it's wrong (fast) rather than upward from the floor (slow).
         val bandwidthMeter = DefaultBandwidthMeter.Builder(context)
             .setInitialBitrateEstimate(C.TRACK_TYPE_VIDEO, INITIAL_VIDEO_BITRATE_ESTIMATE)
+            // DefaultBandwidthMeter is already a sliding-percentile (median) estimator, weighted by
+            // sqrt(bytes). A larger window (default 2000) lets a short Wi-Fi dip move the median less.
+            .setSlidingWindowMaxWeight(BANDWIDTH_SLIDING_WINDOW_WEIGHT)
             .build()
 
-        // Climb quality quickly and drop reluctantly: default requires 10s of buffer before stepping
-        // up, which is why the picture stayed soft for so long after a zap.
+        // "Fast up, slow down": step up after 2 s of cushion (and only when the buffer holds >= 75% of
+        // the way to the live edge), step down only when less than 8 s is buffered, so a short Wi-Fi dip
+        // is ridden out on the buffer. 8 s (not 25 s) because a live buffer is bounded by the live offset
+        // and would sit below 25 s nearly always, which would make "drop only if low" meaningless.
+        // After an upshift keep 25 s of the old-quality buffer instead of discarding it.
+        // bandwidthFraction 0.85: a little more headroom than 0.9 against throughput variance.
         val adaptiveFactory = AdaptiveTrackSelection.Factory(
-            /* minDurationForQualityIncreaseMs = */ 3_000,
-            /* maxDurationForQualityDecreaseMs = */ 20_000,
-            /* minDurationToRetainAfterDiscardMs = */ 15_000,
-            /* bandwidthFraction = */ 0.9f
+            /* minDurationForQualityIncreaseMs = */ 2_000,
+            /* maxDurationForQualityDecreaseMs = */ 8_000,
+            /* minDurationToRetainAfterDiscardMs = */ 25_000,
+            /* bandwidthFraction = */ 0.85f,
+            /* bufferedFractionToLiveEdgeForQualityIncrease = */ 0.75f,
+            androidx.media3.common.util.Clock.DEFAULT
         )
 
         val trackSelector = DefaultTrackSelector(context, adaptiveFactory)
@@ -128,24 +140,25 @@ object RcxPlayerFactory {
             // refuse switches that would not be seamless: ABR holds its rendition instead of glitching.
             // For a LIVE TV app a rock-steady picture beats chasing the last rung of bitrate.
             .setAllowVideoNonSeamlessAdaptiveness(false)
-            // Default = HIGHEST quality (QualityPolicy): no size/bitrate cap, no viewport limit, best
-            // decodable track. The per-selection bounds for a manual override or a recovery downshift are
-            // applied later with QualityPolicy.apply (see docs/PERF_NOTES.md).
+            // Default = HIGHEST quality (QualityPolicy): no size/bitrate cap, no viewport limit. ABR starts
+            // on the top rung (12 Mbps seed) and steps down only on a low buffer. forceHighest is off
+            // because it disables ABR, turning every dip into a stall. The per-selection bounds for a
+            // manual override or a recovery downshift are applied later with QualityPolicy.apply.
             .setViewportSizeToPhysicalDisplaySize(false)
-            .setForceHighestSupportedBitrate(true)
+            .setForceHighestSupportedBitrate(false)
             .build()
 
         // Buffering tuned for smooth LIVE playback on a wired connection. Large buffers ride out CDN
         // stalls at the live edge (the main cause of mid-view "loading" + black flashes). largeHeap is
         // set in the manifest so this is comfortably within RAM. After a rebuffer we wait for a solid
-        // cushion (12s) before resuming so playback doesn't stutter-loop.
+        // cushion (3s) before resuming so playback doesn't stutter-loop. Depth: see LoadTuning.
         val tuning = LoadTuning.forDevice(context, maxBufferSec)
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
                 tuning.minBufferMs,
                 tuning.maxBufferMs,
-                600,    // Buffer required to START — low so channels zap in well under a second
-                5000    // Buffer required to resume after a rebuffer — short so a stall isn't a long freeze
+                tuning.bufferForPlaybackMs,               // START threshold: low so zapping stays fast
+                tuning.bufferForPlaybackAfterRebufferMs   // resume threshold: short so a stall isn't a long freeze
             )
             .setTargetBufferBytes(tuning.targetBufferBytes)
             .setPrioritizeTimeOverSizeThresholds(tuning.prioritizeTimeOverSize)

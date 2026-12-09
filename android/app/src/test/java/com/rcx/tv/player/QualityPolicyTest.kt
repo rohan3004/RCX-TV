@@ -20,9 +20,9 @@ class QualityPolicyTest {
         assertEquals(Mode.LOW, QualityPolicy.parse("low"))
     }
 
-    @Test fun highestHasNoCapsAndForcesHighest() {
+    @Test fun highestHasNoCapsAndKeepsAbrOn() {
         val p = policy().paramsFor(Mode.HIGHEST)
-        assertTrue(p.forceHighest)
+        assertFalse(p.forceHighest) // ABR stays on so a dip steps down instead of stalling
         assertEquals(Int.MAX_VALUE, p.maxHeight)
         assertEquals(Int.MAX_VALUE, p.maxWidth)
         assertEquals(0, p.minHeight)
@@ -39,7 +39,7 @@ class QualityPolicyTest {
         assertFalse(high.forceHighest || med.forceHighest || low.forceHighest)
     }
 
-    @Test fun stallStepsDownAndDisablesForceHighest() {
+    @Test fun stallStepsDownWithAbrOn() {
         val q = policy()
         assertTrue(q.onStall())
         val p = q.paramsFor(Mode.HIGHEST)
@@ -74,7 +74,8 @@ class QualityPolicyTest {
         now += 1_000
         assertTrue(q.onPlaying())
         assertEquals(0, q.recoveryStep)
-        assertTrue(q.paramsFor(Mode.HIGHEST).forceHighest)
+        assertEquals(Int.MAX_VALUE, q.paramsFor(Mode.HIGHEST).maxHeight)
+        assertFalse(q.paramsFor(Mode.HIGHEST).forceHighest)
         now += 5_000
         assertFalse(q.onPlaying()) // nothing left to restore
     }
