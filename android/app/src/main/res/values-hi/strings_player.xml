@@ -159,7 +159,16 @@
     <string name="player_remote_help">रिमोट सहायता</string>
     <string name="player_help_done">समझ गया</string>
     <string name="player_hint_controls">कंट्रोल</string>
-    <string name="player_controls_hint">▲▼ चैनल बदलें   ◀ चैनल   ▶ विकल्प   OK दबाए रखें: क्विक मेन्यू</string>
+    <string name="player_controls_hint">▲ टैब   OK चलाएँ / रोकें   ◀ ▶ आगे-पीछे   OK दबाए रखें: क्विक मेन्यू</string>
+    <string name="player_controls_hint_plain">▲ टैब   OK चलाएँ / रोकें   ◀ चैनल   ▶ विकल्प   OK दबाए रखें: क्विक मेन्यू</string>
+    <string name="player_tab_info">जानकारी</string>
+    <string name="player_progress_bar_description">कार्यक्रम की प्रगति</string>
+    <string name="player_key_ok_bar">OK (कंट्रोल)</string>
+    <string name="player_key_left_right_bar">बाएँ / दाएँ (कंट्रोल)</string>
+    <string name="player_key_up_bar">ऊपर (कंट्रोल)</string>
+    <string name="player_hint_play_pause">चलाएँ / रोकें</string>
+    <string name="player_hint_scrub">आगे-पीछे, या चैनल / विकल्प</string>
+    <string name="player_hint_tabs">टैब: जानकारी, चैनल, ऑडियो…</string>
     <string name="player_up_next">आगे %1$s  %2$s</string>
     <string name="player_tuning_description">%1$s ट्यून हो रहा है</string>
 </resources>

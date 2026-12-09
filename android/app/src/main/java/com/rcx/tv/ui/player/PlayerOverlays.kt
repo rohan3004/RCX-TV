@@ -83,7 +83,8 @@ private val fadeOutFast = fadeOut(tween(120))
 
 private val BannerHint = listOf(
     R.string.player_key_up_down to R.string.player_hint_change_channel, R.string.player_key_left to R.string.player_hint_channel_list,
-    R.string.player_key_right to R.string.player_hint_options, R.string.player_key_hold_ok to R.string.player_hint_menu,
+    R.string.player_key_right to R.string.player_hint_options, R.string.player_key_ok to R.string.player_hint_controls,
+    R.string.player_key_hold_ok to R.string.player_hint_menu,
 )
 private val BrowseHint = listOf(
     R.string.player_key_left_right to R.string.player_hint_browse, R.string.player_key_ok to R.string.player_hint_watch,
@@ -136,6 +137,8 @@ internal class OverlayData(
     val buffering: Boolean = false,
     /** TV channel browser: true = two-pane panel (default), false = the old tile strip. */
     val browserPanel: Boolean = true,
+    /** The programme guide is on: the Controls get a Guide tab (and More lists it). */
+    val guideEnabled: Boolean = false,
 )
 
 @Composable
@@ -156,7 +159,8 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
     val reduce = com.rcx.tv.theme.LocalReduceMotion.current
     CompositionLocalProvider(LocalNow provides now) {
         Box(Modifier.fillMaxSize()) {
-            BannerAutoHide(ui, 4_000, paused = d.model.paused, ts = d.timeshift)
+            // An open Controls panel stays up until Back (it is being read or worked in).
+            BannerAutoHide(ui, 4_000, paused = d.model.paused || ui.panelPage != null, ts = d.timeshift)
             val ov = ui.overlay
             // The banner waits for the tune loader (which shows the same channel and programme).
             val bannerOn = ov == PlayerOverlay.Banner && !ui.tuneHold
@@ -166,7 +170,7 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
                 enter = fadeIn(tween(220)), exit = fadeOut(tween(180)), modifier = Modifier.align(Alignment.BottomStart),
             ) { PlayerBottomScrim() }
             AnimatedVisibility(
-                visible = ov == PlayerOverlay.Controls || (ov == PlayerOverlay.Banner && ui.pointerChrome),
+                visible = ov == PlayerOverlay.Controls || bannerOn || (ov == PlayerOverlay.Banner && ui.pointerChrome),
                 enter = fadeIn(tween(220)), exit = fadeOut(tween(180)), modifier = Modifier.align(Alignment.TopStart),
             ) { PlayerTopScrim() }
             val browsing = ov == PlayerOverlay.Browse
@@ -206,8 +210,13 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
                 NumberEntry(lastDigits, match, lastMiss)
             }
             if (!toastOn && strapVisible) {
-                Plaque(Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 27.dp)) {
-                    RcxClock(now)
+                if (browsing) {
+                    Plaque(Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 27.dp)) {
+                        RcxClock(now)
+                    }
+                } else {
+                    // Banner: the clock sits on the top scrim, no plate.
+                    RcxClock(now, Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 27.dp), size = 20.sp)
                 }
             }
 
@@ -235,20 +244,29 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
                         )
                         Spacer(Modifier.height(10.dp))
                     }
-                    val strapCh = if (browsing) browseList.getOrNull(ui.browseIndex) ?: d.playing else d.playing
-                    if (strapCh != null) {
-                        val isPlaying = strapCh.id == d.playing?.id
-                        val nums = when {
-                            !browsing -> LocalFavNumbers.current
-                            ui.browseGroup == MainViewModel.GROUP_FAVORITES -> positions(browseList)
-                            else -> emptyMap()
+                    if (browsing) {
+                        val strapCh = browseList.getOrNull(ui.browseIndex) ?: d.playing
+                        if (strapCh != null) {
+                            val isPlaying = strapCh.id == d.playing?.id
+                            val nums = when {
+                                ui.browseGroup == MainViewModel.GROUP_FAVORITES -> positions(browseList)
+                                else -> emptyMap()
+                            }
+                            CompositionLocalProvider(LocalFavNumbers provides nums) {
+                                EpgStrap(strapCh, d.epg, TvStrap, playing = isPlaying, timeshift = if (isPlaying) d.timeshift else null,
+                                    videoHeight = if (isPlaying) ui.videoHeight else 0, videoFps = ui.videoFps, videoBitrate = ui.videoBitrate)
+                            }
                         }
-                        CompositionLocalProvider(LocalFavNumbers provides nums) {
-                            EpgStrap(strapCh, d.epg, TvStrap, playing = isPlaying, timeshift = if (isPlaying) d.timeshift else null,
-                                videoHeight = if (isPlaying) ui.videoHeight else 0, videoFps = ui.videoFps, videoBitrate = ui.videoBitrate)
+                        BottomHint(hints(BrowseHint))
+                    } else {
+                        // The tune banner: the Controls' title and secondary line, no bar, no panel.
+                        val pl = d.playing
+                        if (pl != null) {
+                            val nn = rememberNowNext(d.epg, pl.id, always = true)
+                            TitleBlock(pl, nn, d.timeshift, ui, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
                         }
+                        PlainHint(hints(BannerHint))
                     }
-                    BottomHint(hints(if (browsing) BrowseHint else BannerHint))
                 }
             }
 
@@ -276,6 +294,15 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
 
             OptionsAndMenu(ui, d, panelWidth = 520.dp)
         }
+    }
+}
+
+/** The banner's key hint: plain small text, no plate. */
+@Composable
+private fun PlainHint(items: List<Pair<String, String>>) {
+    val c = Rcx.colors
+    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp), contentAlignment = Alignment.Center) {
+        KeyHint(items, keyColor = c.t2, color = c.t3)
     }
 }
 
@@ -325,7 +352,7 @@ internal fun OverVideoButton(
     )
 }
 
-/** Options panel (right) and quick menu (centre),  */
+/** Options panel (right, from the Right key / remote button) and quick menu (centre). */
 @Composable
 internal fun OptionsAndMenu(ui: PlayerUi, d: OverlayData, panelWidth: Dp) {
     val c = Rcx.colors
@@ -339,25 +366,17 @@ internal fun OptionsAndMenu(ui: PlayerUi, d: OverlayData, panelWidth: Dp) {
             val panelMod = Modifier.padding(end = 32.dp, top = 24.dp, bottom = 24.dp).width(panelWidth).fillMaxHeight()
                 .playerPanel(RoundedCornerShape(28.dp))
                 .padding(horizontal = 28.dp, vertical = 28.dp)
-            if (ui.sheetOrigin != null) {
-                // Opened from the Controls row: Audio & language / Picture / More (Back returns there).
-                ControlsSheet(
-                    page = ui.optionsPage, model = d.model, channel = d.playing, actions = d.actions,
-                    onPage = { ui.optionsPage = it }, modifier = panelMod,
-                )
-            } else {
-                OptionsPanel(
-                    page = ui.optionsPage,
-                    entry = ui.optionsEntry,
-                    model = d.model,
-                    channel = d.playing,
-                    epg = d.epg,
-                    actions = d.actions,
-                    onPage = { ui.optionsPage = it },
-                    onClose = { ui.overlay = PlayerOverlay.None },
-                    modifier = panelMod,
-                )
-            }
+            OptionsPanel(
+                page = ui.optionsPage,
+                entry = ui.optionsEntry,
+                model = d.model,
+                channel = d.playing,
+                epg = d.epg,
+                actions = d.actions,
+                onPage = { ui.optionsPage = it },
+                onClose = { ui.overlay = PlayerOverlay.None },
+                modifier = panelMod,
+            )
         }
         AnimatedVisibility(
             visible = ov == PlayerOverlay.Menu, enter = PlayerMotion.pop(reduce), exit = PlayerMotion.popOut(reduce),

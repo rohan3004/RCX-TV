@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,29 +28,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import com.rcx.tv.R
-import com.rcx.tv.data.Channel
+import com.rcx.tv.data.EpgProgram
+import com.rcx.tv.ui.components.NowNext
+import com.rcx.tv.ui.components.formatTime
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.theme.RcxIcons
 import com.rcx.tv.ui.components.JText
 
 /**
- * The right-side sheets opened from the Controls row: Audio & language, Picture, More. Each root page
- * is a list of large rows with the current value on the right; a row that has choices opens a sub page
- * (a list with the current one ticked). Picking applies at once and returns to the root page, with
- * focus back on the row that was opened. Back goes up one level, then out to the Controls (see
- * [PlayerUi.sheetBack]). The panel chrome is the same solid panel as the Options panel.
+ * The compact panels under the Controls tab strip: Audio & language, Picture, More. Each root page is a
+ * list of large rows with the current value on the right; a row that has choices opens a sub page (a
+ * list with the current one ticked). Picking applies at once and returns to the root page, with focus
+ * back on the row that was opened. Back goes up one level, then out to the tab strip (see
+ * [PlayerUi.panelBack]). The card around it (solid dark, rounded) is drawn by the caller.
  */
 @Composable
 internal fun ControlsSheet(
     page: OptionsPage,
     model: OptionsModel,
-    channel: Channel?,
     actions: PlayerActions,
     onPage: (OptionsPage) -> Unit,
     modifier: Modifier = Modifier,
+    /** The programme guide is on: More lists it. */
+    guideEnabled: Boolean = false,
 ) {
     val c = Rcx.colors
-    val rowH = 64.dp
+    val rowH = 56.dp
     val pickable = model.langChoices.size > 1
     // Audio passed through undecoded and one language only: nothing to change, but focus needs a home.
     val nothingToPick = page == OptionsPage.Audio && !pickable && !model.effectsAvailable
@@ -92,25 +96,19 @@ internal fun ControlsSheet(
             OptionsPage.Aspect -> stringResource(R.string.player_aspect)
             OptionsPage.Sleep -> stringResource(R.string.player_sleep_timer)
             OptionsPage.Help -> stringResource(R.string.player_remote_help)
-            OptionsPage.Main -> stringResource(R.string.player_options)
+            OptionsPage.Main, OptionsPage.Info -> stringResource(R.string.player_options)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (parent != null) {
                 Icon(RcxIcons.Back, contentDescription = null, tint = c.t2, modifier = Modifier.size(26.dp))
                 Spacer(Modifier.width(10.dp))
             }
-            JText(title, 28.sp, weight = FontWeight.Bold)
-        }
-        if (parent == null && channel != null) {
-            JText(
-                shownNumber(channel).let { if (it > 0) "$it  ${channel.name}" else channel.name },
-                16.sp, color = c.t2, modifier = Modifier.padding(top = 2.dp),
-            )
+            JText(title, 24.sp, weight = FontWeight.Bold)
         }
         if (page == OptionsPage.Voice) {
             JText(stringResource(R.string.player_voice_boost_hint), 14.sp, color = c.t2, maxLines = 2, modifier = Modifier.padding(top = 6.dp))
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(12.dp))
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             when (page) {
@@ -145,6 +143,7 @@ internal fun ControlsSheet(
                             stringResource(if (model.refreshing) R.string.player_refreshing else R.string.player_refresh), rowH,
                         ) { actions.refreshLogin() }
                     }
+                    if (guideEnabled) OptionRow(stringResource(R.string.player_ctl_guide), "", rowH) { actions.openGuide() }
                     OptionRow(stringResource(R.string.player_remote_help), "", rowH, Modifier.focusRequester(rows.getValue(OptionsPage.Help)), chevron = true) { open(OptionsPage.Help) }
                     OptionRow(stringResource(R.string.common_settings), "", rowH) { actions.openSettings() }
                 }
@@ -153,6 +152,9 @@ internal fun ControlsSheet(
                     HelpLine(R.string.player_key_left, R.string.player_hint_channel_list)
                     HelpLine(R.string.player_key_right, R.string.player_hint_options)
                     HelpLine(R.string.player_key_ok, R.string.player_hint_controls)
+                    HelpLine(R.string.player_key_ok_bar, R.string.player_hint_play_pause)
+                    HelpLine(R.string.player_key_left_right_bar, R.string.player_hint_scrub)
+                    HelpLine(R.string.player_key_up_bar, R.string.player_hint_tabs)
                     HelpLine(R.string.player_key_hold_ok, R.string.player_hint_menu)
                     HelpLine(R.string.player_key_digits, R.string.player_hint_channel_number)
                     HelpLine(R.string.player_key_back, R.string.player_hint_hide)
@@ -193,8 +195,73 @@ internal fun ControlsSheet(
 @Composable
 private fun HelpLine(key: Int, action: Int) {
     val c = Rcx.colors
-    Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        JText(stringResource(key), 20.sp, Modifier.width(150.dp), color = c.acc, weight = FontWeight.SemiBold)
-        JText(stringResource(action), 20.sp, color = c.tx, maxLines = 2)
+    Row(Modifier.padding(horizontal = 20.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        JText(stringResource(key), 18.sp, Modifier.width(210.dp), color = c.acc, weight = FontWeight.SemiBold)
+        JText(stringResource(action), 18.sp, color = c.tx, maxLines = 2)
+    }
+}
+
+/**
+ * Info tab: the programme's description and what is up next, then the actions that belong to the show:
+ * Start over, Go live (when behind / replaying / on a recorded file) and Favourite. Focus starts on the
+ * first action.
+ */
+@Composable
+internal fun InfoPanel(
+    d: OverlayData,
+    nn: NowNext?,
+    startOver: EpgProgram?,
+    onStartOver: (EpgProgram) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = Rcx.colors
+    val ts = d.timeshift
+    val rowH = 56.dp
+    val first = remember { FocusRequester() }
+    val canGoLive by remember(ts) { derivedStateOf { ts.hasLiveButton && !ts.atLive } }
+    // Fixed at open: a row that appears or goes while focused must not strand focus.
+    val goLiveRow = remember { canGoLive }
+    val cur = nn?.now
+    val desc = (cur?.episodeDesc?.takeIf { it.isNotBlank() } ?: cur?.description)?.trim().orEmpty()
+    val next = nn?.later?.firstOrNull()
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { first.requestFocus() }
+    }
+    Column(modifier.verticalScroll(rememberScrollState())) {
+        if (cur != null) {
+            programMeta(cur, d.playing?.language).takeIf { it.isNotBlank() }?.let {
+                JText(it, 16.sp, color = c.t2, modifier = Modifier.padding(horizontal = 20.dp))
+            }
+        }
+        if (desc.isNotEmpty()) {
+            JText(desc, 18.sp, color = c.tx, maxLines = 4, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        }
+        if (next != null) {
+            JText(
+                stringResource(R.string.player_up_next, formatTime(next.startMs), next.title), 16.sp,
+                color = c.t2, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            var firstUsed = false
+            fun fm(): Modifier = if (!firstUsed) { firstUsed = true; Modifier.focusRequester(first) } else Modifier
+            if (startOver != null) {
+                OptionRow(
+                    stringResource(R.string.player_ctl_start_over), stringResource(R.string.player_started_at, formatTime(startOver.startMs)),
+                    rowH, fm(),
+                ) { onStartOver(startOver) }
+            }
+            if (goLiveRow) {
+                OptionRow(
+                    stringResource(if (ts.vod && !ts.replay) R.string.player_back_to_schedule else R.string.player_go_live),
+                    "", rowH, fm(),
+                ) { d.actions.goLive() }
+            }
+            OptionRow(
+                stringResource(R.string.player_favourite), onOff(d.model.favourite), rowH, fm(),
+            ) { d.actions.toggleFavourite() }
+        }
     }
 }

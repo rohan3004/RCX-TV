@@ -1444,10 +1444,12 @@ fun TvPlayerScreen(
         when {
             ui.number.isNotEmpty() -> { numberJob?.cancel(); ui.number = "" }
             ui.overlay == PlayerOverlay.Menu || ui.overlay == PlayerOverlay.Browse -> ui.overlay = PlayerOverlay.None
-            ui.overlay == PlayerOverlay.Options && ui.sheetOrigin != null -> ui.sheetBack() // sheet: up a level, then the Controls
             ui.overlay == PlayerOverlay.Options ->
                 if (ui.optionsPage != OptionsPage.Main && ui.optionsEntry == OptionsPage.Main) ui.optionsPage = OptionsPage.Main
                 else ui.overlay = PlayerOverlay.None
+            // Controls: panel (one level up, then out) -> tab strip -> bar -> close.
+            ui.overlay == PlayerOverlay.Controls && ui.panelPage != null -> ui.panelBack()
+            ui.overlay == PlayerOverlay.Controls && ui.tabsOpen -> ui.closeTabs()
             ui.overlay == PlayerOverlay.Controls -> { ui.overlay = PlayerOverlay.None; ui.pointerChrome = false }
             ui.overlay == PlayerOverlay.Banner -> { ui.overlay = PlayerOverlay.None; ui.pointerChrome = false }
             else -> onBack()
@@ -1683,6 +1685,7 @@ fun TvPlayerScreen(
         timeshift = ts,
         buffering = isBuffering && playbackError == null,
         browserPanel = browserPanel,
+        guideEnabled = epgModeState.value,
     )
 
     // Keep focus somewhere sensible: on the error's first button (TV), else on the player itself, so
@@ -1744,11 +1747,11 @@ fun TvPlayerScreen(
                     // on the seek bar, or anywhere while paused (except Prev/Next and the top bar).
                     if (!entering && !errShown && (k == Key.DirectionLeft || k == Key.DirectionRight)) {
                         val onBar = controlsUp && ui.focusedControl == ControlFocus.Bar
-                        // In the Controls the arrows walk the button row; only the bar scrubs.
+                        // In the Controls only the bar scrubs (the tab strip and panel use the arrows to move).
                         val scrubHere = ts.scrubMs != null || onBar || (clean && userPaused)
                         if (scrubHere && ts.seekable) {
                             if (clean && down) ui.openControls(ControlFocus.Bar)
-                            if (ts.scrubKey(ev, yieldAtLive = onBar, commit = ::commitSeek)) return@onPreviewKeyEvent true
+                            if (ts.scrubKey(ev, yieldAtLive = false, commit = ::commitSeek)) return@onPreviewKeyEvent true
                         }
                     }
 
@@ -1783,11 +1786,18 @@ fun TvPlayerScreen(
                             press.job?.cancel()
                             if (press.downSeen && !press.longFired) {
                                 if (userPaused) setPaused(false)
-                                ui.openControls(ControlFocus.Play)
+                                ui.openControls()
                             }
                             press.longFired = false
                             press.downSeen = false
                         }
+                        return@onPreviewKeyEvent true
+                    }
+
+                    // Controls, focus on the bar: OK = play / pause (the buttons are gone; the tab strip
+                    // is above, reached with Up). The key-up is swallowed with the key-down.
+                    if (isCenter && controlsUp && !errShown && ui.focusedControl == ControlFocus.Bar) {
+                        if (down && ev.nativeKeyEvent.repeatCount == 0) setPaused(!userPaused)
                         return@onPreviewKeyEvent true
                     }
 
@@ -1888,24 +1898,30 @@ fun TvPlayerScreen(
                         Key.DirectionUp -> when (ov) {
                             // Strip: Up/Down switch category. Panel: its own columns take the arrows.
                             PlayerOverlay.Browse -> if (browserPanel) false else { browseCategory(-1); true }
-                            PlayerOverlay.Options, PlayerOverlay.Menu, PlayerOverlay.Controls -> false
+                            PlayerOverlay.Options, PlayerOverlay.Menu -> false
+                            // Controls: Up on the bar shows the tab strip; elsewhere the focus moves itself.
+                            PlayerOverlay.Controls ->
+                                if (ui.focusedControl == ControlFocus.Bar && !held) { ui.openTabs(); true } else ui.focusedControl == ControlFocus.Bar
                             else -> { doZap(if (upIsNext) 1 else -1, held); true }
                         }
                         // Replay / older episode: Down shows the seek bar first; Down again on the bar
                         // changes channel. Live channels zap straight away.
                         Key.DirectionDown -> when (ov) {
                             PlayerOverlay.Browse -> if (browserPanel) false else { browseCategory(1); true }
-                            // Controls: Down on the button row closes them; Down on the bar of a replay
-                            // changes channel; Down on a live bar moves to the buttons.
-                            PlayerOverlay.Controls ->
-                                if (replaying && ui.focusedControl == ControlFocus.Bar) {
-                                    if (!held) doZap(if (upIsNext) -1 else 1, false)
-                                    true
-                                } else if (ui.focusedControl == ControlFocus.Play || ui.focusedControl == ControlFocus.Actions) {
-                                    ui.overlay = PlayerOverlay.None
-                                    ui.pointerChrome = false
-                                    true
-                                } else false
+                            // Controls: Down on the bar closes them (a replay: changes channel); Down on a
+                            // tab opens its panel; inside a panel the focus moves itself.
+                            PlayerOverlay.Controls -> when (ui.focusedControl) {
+                                ControlFocus.Bar ->
+                                    if (replaying) {
+                                        if (!held) doZap(if (upIsNext) -1 else 1, false)
+                                        true
+                                    } else {
+                                        if (!held) { ui.overlay = PlayerOverlay.None; ui.pointerChrome = false }
+                                        true
+                                    }
+                                ControlFocus.Tabs -> { if (!held) ui.activateTab(ui.tab, actionsState.value); true }
+                                else -> false
+                            }
                             PlayerOverlay.Options, PlayerOverlay.Menu -> false
                             else -> {
                                 if (replaying && !errShown) {
@@ -1915,12 +1931,18 @@ fun TvPlayerScreen(
                             }
                         }
                         Key.DirectionLeft -> when (ov) {
-                            PlayerOverlay.Browse, PlayerOverlay.Menu, PlayerOverlay.Controls -> false
+                            PlayerOverlay.Browse, PlayerOverlay.Menu -> false
+                            // Controls, bar not seekable: Left = channels (as on the clean picture).
+                            PlayerOverlay.Controls ->
+                                if (ui.focusedControl == ControlFocus.Bar && !ts.seekable) { openBrowse(); true } else false
                             PlayerOverlay.Options -> { backLadder(); true }
                             else -> if (errShown) false else { openBrowse(); true }
                         }
                         Key.DirectionRight -> when (ov) {
-                            PlayerOverlay.Browse, PlayerOverlay.Options, PlayerOverlay.Menu, PlayerOverlay.Controls -> false
+                            PlayerOverlay.Browse, PlayerOverlay.Options, PlayerOverlay.Menu -> false
+                            // Controls, bar not seekable: Right = options (as on the clean picture).
+                            PlayerOverlay.Controls ->
+                                if (ui.focusedControl == ControlFocus.Bar && !ts.seekable) { ui.openOptions(); true } else false
                             else -> if (errShown) false else { ui.openOptions(); true }
                         }
                         else -> false
@@ -1984,7 +2006,13 @@ fun TvPlayerScreen(
             }
 
             if (playbackError == null) {
-                ReconnectingChip(reconnecting && ui.overlay != PlayerOverlay.Options && ui.overlay != PlayerOverlay.Menu, Modifier.align(Alignment.TopCenter).padding(top = 40.dp))
+                // With the Controls' tab strip up (top centre) the chip steps to the top-left corner.
+                val chipAside = ui.overlay == PlayerOverlay.Controls && ui.tabsOpen
+                ReconnectingChip(
+                    reconnecting && ui.overlay != PlayerOverlay.Options && ui.overlay != PlayerOverlay.Menu,
+                    if (chipAside) Modifier.align(Alignment.TopStart).padding(start = 48.dp, top = 40.dp)
+                    else Modifier.align(Alignment.TopCenter).padding(top = 40.dp),
+                )
             }
 
             val err = playbackError

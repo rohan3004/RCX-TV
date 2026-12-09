@@ -169,7 +169,16 @@
     <string name="player_remote_help">Remote help</string>
     <string name="player_help_done">Got it</string>
     <string name="player_hint_controls">controls</string>
-    <string name="player_controls_hint">▲▼ Change channel   ◀ Channels   ▶ Options   Hold OK: Quick menu</string>
+    <string name="player_controls_hint">▲ Tabs   OK Play / pause   ◀ ▶ Scrub   Hold OK: Quick menu</string>
+    <string name="player_controls_hint_plain">▲ Tabs   OK Play / pause   ◀ Channels   ▶ Options   Hold OK: Quick menu</string>
+    <string name="player_tab_info">Info</string>
+    <string name="player_progress_bar_description">Programme progress</string>
+    <string name="player_key_ok_bar">OK (controls)</string>
+    <string name="player_key_left_right_bar">Left / Right (controls)</string>
+    <string name="player_key_up_bar">Up (controls)</string>
+    <string name="player_hint_play_pause">play / pause</string>
+    <string name="player_hint_scrub">scrub, or channels / options</string>
+    <string name="player_hint_tabs">tabs: Info, Channels, Audio…</string>
     <string name="player_up_next">Up next %1$s  %2$s</string>
     <string name="player_tuning_description">Tuning %1$s</string>
 </resources>

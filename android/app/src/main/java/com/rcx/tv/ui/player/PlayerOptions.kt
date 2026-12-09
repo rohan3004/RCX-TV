@@ -151,7 +151,7 @@ internal fun OptionsPanel(
             OptionsPage.Aspect -> stringResource(R.string.player_aspect)
             OptionsPage.Voice -> stringResource(R.string.player_voice_boost)
             OptionsPage.Sleep -> stringResource(R.string.player_sleep_timer)
-            OptionsPage.Audio, OptionsPage.Picture, OptionsPage.More, OptionsPage.Help -> stringResource(R.string.player_options)
+            OptionsPage.Audio, OptionsPage.Picture, OptionsPage.More, OptionsPage.Help, OptionsPage.Info -> stringResource(R.string.player_options)
         }
         JText(title, 28.sp, weight = FontWeight.Bold)
         if (channel != null) {

@@ -21,11 +21,20 @@ import com.rcx.tv.ui.main.MainViewModel
 enum class PlayerOverlay { None, Banner, Browse, Options, Menu, Controls }
 
 /** Pages of the right-side options panel. Sub pages are inline lists, never a separate dialog window. */
-enum class OptionsPage { Main, Language, Quality, Aspect, Voice, Sleep, Audio, Picture, More, Help }
+enum class OptionsPage { Main, Language, Quality, Aspect, Voice, Sleep, Audio, Picture, More, Help, Info }
 
 /**
- * The page a sheet sub page returns to on Back (Audio / Picture / More are the sheet roots: Back closes
- * the sheet and goes to the Controls). Null for the legacy options pages.
+ * The tabs of the Controls overlay (Up from the bar). [page] is the compact panel a tab opens; the
+ * Channels and Guide tabs open the browse panel / the guide instead (no panel).
+ */
+enum class ControlTab(internal val page: OptionsPage?) {
+    Info(OptionsPage.Info), Channels(null), Guide(null),
+    Audio(OptionsPage.Audio), Picture(OptionsPage.Picture), More(OptionsPage.More),
+}
+
+/**
+ * The page a panel sub page returns to on Back (Info / Audio / Picture / More are the panel roots: Back
+ * closes the panel and goes to the tab strip). Null for the root and legacy options pages.
  */
 internal fun sheetParent(page: OptionsPage): OptionsPage? = when (page) {
     OptionsPage.Language, OptionsPage.Voice -> OptionsPage.Audio
@@ -91,36 +100,78 @@ class PlayerUi(initial: PlayerOverlay) {
     /** Bumped to move focus (and scroll) to [browseIndex]. */
     var browseFocusToken by mutableIntStateOf(0)
 
-    /** TV controls layer: bumped to move focus to [controlsFocusTarget] when the layer opens. */
+    /** TV controls layer: bumped to move focus to [controlsFocusTarget] (bar, tab strip). */
     var controlsFocusToken by mutableIntStateOf(0)
-    var controlsFocusTarget = ControlFocus.Play
-    /** The action button that gets focus when the controls open (Play/Pause, or the one that opened a sheet). */
-    var controlsFocusAction = ControlAction.PlayPause
-    /** Set when the controls come back from a side sheet (the first-run hint is not counted again). */
-    var returnedFromSheet = false
-    /** The Controls button that opened the open side sheet (null = the legacy Options panel). */
-    var sheetOrigin by mutableStateOf<ControlAction?>(null)
+    var controlsFocusTarget = ControlFocus.Bar
+    /** The tab strip at the top of the Controls is up (Up from the bar). */
+    var tabsOpen by mutableStateOf(false)
+    /** The tab that has (or last had) focus. */
+    var tab by mutableStateOf(ControlTab.Info)
+    /** The compact panel under the tab strip (null = closed). Sub pages (Language, Quality ...) reuse it. */
+    var panelPage by mutableStateOf<OptionsPage?>(null)
 
     /** Zap feedback: the compact channel card top-left is up while this is true. */
     var zapCard by mutableStateOf(false)
     /** Bumped on every zap; restarts the card's hide timer. */
     var zapToken by mutableIntStateOf(0)
-    /** Which control holds focus (set by the controls themselves; read by the key handler only). */
+    /** Which part of the controls holds focus (set by the controls themselves; read by the key handler only). */
     var focusedControl = ControlFocus.None
 
     private var lastBump = 0L
 
-    /** TV: open the controls layer (or keep it open) and put focus on [focus]. */
-    fun openControls(focus: ControlFocus = ControlFocus.Play) {
+    /**
+     * TV: open the controls layer (or keep it open). Focus starts on the bar. With [focus] given on an
+     * open layer, the tab strip and panel close and focus goes there (a seek key pressed in a panel).
+     */
+    fun openControls(focus: ControlFocus? = null) {
         if (overlay == PlayerOverlay.None || overlay == PlayerOverlay.Banner || overlay == PlayerOverlay.Controls) {
             val opening = overlay != PlayerOverlay.Controls
             overlay = PlayerOverlay.Controls
             bannerToken++
-            if (opening) controlsFocusAction = ControlAction.PlayPause
-            if (opening || focus != ControlFocus.Play) {
-                controlsFocusTarget = focus
+            if (opening || focus != null) {
+                tabsOpen = false
+                panelPage = null
+                controlsFocusTarget = focus ?: ControlFocus.Bar
                 controlsFocusToken++
             }
+        }
+    }
+
+    /** Up from the bar: show the tab strip and focus the last used tab. */
+    fun openTabs() {
+        tabsOpen = true
+        controlsFocusTarget = ControlFocus.Tabs
+        controlsFocusToken++
+    }
+
+    /** Back from the tab strip: hide it, focus the bar. */
+    fun closeTabs() {
+        tabsOpen = false
+        panelPage = null
+        controlsFocusTarget = ControlFocus.Bar
+        controlsFocusToken++
+    }
+
+    /** OK / Down on a tab: its compact panel, or the browse panel / guide for Channels / Guide. */
+    internal fun activateTab(t: ControlTab, act: PlayerActions) {
+        tab = t
+        when (t) {
+            ControlTab.Channels -> act.openChannelList()
+            ControlTab.Guide -> act.openGuide()
+            else -> panelPage = t.page
+        }
+    }
+
+    /** Back inside the panel: one level up, or out to the tab strip. */
+    fun panelBack() {
+        val page = panelPage ?: return
+        val parent = sheetParent(page)
+        if (parent != null) panelPage = parent
+        else {
+            panelPage = null
+            focusedControl = ControlFocus.Tabs
+            controlsFocusTarget = ControlFocus.Tabs
+            controlsFocusToken++
         }
     }
 
@@ -138,35 +189,9 @@ class PlayerUi(initial: PlayerOverlay) {
     }
 
     fun openOptions(page: OptionsPage = OptionsPage.Main) {
-        sheetOrigin = null
         optionsPage = page
         optionsEntry = page
         overlay = PlayerOverlay.Options
-    }
-
-    /** Controls button -> right-side sheet. Back returns to the Controls, focus on [origin]. */
-    fun openSheet(page: OptionsPage, origin: ControlAction) {
-        sheetOrigin = origin
-        optionsPage = page
-        optionsEntry = page
-        overlay = PlayerOverlay.Options
-    }
-
-    /** Back inside a sheet: one level up, or out to the Controls. */
-    fun sheetBack() {
-        val parent = sheetParent(optionsPage)
-        if (parent != null) optionsPage = parent else closeSheet()
-    }
-
-    /** Close the sheet and show the Controls again with focus on the button that opened it. */
-    fun closeSheet() {
-        // sheetOrigin stays set until the next open, so the sheet keeps its content while it slides out.
-        controlsFocusAction = sheetOrigin ?: ControlAction.PlayPause
-        controlsFocusTarget = ControlFocus.Play
-        controlsFocusToken++
-        returnedFromSheet = true
-        overlay = PlayerOverlay.Controls
-        bannerToken++
     }
 }
 

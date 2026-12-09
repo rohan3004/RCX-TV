@@ -74,7 +74,7 @@ internal const val LiveToleranceMs = 8_000L
 private const val MinSeekableSpanMs = 20_000L
 
 /** Where the focus is inside the controls layer (TV). Plain bookkeeping for the key model. */
-enum class ControlFocus { None, Play, Actions, Bar }
+enum class ControlFocus { None, Bar, Tabs, Panel }
 
 /**
  * Timeshift state of the live stream, polled from the player (at most every 500 ms, only while the
