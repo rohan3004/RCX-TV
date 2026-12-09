@@ -22,13 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -83,6 +76,7 @@ import kotlinx.coroutines.launch
 import androidx.tv.material3.Text
 import com.rcx.tv.R
 import com.rcx.tv.theme.LocalReduceMotion
+import com.rcx.tv.theme.RcxIcons
 import com.rcx.tv.theme.Rcx
 import com.rcx.tv.ui.components.RcxClickable
 import com.rcx.tv.ui.components.formatAmPm
@@ -368,13 +362,14 @@ private fun NavRail(
     }
 }
 
+@Composable
 private fun tabIcon(tab: TvTab): ImageVector = when (tab) {
-    TvTab.Home -> Icons.Filled.Home
-    TvTab.Live -> Icons.AutoMirrored.Filled.List
-    TvTab.Favorites -> Icons.Filled.Star
-    TvTab.Guide -> Icons.Filled.DateRange
-    TvTab.Search -> Icons.Filled.Search
-    TvTab.Settings -> Icons.Filled.Settings
+    TvTab.Home -> RcxIcons.Home
+    TvTab.Live -> RcxIcons.Live
+    TvTab.Favorites -> RcxIcons.Star
+    TvTab.Guide -> RcxIcons.Guide
+    TvTab.Search -> RcxIcons.Search
+    TvTab.Settings -> RcxIcons.Settings
 }
 
 @Composable

@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.rcx.tv.theme.LocalReduceMotion
+import com.rcx.tv.theme.RcxIcons
 import com.rcx.tv.theme.rcxEnter
 import com.rcx.tv.theme.rcxPanel
 import androidx.compose.foundation.lazy.items
@@ -20,8 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -41,8 +40,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
@@ -242,7 +239,7 @@ fun SearchScreen(
                     .padding(horizontal = 28.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Search, contentDescription = null, tint = if (fieldFocused) c.acc else c.t2, modifier = Modifier.size(32.dp))
+                Icon(RcxIcons.Search, contentDescription = null, tint = if (fieldFocused) c.acc else c.t2, modifier = Modifier.size(32.dp))
                 Spacer(modifier = Modifier.width(16.dp))
                 Box(modifier = Modifier.weight(1f)) {
                     if (query.isEmpty()) {
@@ -281,7 +278,7 @@ fun SearchScreen(
                 RcxButton(
                     text = stringResource(R.string.search_speak),
                     onClick = { speak() },
-                    icon = ImageVector.vectorResource(R.drawable.ic_mic),
+                    icon = RcxIcons.Mic,
                     fontSize = Rcx.type.callout.fontSize,
                     minHeight = 72.dp,
                 )

@@ -19,13 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -43,6 +36,7 @@ import androidx.tv.material3.Text
 import com.rcx.tv.data.Channel
 import com.rcx.tv.data.EpgProgram
 import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.RcxIcons
 import com.rcx.tv.ui.components.ChannelPlate
 import com.rcx.tv.ui.components.RcxClickable
 import com.rcx.tv.ui.components.RcxProgress
@@ -118,7 +112,7 @@ fun ChannelRow(
                     )
                     if (isFavorite) {
                         Icon(
-                            Icons.Filled.Star, contentDescription = stringResource(R.string.home_favourite),
+                            RcxIcons.FavoriteFilled, contentDescription = stringResource(R.string.home_favourite),
                             tint = if (inverted) fg else c.acc, modifier = Modifier.padding(start = 6.dp).size(14.dp),
                         )
                     }
@@ -141,7 +135,7 @@ fun ChannelRow(
             if (onMore != null) {
                 RcxClickable(onClick = onMore, modifier = Modifier.size(56.dp), focusedContainer = c.s2) {
                     Icon(
-                        Icons.Filled.MoreVert, contentDescription = stringResource(R.string.home_options_for, channel.name),
+                        RcxIcons.More, contentDescription = stringResource(R.string.home_options_for, channel.name),
                         tint = fg2, modifier = Modifier.align(Alignment.Center).size(24.dp),
                     )
                 }

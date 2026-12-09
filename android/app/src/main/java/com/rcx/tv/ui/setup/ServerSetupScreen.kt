@@ -32,6 +32,7 @@ import com.rcx.tv.i18n.UiText
 import com.rcx.tv.i18n.text
 import com.rcx.tv.data.userText
 import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.RcxIcons
 import com.rcx.tv.theme.rcxPanel
 import com.rcx.tv.theme.rcxEnter
 import com.rcx.tv.ui.components.RcxButton
@@ -44,8 +45,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
 import com.rcx.tv.ui.components.RcxSpinner
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Icon
@@ -273,7 +272,7 @@ private fun ServerList(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     val fg = if (focused) c.invTx else c.tx
-                    Icon(Icons.Filled.Refresh, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
+                    Icon(RcxIcons.Refresh, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
                     Text(stringResource(R.string.setup_scan_again), style = textStyle(Rcx.type.caption.fontSize, FontWeight.Medium), color = fg)
                 }
             }

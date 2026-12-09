@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -47,6 +45,7 @@ import com.rcx.tv.R
 import com.rcx.tv.data.Channel
 import com.rcx.tv.data.EpgProgram
 import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.RcxIcons
 import com.rcx.tv.ui.components.ChannelPlate
 import com.rcx.tv.ui.components.RcxCard
 import com.rcx.tv.ui.components.RcxClickable
@@ -127,7 +126,7 @@ fun ChannelCard(
                 )
                 if (isFavorite) {
                     Icon(
-                        Icons.Filled.Star, contentDescription = stringResource(R.string.home_favourite),
+                        RcxIcons.FavoriteFilled, contentDescription = stringResource(R.string.home_favourite),
                         tint = if (inverted) fg else c.acc, modifier = Modifier.padding(start = 4.dp).size(14.dp),
                     )
                 }

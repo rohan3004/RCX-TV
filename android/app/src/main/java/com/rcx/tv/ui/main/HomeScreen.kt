@@ -31,8 +31,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -83,6 +81,7 @@ import com.rcx.tv.data.FavoriteOrder
 import com.rcx.tv.data.SettingsManager
 import com.rcx.tv.data.shownNo
 import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.RcxIcons
 import com.rcx.tv.theme.RcxDimens
 import com.rcx.tv.theme.RcxMotion
 import com.rcx.tv.ui.components.ChannelPlate
@@ -408,7 +407,7 @@ private fun HomeHero(
                     modifier = Modifier.onFocusChanged { onFocused(it.hasFocus) }.rcxLeftEdgeToRail(),
                 ) {
                     HeroButton(
-                        stringResource(R.string.home_watch), onClick = { ch?.let(onWatch) }, icon = Icons.Filled.PlayArrow, primary = true,
+                        stringResource(R.string.home_watch), onClick = { ch?.let(onWatch) }, icon = RcxIcons.Play, primary = true,
                         modifier = Modifier.focusRequester(watchFocus).rcxPrimaryFocus(),
                     )
                     HeroButton(stringResource(R.string.settings_channel_languages), onClick = onLanguages)
@@ -436,7 +435,7 @@ private fun HeroButton(text: String, onClick: () -> Unit, modifier: Modifier = M
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (icon != null) androidx.tv.material3.Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
+            if (icon != null) androidx.tv.material3.Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(24.dp))
             Text(text, style = Rcx.type.callout.copy(fontWeight = FontWeight.SemiBold, fontSize = 18.sp), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

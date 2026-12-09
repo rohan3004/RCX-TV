@@ -3,10 +3,6 @@ package com.rcx.tv.ui.setup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Phone
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +18,7 @@ import androidx.tv.material3.Text
 import androidx.compose.ui.res.stringResource
 import com.rcx.tv.R
 import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.RcxIcons
 import com.rcx.tv.theme.rcxEnter
 import com.rcx.tv.theme.rcxPanel
 import com.rcx.tv.ui.components.RcxClickable
@@ -48,9 +45,9 @@ fun SetupScreen(
     LaunchedEffect(Unit) { runCatching { firstCard.requestFocus() } }
 
     val options = listOf(
-        Triple(stringResource(R.string.setup_code_title), stringResource(R.string.setup_code_card_subtitle), Icons.Default.Lock) to onChooseCode,
-        Triple(stringResource(R.string.setup_phone_title), stringResource(R.string.setup_phone_card_subtitle), Icons.Default.Phone) to onChoosePhone,
-        Triple(stringResource(R.string.setup_own_server_title), stringResource(R.string.setup_server_subtitle), Icons.Default.Build) to onChooseServer,
+        Triple(stringResource(R.string.setup_code_title), stringResource(R.string.setup_code_card_subtitle), RcxIcons.Lock) to onChooseCode,
+        Triple(stringResource(R.string.setup_phone_title), stringResource(R.string.setup_phone_card_subtitle), RcxIcons.Phone) to onChoosePhone,
+        Triple(stringResource(R.string.setup_own_server_title), stringResource(R.string.setup_server_subtitle), RcxIcons.Server) to onChooseServer,
     )
     val context = androidx.compose.ui.platform.LocalContext.current
     val appLang = remember { com.rcx.tv.i18n.AppLocale.current(context) }
