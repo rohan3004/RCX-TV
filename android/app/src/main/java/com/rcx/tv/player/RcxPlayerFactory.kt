@@ -191,10 +191,8 @@ object RcxPlayerFactory {
                     .build(),
                 /* handleAudioFocus = */ true
             )
-            // OFF on purpose: on a TV an HDMI display-mode switch (frame-rate matching) or HDMI/ARC re-sync briefly
-            // drops the audio route, Android sends AUDIO_BECOMING_NOISY, and ExoPlayer would pause the stream
-            // (black screen, "paused", OK needed to resume). TVs have no headphone jack to protect.
-            .setHandleAudioBecomingNoisy(false)
+            // Pause when headphones unplug or a Bluetooth speaker drops, rather than blaring from the TV.
+            .setHandleAudioBecomingNoisy(true)
             // Keeps CPU and Wi-Fi awake while playing. Without it a Fire TV Stick on Wi-Fi power-save can
             // stall the live edge when the screen saver or idle timer kicks in. The WAKE_LOCK permission
             // is in the manifest; the lock is held only while the player is playing.

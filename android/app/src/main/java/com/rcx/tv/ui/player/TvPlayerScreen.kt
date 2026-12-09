@@ -1093,24 +1093,6 @@ fun TvPlayerScreen(
         }
     }
 
-    // Self-heal: a display-mode switch / HDMI re-sync can make the platform take audio focus away (or report the
-    // route as noisy) and ExoPlayer then pauses on its own. If the user didn't pause and the screen is on top,
-    // resume. A real phone call / assistant uses transient focus, which ExoPlayer already resumes after.
-    val activeState = rememberUpdatedState(isActive)
-    val userPausedNow = rememberUpdatedState(userPaused)
-    DisposableEffect(exoPlayer) {
-        val l = object : Player.Listener {
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                if (playWhenReady) return
-                val auto = reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY ||
-                    reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS
-                if (auto && !userPausedNow.value && activeState.value) exoPlayer.play()
-            }
-        }
-        exoPlayer.addListener(l)
-        onDispose { exoPlayer.removeListener(l) }
-    }
-
     // Stop playback when the app is backgrounded (Home / app switch) so audio doesn't keep playing in
     // the background, and resume when it returns to the foreground (unless the user had paused).
     val userPausedState = rememberUpdatedState(userPaused)
