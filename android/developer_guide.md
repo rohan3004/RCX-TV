@@ -75,10 +75,13 @@ sh ./gradlew assembleRelease            # R8 + resource shrinking, release-signe
   and has the right `versionName`, writes `<apk>.sha256`, pushes the branch and tag, creates the GitHub
   pre-release with `gh`, and deletes older beta pre-releases. The in-app updater needs the `.sha256` asset.
 - **CI.** `.github/workflows/build-apk.yml` builds and releases the APK; `docker-server.yml` builds the server image.
-- **Baseline profile.** `:baselineprofile` generates the profile for launch, browse and play. It needs a device
-  or emulator on API 33+, so it cannot run on CI or a machine without one:
-  `sh ./gradlew :app:generateReleaseBaselineProfile`. The result is embedded in release builds through
-  ProfileInstaller and helps API 24+ devices. Regenerate it after large UI changes.
+- **Baseline profile.** `:baselineprofile` generates the profile for the journey launch -> Home -> Live Channels ->
+  scroll -> open player (D-pad driven, see `BaselineProfileGenerator`). It needs a device or emulator on API 33+
+  with the app already set up (signed in, channels loaded), so it cannot run on CI. To regenerate, connect the
+  device (`adb devices`) and run from `android/`:
+  `./gradlew :app:generateReleaseBaselineProfile`, then commit `app/src/release/generated/baselineProfiles/`.
+  The profile is embedded in release builds through ProfileInstaller and helps API 24+ devices. Regenerate it
+  after large UI changes.
 - **Lint.** Missing or extra translations and format-string mismatches are fatal. Resource languages are
   limited to `en` and `hi`.
 
