@@ -1081,6 +1081,18 @@ fun TvPlayerScreen(
                 format: androidx.media3.common.Format,
                 decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?,
             ) { m?.onVideoFormat(format) }
+            // Earliest point the rate is known: the selected video track (DASH @frameRate), before decoding starts,
+            // so the display switch happens while the tune loader is still up.
+            override fun onTracksChanged(
+                eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                tracks: androidx.media3.common.Tracks,
+            ) {
+                val mm = m ?: return
+                for (g in tracks.groups) {
+                    if (g.type != androidx.media3.common.C.TRACK_TYPE_VIDEO) continue
+                    for (i in 0 until g.length) if (g.isTrackSelected(i)) { mm.onTracksFormat(g.getTrackFormat(i)); return }
+                }
+            }
         }
         val frameListener = androidx.media3.exoplayer.video.VideoFrameMetadataListener { us, _, _, _ -> m?.onFrameTimestamp(us) }
         if (m != null) {
