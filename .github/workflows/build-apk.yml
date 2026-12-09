@@ -54,6 +54,23 @@ jobs:
             echo "RELEASE_KEYSTORE_BASE64 not set, will fall back to debug signing."
           fi
 
+      # Gate the release: a failing unit test or a lint error stops the build before anything is published.
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Lint
+        run: ./gradlew :app:lintDebug --stacktrace
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-and-lint-reports
+          path: |
+            android/app/build/reports/tests/
+            android/app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+
       - name: Build Release APK
         run: ./gradlew assembleRelease --stacktrace
 
