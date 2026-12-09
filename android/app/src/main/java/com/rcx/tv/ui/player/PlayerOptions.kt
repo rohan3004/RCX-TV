@@ -57,6 +57,8 @@ internal data class OptionsModel(
     val aspect: Int,
     val voice: Int,
     val autoVolume: Boolean,
+    /** False while audio is passed through undecoded: Voice boost and Even loudness cannot apply. */
+    val effectsAvailable: Boolean = true,
     val sleep: Int,
     val paused: Boolean,
     val showRefresh: Boolean,
@@ -181,8 +183,13 @@ internal fun OptionsPanel(
                         (if (pickable || startOver != null) Modifier else Modifier.focusRequester(first)).focusRequester(subFocus.getValue(OptionsPage.Quality)),
                     ) { open(OptionsPage.Quality) }
                     OptionRow(stringResource(R.string.player_aspect), aspectLabel(model.aspect), rowH, Modifier.focusRequester(subFocus.getValue(OptionsPage.Aspect))) { open(OptionsPage.Aspect) }
-                    OptionRow(stringResource(R.string.player_voice_boost), voiceLabel(model.voice), rowH, Modifier.focusRequester(subFocus.getValue(OptionsPage.Voice))) { open(OptionsPage.Voice) }
-                    OptionRow(stringResource(R.string.player_auto_volume), onOff(model.autoVolume), rowH) { actions.toggleAutoVolume() }
+                    if (model.effectsAvailable) {
+                        OptionRow(stringResource(R.string.player_voice_boost), voiceLabel(model.voice), rowH, Modifier.focusRequester(subFocus.getValue(OptionsPage.Voice))) { open(OptionsPage.Voice) }
+                        OptionRow(stringResource(R.string.audio_even_loudness), onOff(model.autoVolume), rowH) { actions.toggleAutoVolume() }
+                    } else {
+                        InfoRow(stringResource(R.string.player_voice_boost), stringResource(R.string.audio_unavailable_passthrough), rowH)
+                        InfoRow(stringResource(R.string.audio_even_loudness), stringResource(R.string.audio_unavailable_passthrough), rowH)
+                    }
                     OptionRow(stringResource(R.string.player_sleep_timer), sleepLabel(model.sleep), rowH, Modifier.focusRequester(subFocus.getValue(OptionsPage.Sleep))) { open(OptionsPage.Sleep) }
                     OptionRow(stringResource(R.string.player_favourite), onOff(model.favourite), rowH) { actions.toggleFavourite() }
                     if (model.showRefresh) {

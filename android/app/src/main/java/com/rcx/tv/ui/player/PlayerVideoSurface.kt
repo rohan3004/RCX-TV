@@ -28,7 +28,8 @@ import com.rcx.tv.data.Channel
 /** The video. Its own composable so overlay changes never recompose (or re-layout) the PlayerView. */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-internal fun VideoSurface(player: ExoPlayer, resizeMode: Int, modifier: Modifier, channel: Channel? = null, keepScreenOn: Boolean = true) {
+internal fun VideoSurface(player: ExoPlayer, resizeMode: Int, modifier: Modifier, channel: Channel? = null, keepScreenOn: Boolean = true,
+                        onVideoSurface: ((android.view.Surface?) -> Unit)? = null) {
     // Debuggable builds only: a "novideo" file in the app's external files dir replaces the picture with
     // a neutral placeholder, so UI screenshots for the README never contain channel video.
     val ctx0 = LocalContext.current
@@ -66,6 +67,14 @@ internal fun VideoSurface(player: ExoPlayer, resizeMode: Int, modifier: Modifier
                     clipToPadding = false
                     setBackgroundColor(android.graphics.Color.BLACK)
                     playerViewRef = this
+                    // Surface.setFrameRate hook for the FrameRateMatcher (API 30+, no-op elsewhere).
+                    if (onVideoSurface != null) {
+                        (videoSurfaceView as? android.view.SurfaceView)?.holder?.addCallback(object : android.view.SurfaceHolder.Callback {
+                            override fun surfaceCreated(holder: android.view.SurfaceHolder) { onVideoSurface(holder.surface) }
+                            override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, width: Int, height: Int) {}
+                            override fun surfaceDestroyed(holder: android.view.SurfaceHolder) { onVideoSurface(null) }
+                        })
+                    }
                     post { applyAspectRatio(this, player, resizeMode, channel) }
                 }
             },

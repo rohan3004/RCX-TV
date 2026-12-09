@@ -309,6 +309,7 @@ fun TvPlayerScreen(
     val audioEnhancer = remember { com.rcx.tv.player.AudioEnhancer() }
     // What the audio output is doing (PCM vs passthrough); the effects are bypassed on passthrough.
     val audioMonitor = remember { com.rcx.tv.player.audio.AudioOutputMonitor() }
+    val audioOut by audioMonitor.info.collectAsStateWithLifecycle()
     val tunnelingOn = tunnelingPref
     val hardwareOnly = hardwareOnlyPref
     val bufferSec = bufferSecPref
@@ -1066,6 +1067,7 @@ fun TvPlayerScreen(
             com.rcx.tv.player.video.FrameRateMatcher.State.Idle)
     }
     val frameMatchState by frameMatcherFlow.collectAsStateWithLifecycle()
+    val qualityNow = rememberUpdatedState(quality)
     val playbackStats = remember(exoPlayer) {
         com.rcx.tv.player.video.PlaybackStats(
             player = exoPlayer,
@@ -1073,7 +1075,7 @@ fun TvPlayerScreen(
                 context.findActivity()?.display?.mode
                     ?.let { "${it.physicalWidth}x${it.physicalHeight} @ ${"%.2f".format(it.refreshRate)} Hz" }.orEmpty()
             },
-            atTopRung = { com.rcx.tv.player.QualityPolicy.parse(quality) == com.rcx.tv.player.QualityPolicy.Mode.HIGHEST },
+            atTopRung = { com.rcx.tv.player.QualityPolicy.parse(qualityNow.value) == com.rcx.tv.player.QualityPolicy.Mode.HIGHEST },
             // Same handling as a buffering stall: one rung down, never a player restart.
             onDroppedFrameStall = { if (qp.onStall()) qpStep = qp.recoveryStep },
         )
@@ -1586,6 +1588,7 @@ fun TvPlayerScreen(
         aspect = resizeMode,
         voice = voiceBoost,
         autoVolume = audioNormalize,
+        effectsAvailable = audioOut.effectsAvailable,
         sleep = sleepTimerMin,
         paused = userPaused,
         showRefresh = SetupMode.isServerBacked(playerSetupMode),
@@ -1849,7 +1852,8 @@ fun TvPlayerScreen(
             // The ONE video surface: always the first child, in every mode (full, portrait page, mini),
             // so it is never recreated; only its box changes (layout phase). Everything else draws over it.
             VideoSurface(exoPlayer, resizeMode, Modifier.fillMaxSize(), currentChannel,
-                keepScreenOn = !userPaused && playbackError == null && !replayEnded)
+                keepScreenOn = !userPaused && playbackError == null && !replayEnded,
+                onVideoSurface = { surf -> frameMatcherState.value?.setSurface(surf) })
 
             val name = currentChannel?.name
             val buffering = isBuffering && playbackError == null
