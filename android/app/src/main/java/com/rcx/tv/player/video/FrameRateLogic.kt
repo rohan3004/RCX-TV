@@ -73,7 +73,7 @@ object FrameRateLogic {
 }
 
 /** Collects frame timestamps until enough are available to estimate the rate. Thread-safe. */
-class FrameRateEstimator(private val sampleFrames: Int = 48) {
+class FrameRateEstimator(private val sampleFrames: Int = 24) {
     private val ts = ArrayList<Long>(sampleFrames)
     private var done = false
 
@@ -90,4 +90,50 @@ class FrameRateEstimator(private val sampleFrames: Int = 48) {
     }
 
     @Synchronized fun isDone() = done
+}
+
+/**
+ * Pure bookkeeping for "settled" (the loader gate) and apply timing. No Android dependencies; time is
+ * passed in so tests can use a fake clock. Main-thread only.
+ */
+class TuneTracker {
+    var settled = true
+        private set
+    private var lastBeginAt = Long.MIN_VALUE
+    private var capAt = 0L
+    private var burst = false
+    private var appliedThisTune = false
+
+    /** Starts a tune. A begin within [BURST_WINDOW_MS] of the previous one counts as a zap burst. */
+    fun begin(now: Long) {
+        burst = lastBeginAt != Long.MIN_VALUE && now - lastBeginAt < BURST_WINDOW_MS
+        lastBeginAt = now
+        capAt = now + CAP_MS
+        appliedThisTune = false
+        settled = false
+    }
+
+    /** Ms to wait before applying a newly known rate: 0 for the first rate of a calm tune. */
+    fun applyDelayMs(): Long = when {
+        burst -> BURST_STABLE_MS
+        appliedThisTune -> FrameRateMatcher.DEBOUNCE_MS // later change within the same tune (ABR, new period)
+        else -> 0L
+    }
+
+    fun onApplyScheduled() { appliedThisTune = true }
+
+    fun capDelayMs(now: Long): Long = (capAt - now).coerceAtLeast(0L)
+
+    /** Returns true when the state changed to settled. */
+    fun settle(): Boolean { val changed = !settled; settled = true; return changed }
+
+    /** Cap reached: settled unless a display switch is in flight (its own timeout settles then). */
+    fun onCap(now: Long, switchInFlight: Boolean): Boolean =
+        if (!settled && !switchInFlight && now >= capAt) settle() else false
+
+    companion object {
+        const val CAP_MS = 4_000L
+        const val BURST_WINDOW_MS = 1_500L
+        const val BURST_STABLE_MS = 600L
+    }
 }

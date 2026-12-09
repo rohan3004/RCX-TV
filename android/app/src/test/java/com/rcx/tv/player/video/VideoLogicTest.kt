@@ -107,4 +107,52 @@ class VideoLogicTest {
         assertFalse(r(TunnelingSetting.ON, sdk = 22))
         assertTrue(TunnelingPolicy.knownGood.isEmpty())
     }
+
+    // ---- TuneTracker (settle rules, fake clock) ----
+
+    @Test fun tuneStartsUnsettledAndCapSettlesAfterFourSeconds() {
+        val t = TuneTracker()
+        assertTrue(t.settled)
+        t.begin(1_000)
+        assertFalse(t.settled)
+        assertEquals(4_000L, t.capDelayMs(1_000))
+        assertFalse(t.onCap(4_999, switchInFlight = false))
+        assertFalse(t.settled)
+        assertTrue(t.onCap(5_000, switchInFlight = false))
+        assertTrue(t.settled)
+    }
+
+    @Test fun capDoesNotSettleWhileSwitchInFlight() {
+        val t = TuneTracker()
+        t.begin(0)
+        assertFalse(t.onCap(4_000, switchInFlight = true))
+        assertFalse(t.settled)
+        assertTrue(t.settle()) // switch timeout / completion
+        assertFalse(t.settle())
+    }
+
+    @Test fun firstTuneAppliesImmediatelyThenDebouncesLaterChanges() {
+        val t = TuneTracker()
+        t.begin(10_000)
+        assertEquals(0L, t.applyDelayMs())
+        t.onApplyScheduled()
+        assertEquals(FrameRateMatcher.DEBOUNCE_MS, t.applyDelayMs())
+    }
+
+    @Test fun zapBurstWaitsForStableRate() {
+        val t = TuneTracker()
+        t.begin(10_000)
+        t.begin(10_800) // within 1.5 s
+        assertEquals(TuneTracker.BURST_STABLE_MS, t.applyDelayMs())
+        t.begin(12_400) // 1.6 s later: calm again
+        assertEquals(0L, t.applyDelayMs())
+    }
+
+    @Test fun beginAfterSettleReopensGate() {
+        val t = TuneTracker()
+        t.begin(0); t.settle()
+        assertTrue(t.settled)
+        t.begin(60_000)
+        assertFalse(t.settled)
+    }
 }

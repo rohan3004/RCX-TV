@@ -41,6 +41,17 @@ class FrameRateMatcher(
     private val main = Handler(Looper.getMainLooper())
     private val displayManager = activity.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
     private val estimator = FrameRateEstimator()
+    private val tracker = TuneTracker()
+    @Volatile private var estimating = true
+
+    private val _settled = MutableStateFlow(true)
+
+    /**
+     * False from [beginTune] until a display switch can no longer happen for this content: no switch needed,
+     * switch done, timed out/failed, mode OFF/SEAMLESS_ONLY, or nothing known after 4 s. UI keeps its loader
+     * up while false.
+     */
+    val settled: StateFlow<Boolean> = _settled
 
     private var pendingRate: Float? = null
     private var appliedRate: Float? = null   // last rate we asked the display for
@@ -64,6 +75,9 @@ class FrameRateMatcher(
 
     private fun markDisplayChange() { lastDisplayChangeAtMs = android.os.SystemClock.elapsedRealtime() }
 
+    private val capRunnable = Runnable {
+        if (tracker.onCap(android.os.SystemClock.elapsedRealtime(), waitingForModeId >= 0)) _settled.value = true
+    }
     private val applyRunnable = Runnable { pendingRate?.let { apply(it) } }
     private val timeoutRunnable = Runnable { onSwitchTimeout() }
 
@@ -79,24 +93,54 @@ class FrameRateMatcher(
     /** Surface used for Surface.setFrameRate on API 30+. Optional. */
     fun setSurface(s: Surface?) { main.post { surface = s } }
 
-    /** Call when the selected video track changes (zap, ABR rung, new period). */
+    /**
+     * Call on every new channel/replay load, before prepare(). Sets [settled] to false (synchronously) and
+     * starts the 4 s cap. Calls within 1.5 s of each other are a zap burst: the switch then waits until the
+     * rate has been stable for 600 ms.
+     */
+    fun beginTune() {
+        _settled.value = false // synchronous so the UI never sees a stale "true" after a load starts
+        main.post {
+            if (released) { _settled.value = true; return@post }
+            val now = android.os.SystemClock.elapsedRealtime()
+            tracker.begin(now)
+            main.removeCallbacks(applyRunnable)
+            main.removeCallbacks(capRunnable)
+            pendingRate = null
+            estimator.reset()
+            estimating = true
+            if (mode != FrameRateMode.ALWAYS) { settleNow(); return@post }
+            main.postDelayed(capRunnable, TuneTracker.CAP_MS)
+        }
+    }
+
+    /**
+     * Call when the selected video track changes (zap, ABR rung, new period). Also call it from
+     * onTracksChanged with the selected video track's Format: DASH manifests usually carry the frame rate
+     * before the first frame, which lets the switch start earlier.
+     */
     fun onVideoFormat(format: Format) {
         main.post {
-            if (released || mode == FrameRateMode.OFF) return@post
+            if (released) return@post
+            if (mode != FrameRateMode.ALWAYS) { settleNow(); return@post }
             val declared = if (format.frameRate > 0f) FrameRateLogic.snap(format.frameRate) else null
             if (declared != null) {
-                estimator.reset()
+                estimating = false
                 schedule(declared)
             } else {
                 // Unknown rate (many live HLS/DASH): measure from timestamps, keep the last schedule.
                 estimator.reset()
+                estimating = true
             }
         }
     }
 
+    /** Same as [onVideoFormat]; name for the onTracksChanged call site. */
+    fun onTracksFormat(format: Format) = onVideoFormat(format)
+
     /** Presentation timestamp (us) of each rendered frame. Cheap once the estimate is done. */
     fun onFrameTimestamp(us: Long) {
-        if (estimator.isDone() || mode == FrameRateMode.OFF) return
+        if (!estimating || estimator.isDone() || mode != FrameRateMode.ALWAYS) return
         val rate = estimator.add(us) ?: return
         main.post { if (!released) schedule(rate) }
     }
@@ -117,25 +161,36 @@ class FrameRateMatcher(
             restoreNow()
             released = true
             pendingRate = null
+            settleNow()
         }
     }
 
     // ---- internals (main thread) ----
 
+    private fun settleNow() {
+        main.removeCallbacks(capRunnable)
+        if (tracker.settle() || !_settled.value) _settled.value = true
+    }
+
     private fun schedule(rate: Float) {
-        if (rate == appliedRate && waitingForModeId < 0) { pendingRate = rate; main.removeCallbacks(applyRunnable); return }
+        if (rate == appliedRate && waitingForModeId < 0) {
+            pendingRate = rate; main.removeCallbacks(applyRunnable); settleNow(); return // same as current mode
+        }
+        if (rate == pendingRate && waitingForModeId < 0 && tracker.applyDelayMs() != TuneTracker.BURST_STABLE_MS) {
+            return // already scheduled
+        }
         pendingRate = rate
         main.removeCallbacks(applyRunnable)
-        main.postDelayed(applyRunnable, DEBOUNCE_MS) // zapping: only the channel we rest on counts
+        val delay = tracker.applyDelayMs() // 0 on a calm first tune, 600 ms stable in a zap burst
+        tracker.onApplyScheduled()
+        if (delay == 0L) main.post(applyRunnable) else main.postDelayed(applyRunnable, delay)
     }
 
     private fun apply(rate: Float) {
-        if (released || failures >= MAX_FAILURES) return
-        if (rate == appliedRate) return
-        when (mode) {
-            FrameRateMode.OFF, FrameRateMode.SEAMLESS_ONLY -> return // ExoPlayer's own strategy handles seamless
-            FrameRateMode.ALWAYS -> Unit
-        }
+        if (released) return
+        if (failures >= MAX_FAILURES) { settleNow(); return }
+        if (rate == appliedRate) { if (waitingForModeId < 0) settleNow(); return }
+        if (mode != FrameRateMode.ALWAYS) { settleNow(); return } // ExoPlayer's own strategy handles seamless
         val d = display() ?: return
         val cur = d.mode.toInfo()
         val target = FrameRateLogic.chooseMode(d.supportedModes.map { it.toInfo() }, cur, rate)
@@ -144,6 +199,7 @@ class FrameRateMatcher(
         if (Build.VERSION.SDK_INT >= 30) setSurfaceFrameRate(rate)
         if (target == null || target.id == cur.id) {
             _state.value = State.Matched(cur.refreshRate)
+            settleNow()
             return
         }
         Log.i(TAG, "content ${rate}fps: switching ${cur.refreshRate}Hz -> ${target.refreshRate}Hz (mode ${target.id})")
@@ -162,6 +218,7 @@ class FrameRateMatcher(
         markDisplayChange()
         displayManager.unregisterDisplayListener(displayListener)
         _state.value = State.Matched(display()?.refreshRate ?: 0f)
+        settleNow()
     }
 
     private fun onSwitchTimeout() {
@@ -177,11 +234,13 @@ class FrameRateMatcher(
             appliedRate = null
             _state.value = State.Idle
         }
+        settleNow()
     }
 
     private fun restoreNow() {
         main.removeCallbacks(applyRunnable)
         main.removeCallbacks(timeoutRunnable)
+        settleNow()
         if (waitingForModeId >= 0) {
             waitingForModeId = -1
             displayManager.unregisterDisplayListener(displayListener)
@@ -226,6 +285,7 @@ class FrameRateMatcher(
     companion object {
         const val DISPLAY_CHANGE_WINDOW_MS = 8_000L
         private const val TAG = "FrameRateMatcher"
+        /** Debounce for a rate change later in the same tune (ABR/new period). */
         const val DEBOUNCE_MS = 1_500L
         const val SWITCH_TIMEOUT_MS = 2_500L
         private const val MAX_FAILURES = 2
