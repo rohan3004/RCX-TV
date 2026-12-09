@@ -125,6 +125,64 @@ object JioApiClient {
     private val streamModeLearnedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
     @Volatile private var streamModesLoaded = false
     private const val STREAM_MODE_FILE = "stream_modes.tsv"
+
+    /**
+     * Whether a quality variant (`high`, `auto`, ...) of a channel's manifest answered the probe:
+     * key `channelId|dash-or-hls|label` -> (alive, when). A dead one is skipped for
+     * [VARIANT_MEMORY_MS] (back to the plain URL), a live one is not probed again for as long.
+     * In memory only: a restart costs one probe per channel.
+     */
+    private val variantState = java.util.concurrent.ConcurrentHashMap<String, Pair<Boolean, Long>>()
+    private const val VARIANT_MEMORY_MS = 30 * 60_000L
+    private const val VARIANT_STATE_MAX = 400
+
+    private fun variantKey(channelId: String, fmt: String, label: String) = "$channelId|$fmt|$label"
+
+    /** True/false when the variant was probed within [VARIANT_MEMORY_MS], null when unknown. */
+    private fun variantKnown(channelId: String, fmt: String, label: String): Boolean? {
+        val key = variantKey(channelId, fmt, label)
+        val st = variantState[key] ?: return null
+        if (System.currentTimeMillis() - st.second >= VARIANT_MEMORY_MS) { variantState.remove(key); return null }
+        return st.first
+    }
+
+    private fun rememberVariant(channelId: String, fmt: String, label: String, alive: Boolean) {
+        if (variantState.size >= VARIANT_STATE_MAX) {
+            val now = System.currentTimeMillis()
+            variantState.entries.removeIf { now - it.value.second >= VARIANT_MEMORY_MS }
+            if (variantState.size >= VARIANT_STATE_MAX) variantState.clear()
+        }
+        variantState[variantKey(channelId, fmt, label)] = alive to System.currentTimeMillis()
+    }
+
+    /**
+     * Picks [fmt]'s ("dash"/"hls") URL for [quality] from [v] (see [JioVariantPicker]). A variant not
+     * seen working yet is probed with [manifestAlive]; a dead one is remembered and the next
+     * candidate (finally the plain URL) is used. Returns the label and URL; the plain URL is not
+     * probed here (the caller's own probe covers it).
+     */
+    private fun resolveVariant(
+        channelId: String, fmt: String, v: JioVariantPicker.Variants, quality: String,
+        headers: (String) -> Map<String, String>,
+    ): JioVariantPicker.Candidate {
+        val plain = JioVariantPicker.Candidate(JioVariantPicker.PLAIN, v.plain)
+        for (c in JioVariantPicker.candidates(v, quality)) {
+            if (!c.isVariant) return c
+            when (variantKnown(channelId, fmt, c.label)) {
+                true -> return c
+                false -> continue
+                null -> {
+                    if (c.url == v.plain || manifestAlive(c.url, headers(c.url))) {
+                        rememberVariant(channelId, fmt, c.label, true)
+                        return c
+                    }
+                    rememberVariant(channelId, fmt, c.label, false)
+                    Log.i(TAG, "Variant ${c.label}/$fmt for $channelId failed its probe, trying the next")
+                }
+            }
+        }
+        return plain
+    }
     /** A learned mode is trusted for a day, then re-probed (a dead DASH can come back, or die). */
     private const val STREAM_MODE_TTL_MS = 24 * 60 * 60 * 1000L
 
@@ -968,7 +1026,9 @@ object JioApiClient {
         useCache: Boolean = true,
         // false = Jio's own stream even for a channel a third-party feed carries (the player's retry
         // after that stream failed: dead SonyLIV links, broken third-party entries).
-        thirdParty: Boolean = true
+        thirdParty: Boolean = true,
+        // "auto"/"highest" (default), "high", "medium" or "low"; null = the user's quality setting.
+        quality: String? = null
     ): Result<StreamData> = withContext(Dispatchers.IO) {
         try {
             // Own playlist: its own stream, never Jio's geturl (no Jio token or header goes to its host).
@@ -1112,9 +1172,9 @@ object JioApiClient {
                 val responseText = readResponseBody(connection, isError = false)
                 val json = JSONObject(responseText)
 
-                val hlsUrl = json.optString("result", "")
+                val hlsPlain = json.optString("result", "")
                 val mpdObj = json.optJSONObject("mpd")
-                val mpdUrl = mpdObj?.optString("result", "").orEmpty()
+                val mpdPlain = mpdObj?.optString("result", "").orEmpty()
                 val mpdKey = mpdObj?.optString("key", "").orEmpty()
 
                 // Prefer the Widevine DASH (best quality). But for some channels Jio returns a DASH URL
@@ -1126,7 +1186,32 @@ object JioApiClient {
                         if (u.contains("__hdnea__")) put("Cookie", "__hdnea__" + u.split("__hdnea__")[1])
                     }
                 }
-                val hlsUsable = hlsUrl.startsWith("http")
+                val hlsUsable = hlsPlain.startsWith("http")
+                // Quality variants (`bitrates` maps) of each format; catch-up keeps the plain URLs.
+                val qualitySetting = JioVariantPicker.normalizeQuality(quality ?: try {
+                    SettingsManager(context).defaultQualityFlow.first()
+                } catch (e: Exception) { null })
+                var hlsUrl = hlsPlain
+                var mpdUrl = mpdPlain
+                var hlsLabel = JioVariantPicker.PLAIN
+                var mpdLabel = JioVariantPicker.PLAIN
+                if (catchup == null) {
+                    val hlsVariants = JioVariantPicker.variants(hlsPlain) { json.optJSONObject("bitrates")?.optString(it, "") }
+                    val mpdVariants = JioVariantPicker.variants(mpdPlain) { mpdObj?.optJSONObject("bitrates")?.optString(it, "") }
+                    val wantMpd = mpdPlain.isNotEmpty() && streamModeCache[channelId] != "hls" &&
+                        !(hlsUsable && channelId in ZEE_NETWORK_IDS)
+                    val (h, m) = kotlinx.coroutines.coroutineScope {
+                        val hd = async(Dispatchers.IO) {
+                            if (hlsUsable) resolveVariant(channelId, "hls", hlsVariants, qualitySetting, probeHeaders) else null
+                        }
+                        val md = async(Dispatchers.IO) {
+                            if (wantMpd) resolveVariant(channelId, "dash", mpdVariants, qualitySetting, probeHeaders) else null
+                        }
+                        hd.await() to md.await()
+                    }
+                    if (h != null && h.url.isNotEmpty()) { hlsUrl = h.url; hlsLabel = h.label }
+                    if (m != null && m.url.isNotEmpty()) { mpdUrl = m.url; mpdLabel = m.label }
+                }
                 var useMpd = mpdUrl.isNotEmpty()
                 // Catch-up: clear VOD HLS first, but verify it is alive; if dead/404 (e.g. Sony YAY / Sony channels),
                 // fall back to Widevine DASH (MPD) so replay succeeds!
@@ -1177,6 +1262,8 @@ object JioApiClient {
 
                 val isMpd = useMpd
                 val streamUrl = if (isMpd) mpdUrl else hlsUrl
+                val variantLabel = if (isMpd) mpdLabel else hlsLabel
+                Log.i(TAG, "Stream for $channelId: ${if (isMpd) "dash" else "hls"}/$variantLabel (quality=$qualitySetting, host=${runCatching { java.net.URI(streamUrl).host }.getOrNull()})")
                 if (isStreamTokenExpired(streamUrl)) {
                     return@withContext Result.failure(ChannelUnavailableException(STREAM_EXPIRED_MESSAGE))
                 }
@@ -1237,7 +1324,7 @@ object JioApiClient {
                     isMpd = isMpd,
                     headers = streamHeaders,
                     licenseHeaders = licenseHeaders,
-                    via = (if (ownOnly) "jio-own" else "jio") + (if (isMpd) "-dash" else "-hls") + (if (probed) "+probe" else ""),
+                    via = (if (ownOnly) "jio-own" else "jio") + (if (isMpd) "-dash" else "-hls") + (if (catchup == null) "/$variantLabel" else "") + (if (probed) "+probe" else ""),
                 ))
             } else {
                 Log.e(TAG, "getStreamUrl failed: $responseCode")
