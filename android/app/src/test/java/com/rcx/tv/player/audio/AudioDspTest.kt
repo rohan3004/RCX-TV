@@ -129,7 +129,7 @@ class AudioDspTest {
         val o = p.output.order(ByteOrder.nativeOrder())
         assertEquals(2 * 2 * 2, o.remaining())
         val l0 = o.getShort(0); val r0 = o.getShort(2); val l1 = o.getShort(4); val r1 = o.getShort(6)
-        assertEquals(7071, l0.toInt(), 3); assertEquals(7071, r0.toInt(), 3)
+        assertEquals(7071.0, l0.toDouble(), 3.0); assertEquals(7071.0, r0.toDouble(), 3.0)
         assertEquals(0, l1.toInt()); assertEquals(0, r1.toInt())
     }
 
