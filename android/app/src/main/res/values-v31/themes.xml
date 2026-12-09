@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: the system splash uses the app bg so there is no white/black flash before the in-app loader. -->
+    <style name="Theme.Rcx" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF0F1115</item>
+        <item name="android:colorBackground">#FF0F1115</item>
+        <item name="android:windowSplashScreenBackground">#FF0F1115</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>

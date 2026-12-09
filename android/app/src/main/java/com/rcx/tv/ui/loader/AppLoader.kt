@@ -36,7 +36,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val LoaderBackground = Color(0xFF0B0F1A)
+private val LoaderBackground = Color(0xFF0F1115)
 private val LoaderAccent = Color(0xFF5B93FF)
 private const val LoaderDotCount = 12
 private const val LoaderCycleMs = 1600
