@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -49,8 +49,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handleBackupIntent(intent)
         // Restarts the standby watcher after an app update or if the system stopped it.
-        lifecycleScope.launch {
-            AutoStart.sync(applicationContext, com.rcx.tv.data.SettingsManager(applicationContext).openOnStartFlow.first())
+        // Off the main thread: the DataStore read and the component-state change are disk work that must not
+        // sit in front of the first frame.
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            AutoStart.sync(applicationContext, com.rcx.tv.data.SettingsManager.get(applicationContext).openOnStartFlow.first())
         }
 
         // Edge-to-edge + hidden system bars so the app's navy background fills the ENTIRE screen (incl.
@@ -65,10 +67,10 @@ class MainActivity : ComponentActivity() {
 
         // No runtime storage-permission request: the app uses only app-scoped storage, so the prompt
         // was unnecessary and awkward to dismiss with a TV remote.
-        val settings = com.rcx.tv.data.SettingsManager(applicationContext)
+        val settings = com.rcx.tv.data.SettingsManager.get(applicationContext)
         setContent {
-            val themeMode by settings.themeModeFlow.collectAsState(initial = null)
-            val accent by settings.accentFlow.collectAsState(initial = null)
+            val themeMode by settings.themeModeFlow.collectAsStateWithLifecycle(initialValue = null)
+            val accent by settings.accentFlow.collectAsStateWithLifecycle(initialValue = null)
             RcxTheme(themeMode = themeMode, accent = accent) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),

@@ -197,7 +197,7 @@ fun TvPlayerScreen(
     // The loaded stream URL without its query: a refreshed token is only applied to the same file.
     val streamBase = remember { java.util.concurrent.atomic.AtomicReference("") }
     
-    val settingsManager = remember { SettingsManager(context) }
+    val settingsManager = remember { SettingsManager.get(context) }
     val favoriteChannels by settingsManager.favoriteChannelsFlow.collectAsState(initial = emptySet())
     val playerSetupMode by settingsManager.setupModeFlow.collectAsState(initial = null)
     val upIsNext by settingsManager.upIsNextChannelFlow.collectAsState(initial = true)

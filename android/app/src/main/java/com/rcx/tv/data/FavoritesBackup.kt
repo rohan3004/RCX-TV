@@ -67,7 +67,7 @@ object FavoritesBackup {
     suspend fun save(context: Context, nameOf: (String) -> String?): Result<String> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val settings = SettingsManager(context)
+                val settings = SettingsManager.get(context)
                 val ids = settings.favoriteOrderFlow.first()
                 val names = ids.associateWith { nameOf(it) ?: "" }.filterValues { it.isNotEmpty() }
                 val json = toJson(ids, names, settings.exportSettings(), com.rcx.tv.i18n.AppLocale.current(context)).toByteArray()
@@ -126,7 +126,7 @@ object FavoritesBackup {
      * needs an [activity] (switching it recreates the screen), so it is applied last, and only with one.
      */
     suspend fun restore(context: Context, backup: Backup, activity: android.app.Activity? = null): Restored {
-        val settings = SettingsManager(context)
+        val settings = SettingsManager.get(context)
         val current = settings.favoriteOrderFlow.first()
         val merged = merge(backup.favourites, current)
         settings.setFavoriteOrder(merged)

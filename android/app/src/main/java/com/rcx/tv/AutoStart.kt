@@ -79,7 +79,7 @@ class BootReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
             try {
-                val mode = SettingsManager(app).openOnStartFlow.first()
+                val mode = SettingsManager.get(app).openOnStartFlow.first()
                 if (mode == AutoStart.OFF) return@launch
                 AutoStart.sync(app, mode)
                 // Some launchers come up a moment after boot and would cover RCX-TV.

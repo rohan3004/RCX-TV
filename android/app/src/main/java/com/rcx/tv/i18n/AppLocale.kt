@@ -47,7 +47,7 @@ object AppLocale {
             activity.getSystemService(LocaleManager::class.java)?.applicationLocales =
                 if (t == SYSTEM) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(t)
         } else {
-            prefs(activity).edit().putString(KEY, t).commit()
+            prefs(activity).edit().putString(KEY, t).apply() // in-memory at once; the disk write is async
             applyToApp(activity.applicationContext)
             activity.recreate()
         }
@@ -89,8 +89,8 @@ object AppLocale {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val old = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
         if (old.contains(KEY)) {
-            if (!p.contains(KEY)) p.edit().putString(KEY, old.getString(KEY, SYSTEM)).commit()
-            old.edit().clear().commit()
+            if (!p.contains(KEY)) p.edit().putString(KEY, old.getString(KEY, SYSTEM)).apply()
+            old.edit().clear().apply()
             runCatching { context.deleteSharedPreferences(LEGACY_PREFS) }
         }
         return p

@@ -87,7 +87,7 @@ private fun TopLevel(
 @Composable
 fun MainNavigation() {
     val context = LocalContext.current
-    val settingsManager = androidx.compose.runtime.remember { SettingsManager(context) }
+    val settingsManager = androidx.compose.runtime.remember { SettingsManager.get(context) }
     val authData by settingsManager.authDataFlow.collectAsState(initial = null)
     // JioTV as a source (Settings → Playlists); off = own playlists only, no sign-in needed.
     val jioEnabled by settingsManager.jioEnabledFlow.collectAsState(initial = null)

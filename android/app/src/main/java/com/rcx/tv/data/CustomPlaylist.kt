@@ -68,7 +68,7 @@ object CustomPlaylist {
      * falling back to the saved copy. Never throws: a bad playlist must not hide anything else.
      */
     suspend fun load(context: Context, network: Boolean, force: Set<String> = emptySet()): List<Channel> = withContext(Dispatchers.IO) {
-        val all = runCatching { SettingsManager(context).playlistsFlow.first() }.getOrDefault(emptyList())
+        val all = runCatching { SettingsManager.get(context).playlistsFlow.first() }.getOrDefault(emptyList())
         // Saved copies of removed playlists (and of the old single-link builds) go.
         val keep = all.mapTo(HashSet()) { fileName(it) }
         context.filesDir.listFiles { f -> (f.name.startsWith(FILE_PREFIX) || f.name.startsWith("custom_playlist")) && f.name !in keep }

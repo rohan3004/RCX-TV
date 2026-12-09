@@ -384,7 +384,7 @@ object JioApiClient {
 
     suspend fun refreshToken(context: android.content.Context): Result<Boolean> = withContext(Dispatchers.IO) {
         try {
-            val settingsManager = com.rcx.tv.data.SettingsManager(context)
+            val settingsManager = com.rcx.tv.data.SettingsManager.get(context)
             val authData = settingsManager.authDataFlow.first()
             if (authData == null || authData.ssoToken.isEmpty()) return@withContext Result.failure(Exception("No token"))
             if (authData.refreshToken.isEmpty()) {
@@ -466,7 +466,7 @@ object JioApiClient {
         context: android.content.Context,
         failedAuthToken: String? = null
     ): Result<Boolean> = refreshMutex.withLock {
-        val settingsManager = com.rcx.tv.data.SettingsManager(context)
+        val settingsManager = com.rcx.tv.data.SettingsManager.get(context)
         // Someone else refreshed while we waited for the lock: the token that failed is already
         // replaced, so don't spend (and risk) another refresh.
         if (failedAuthToken != null) {
@@ -578,7 +578,7 @@ object JioApiClient {
      * from the background alarm, under the same single-refresh lock. Returns the newest credentials.
      */
     suspend fun ensureFreshAccessToken(context: android.content.Context): AuthData? {
-        val settingsManager = com.rcx.tv.data.SettingsManager(context)
+        val settingsManager = com.rcx.tv.data.SettingsManager.get(context)
         val auth = settingsManager.authDataFlow.first() ?: return null
         val exp = jwtExpirySec(auth.authToken)
         val nowMs = JioClock.nowMs()
@@ -1052,9 +1052,9 @@ object JioApiClient {
                 // triggers a refresh — every Zee press used to fire one, which wore the token out.
                 Log.d(TAG, "Token expired ($responseCode), attempting refresh...")
                 val refreshResult = refreshCredentials(context, failedAuthToken = authData.authToken)
-                val mode = com.rcx.tv.data.SettingsManager(context).setupModeFlow.first()
+                val mode = com.rcx.tv.data.SettingsManager.get(context).setupModeFlow.first()
                 if (refreshResult.isSuccess) {
-                    val newAuthData = com.rcx.tv.data.SettingsManager(context).authDataFlow.first()
+                    val newAuthData = com.rcx.tv.data.SettingsManager.get(context).authDataFlow.first()
                     if (newAuthData != null) {
                         return@withContext getStreamUrl(context, channelId, newAuthData, allowRefreshRetry = false, catchup = catchup, thirdParty = thirdParty)
                     }
@@ -1062,7 +1062,7 @@ object JioApiClient {
                     return@withContext Result.failure(SessionExpiredException(sessionExpiredMessage(mode)))
                 }
             } else if (tokenExpired) {
-                val mode = com.rcx.tv.data.SettingsManager(context).setupModeFlow.first()
+                val mode = com.rcx.tv.data.SettingsManager.get(context).setupModeFlow.first()
                 return@withContext Result.failure(SessionExpiredException(sessionExpiredMessage(mode)))
             }
 
@@ -1079,7 +1079,7 @@ object JioApiClient {
                 }
                 // Not in the user's plan: a plan answer, not a refusal, so it never counts toward "all refused".
                 if (isNotInPlanBody(body403)) {
-                    if (catchup == null) SettingsManager(context).addNotInPlanChannel(channelId)
+                    if (catchup == null) SettingsManager.get(context).addNotInPlanChannel(channelId)
                     return@withContext Result.failure(ChannelNotInPlanException(
                         com.rcx.tv.i18n.UiText.of(com.rcx.tv.R.string.error_not_in_plan)))
                 }
@@ -1088,7 +1088,7 @@ object JioApiClient {
                     if (allowRefreshRetry) {
                         Log.d(TAG, "geturl 403 on ${refusedInARow.size} channels in a row, refreshing credentials once")
                         if (refreshCredentials(context, failedAuthToken = authData.authToken).isSuccess) {
-                            val newAuthData = com.rcx.tv.data.SettingsManager(context).authDataFlow.first()
+                            val newAuthData = com.rcx.tv.data.SettingsManager.get(context).authDataFlow.first()
                             if (newAuthData != null) {
                                 return@withContext getStreamUrl(context, channelId, newAuthData, allowRefreshRetry = false, catchup = null, thirdParty = thirdParty)
                             }

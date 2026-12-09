@@ -61,7 +61,7 @@ class RcxApplication : Application(), ImageLoaderFactory {
         // Process-lifetime scope by design: one-shot startup work, runs once (guarded above), nothing to
         // cancel it for. It dies with the process.
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
-            val settings = com.rcx.tv.data.SettingsManager(this@RcxApplication)
+            val settings = com.rcx.tv.data.SettingsManager.get(this@RcxApplication)
             // Re-encrypt secrets an older version stored as plaintext, and read the first settings snapshot
             // so the DataStore file is warm when the UI asks for it.
             com.rcx.tv.data.suspendRunCatching { settings.migrateSecrets() }
