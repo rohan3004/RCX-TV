@@ -426,7 +426,7 @@ private fun HeroButton(text: String, onClick: () -> Unit, modifier: Modifier = M
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
         shape = RoundedCornerShape(RcxDimens.radiusButton),
-        container = if (primary) Color(0xFFDADADC) else Color(0xFF3A3A3D),
+        container = if (primary) androidx.compose.ui.graphics.lerp(Rcx.colors.inv, Rcx.colors.s2, 0.12f) else androidx.compose.ui.graphics.lerp(Rcx.colors.s2, Rcx.colors.tx, 0.1f),
         focusedContainer = Color.White,
         focusedScale = 1.08f,
     ) { focused ->

@@ -8,8 +8,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageChops
 
 RES = Path(__file__).resolve().parent.parent / "android/app/src/main/res"
 SS = 4  # supersampling factor
-BG_TOP, BG_BOT = (0x1C, 0x1C, 0x1F), (0x11, 0x11, 0x13)
-AMBER_TOP, AMBER_BOT = (0xF5, 0xAE, 0x3F), (0xE2, 0x8E, 0x0B)
+BG_TOP, BG_BOT = (0x1B, 0x1F, 0x27), (0x0F, 0x11, 0x15)
+AMBER_TOP, AMBER_BOT = (0x7D, 0xA8, 0xFF), (0x3F, 0x78, 0xF0)  # accent blue gradient (names kept)
 STROKE = 2.2  # mark units (24-unit grid)
 
 

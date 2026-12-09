@@ -43,36 +43,39 @@ data class RcxColors(
 
 val RcxDark = RcxColors(
     isDark = true,
-    bg = Color(0xFF111113), s1 = Color(0xFF19191C), s2 = Color(0xFF222226), line = Color(0xFF2C2C31),
-    tx = Color(0xFFECECEE), t2 = Color(0xFFA8A8B0), t3 = Color(0xFF8E8E97),
-    inv = Color(0xFFECECEE), invTx = Color(0xFF111113),
-    acc = Color(0xFFF0A12E), accTx = Color(0xFF141414), plate = Color(0xFF202024), error = Color(0xFFF2726B),
+    bg = Color(0xFF0F1115), s1 = Color(0xFF161A21), s2 = Color(0xFF1F242D), line = Color(0xFF2B313C),
+    tx = Color(0xFFEEF0F4), t2 = Color(0xFFA9B0BD), t3 = Color(0xFF8A92A1),
+    inv = Color(0xFFEEF0F4), invTx = Color(0xFF0F1115),
+    acc = Color(0xFF5B93FF), accTx = Color(0xFF0B0D12), plate = Color(0xFF1C2028), error = Color(0xFFF2726B),
 )
 
 val RcxLight = RcxColors(
     isDark = false,
-    bg = Color(0xFFF2F2F4), s1 = Color(0xFFFFFFFF), s2 = Color(0xFFE7E7EA), line = Color(0xFFDCDCE0),
-    tx = Color(0xFF141416), t2 = Color(0xFF50505A), t3 = Color(0xFF686872),
-    inv = Color(0xFF141416), invTx = Color(0xFFFFFFFF),
-    acc = Color(0xFFE28E0B), accTx = Color(0xFF141414), plate = Color(0xFF1B1B1F), error = Color(0xFFC4332B),
+    bg = Color(0xFFF1F3F7), s1 = Color(0xFFFFFFFF), s2 = Color(0xFFE4E8EE), line = Color(0xFFD5DAE2),
+    tx = Color(0xFF12151B), t2 = Color(0xFF4A5260), t3 = Color(0xFF5C6472),
+    inv = Color(0xFF12151B), invTx = Color(0xFFFFFFFF),
+    acc = Color(0xFF2563EB), accTx = Color(0xFFFFFFFF), plate = Color(0xFF1C2028), error = Color(0xFFC4332B),
 )
 
 /** Accent choices: (key, label string resource, dark-theme colour, light-theme colour). Light values are deeper for contrast. */
 val ACCENTS = listOf(
-    Triple("amber", R.string.accent_amber, Color(0xFFF0A12E) to Color(0xFFE28E0B)),
-    Triple("purple", R.string.accent_purple, Color(0xFFB48CFF) to Color(0xFF7C3AED)),
-    Triple("blue", R.string.accent_blue, Color(0xFF6CA8FF) to Color(0xFF2563EB)),
-    Triple("green", R.string.accent_green, Color(0xFF5FCB86) to Color(0xFF15803D)),
-    Triple("rose", R.string.accent_rose, Color(0xFFFF7A90) to Color(0xFFE11D48)),
-    Triple("teal", R.string.accent_teal, Color(0xFF3CC8C0) to Color(0xFF0F766E)),
+    Triple("blue", R.string.accent_blue, Color(0xFF5B93FF) to Color(0xFF2563EB)), // default
+    Triple("teal", R.string.accent_teal, Color(0xFF36C5BD) to Color(0xFF0F766E)),
+    Triple("purple", R.string.accent_purple, Color(0xFFA98BFF) to Color(0xFF7C3AED)),
+    Triple("green", R.string.accent_green, Color(0xFF4CC38A) to Color(0xFF15803D)),
+    Triple("amber", R.string.accent_amber, Color(0xFFF2A93B) to Color(0xFFE28E0B)),
+    Triple("rose", R.string.accent_rose, Color(0xFFFF7A8A) to Color(0xFFE11D48)),
 )
+
+/** Key of the default accent (first entry of [ACCENTS]). */
+const val DEFAULT_ACCENT_KEY = "blue"
 
 /** [base] with the chosen accent; text on the accent is dark or white, whichever reads better. */
 fun RcxColors.withAccent(key: String?): RcxColors {
     val a = ACCENTS.firstOrNull { it.first == key } ?: return this
     val acc = if (isDark) a.third.first else a.third.second
     val lum = 0.2126f * acc.red + 0.7152f * acc.green + 0.0722f * acc.blue
-    return copy(acc = acc, accTx = if (lum > 0.45f) Color(0xFF141414) else Color(0xFFFFFFFF))
+    return copy(acc = acc, accTx = if (lum > 0.45f) Color(0xFF0B0D12) else Color(0xFFFFFFFF))
 }
 
 /**

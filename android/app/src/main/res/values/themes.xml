@@ -2,11 +2,11 @@
 <resources>
 
     <!-- Dark, full-screen theme for a TV app. The window background matches the app's own background
-         (TvDarkBackground #111113), NOT pure black — otherwise any area the Compose UI doesn't cover
-         (e.g. the region left when the on-screen keyboard opens) shows as a black bar against the navy
+         (TvDarkBackground #0F1115), NOT pure black — otherwise any area the Compose UI doesn't cover
+         (e.g. the region left when the on-screen keyboard opens) shows as a black bar against the cool-dark
          UI. A dark window background still prevents the cold-start white flash. -->
     <style name="Theme.Rcx" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#FF111113</item>
-        <item name="android:colorBackground">#FF111113</item>
+        <item name="android:windowBackground">#FF0F1115</item>
+        <item name="android:colorBackground">#FF0F1115</item>
     </style>
 </resources>

@@ -97,7 +97,7 @@ class PlayerUi(initial: PlayerOverlay) {
 }
 
 /** The one solid strap colour (approved mockups). Everything else uses Rcx.colors tokens. */
-internal val StrapBg = Color(0xF519191C) // solid dark panel (96%), same as PlayerPanelColor
+internal val StrapBg = com.rcx.tv.theme.RcxDark.s1.copy(alpha = 0.96f) // solid dark panel (96%), same as PlayerPanelColor
 
 @Composable
 internal fun groupLabel(group: String?): String = when (group) {

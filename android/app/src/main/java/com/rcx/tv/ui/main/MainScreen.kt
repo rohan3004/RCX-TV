@@ -734,10 +734,10 @@ private fun PreviewPane(
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)).background(c.plate)) {
             ChannelPlate(ch.logoUrl, 132.dp, 74.dp, Modifier.align(Alignment.Center).padding(bottom = 20.dp))
             ShowPicture(nn?.now?.posterUrl, Modifier.matchParentSize())
-            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(42.dp).background(androidx.compose.ui.graphics.Color(0xFF141416))) {
+            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(42.dp).background(c.bg)) {
                 NumberBlock(number, Modifier.fillMaxHeight().width(84.dp), fontSize = 26.sp)
                 Text(
-                    ch.name, style = textStyle(16.sp, FontWeight.SemiBold), color = androidx.compose.ui.graphics.Color(0xFFECECEE),
+                    ch.name, style = textStyle(16.sp, FontWeight.SemiBold), color = c.tx,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 12.dp),
                 )

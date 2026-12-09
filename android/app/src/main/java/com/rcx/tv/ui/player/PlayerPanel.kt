@@ -34,7 +34,7 @@ import com.rcx.tv.ui.components.textStyle
  * Solid dark panel for the on-video overlays (option sheets, menus, toasts, chips): near-opaque s1 with
  * rounded corners, no gradient and no rim.
  */
-internal val PlayerPanelColor = Color(0xF519191C)
+internal val PlayerPanelColor = com.rcx.tv.theme.RcxDark.s1.copy(alpha = 0.96f)
 
 internal fun Modifier.playerPanel(shape: Shape): Modifier = this
     .clip(shape)

@@ -96,7 +96,7 @@ internal fun VideoSurface(player: ExoPlayer, resizeMode: Int, modifier: Modifier
             if (frame != null) androidx.compose.foundation.Image(
                 frame, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().clipToBounds(),
-            ) else androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().drawBehind { drawRect(androidx.compose.ui.graphics.Color(0xFF17171A)) })
+            ) else androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().drawBehind { drawRect(com.rcx.tv.theme.RcxDark.s1) })
         }
     }
 }

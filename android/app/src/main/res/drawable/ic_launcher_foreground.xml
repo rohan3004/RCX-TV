@@ -24,8 +24,8 @@
                     android:startY="2"
                     android:endX="12"
                     android:endY="22"
-                    android:startColor="#F5AE3F"
-                    android:endColor="#E28E0B" />
+                    android:startColor="#7DA8FF"
+                    android:endColor="#3F78F0" />
             </aapt:attr>
         </path>
     </group>

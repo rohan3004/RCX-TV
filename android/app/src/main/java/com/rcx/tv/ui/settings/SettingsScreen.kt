@@ -189,7 +189,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, mainViewModel: MainViewModel, 
     // No stored choice = dark on TV, device setting on phone/tablet (see RcxTheme).
     val themeValue = themeMode ?: "dark"
     val accentMode by settingsManager.accentFlow.collectAsState(initial = null)
-    val accentValue = accentMode ?: "amber"
+    val accentValue = accentMode ?: com.rcx.tv.theme.DEFAULT_ACCENT_KEY
     val openOnStartOptions = listOf(
         com.rcx.tv.AutoStart.OFF to stringResource(R.string.common_off),
         com.rcx.tv.AutoStart.BOOT to stringResource(R.string.settings_open_on_start_boot),
