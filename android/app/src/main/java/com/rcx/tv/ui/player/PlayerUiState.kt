@@ -51,6 +51,23 @@ class PlayerUi(initial: PlayerOverlay) {
     var bannerToken by mutableIntStateOf(0)
     /** True from a tune until its first video frame is drawn: the black curtain is up and the banner waits. */
     var curtainClosed by mutableStateOf(true)
+    /**
+     * The tune loader is up: from [beginTune] until the first frame is drawn AND the display mode has
+     * settled (or the 10 s cap). Audio is muted and the banner / zap card wait while it is true.
+     */
+    var tuneHold by mutableStateOf(true)
+    /** Bumped by every [beginTune]; restarts the loader's cap timer. */
+    var tuneSeq by mutableIntStateOf(0)
+    /** Set by the screen: tells the FrameRateMatcher a tune starts (null = no matcher). Not state. */
+    var onTuneBegin: (() -> Unit)? = null
+
+    /** A new channel / replay is being tuned: close the loader, mute, and tell the frame-rate matcher. */
+    fun beginTune() {
+        curtainClosed = true
+        tuneHold = true
+        tuneSeq++
+        onTuneBegin?.invoke()
+    }
     /** Height (px) and frame rate of the video actually playing (0 = unknown). Changes on ABR switches only. */
     var videoHeight by mutableIntStateOf(0)
     var videoFps by mutableFloatStateOf(0f)

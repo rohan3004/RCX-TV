@@ -107,7 +107,7 @@ private const val BannerWaitCapMs = 8_000L
 internal fun BannerAutoHide(ui: PlayerUi, ms: Long, paused: Boolean = false, ts: Timeshift? = null) {
     val ov = ui.overlay
     val token = ui.bannerToken
-    val awaitingFrame = ui.curtainClosed
+    val awaitingFrame = ui.tuneHold
     LaunchedEffect(ov, token, paused, awaitingFrame) {
         if (ov == PlayerOverlay.Banner || (ov == PlayerOverlay.Controls && !paused)) {
             // The banner's short timer counts from the first frame; until then it only has a safety cap.
@@ -158,9 +158,11 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
         Box(Modifier.fillMaxSize()) {
             BannerAutoHide(ui, 4_000, paused = d.model.paused, ts = d.timeshift)
             val ov = ui.overlay
+            // The banner waits for the tune loader (which shows the same channel and programme).
+            val bannerOn = ov == PlayerOverlay.Banner && !ui.tuneHold
             // Gradient scrims: text on the picture never sits on raw video.
             AnimatedVisibility(
-                visible = ov == PlayerOverlay.Banner || ov == PlayerOverlay.Controls || ov == PlayerOverlay.Browse,
+                visible = bannerOn || ov == PlayerOverlay.Controls || ov == PlayerOverlay.Browse,
                 enter = fadeIn(tween(220)), exit = fadeOut(tween(180)), modifier = Modifier.align(Alignment.BottomStart),
             ) { PlayerBottomScrim() }
             AnimatedVisibility(
@@ -170,7 +172,7 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
             val browsing = ov == PlayerOverlay.Browse
             val panel = browsing && d.browserPanel
             val strip = browsing && !d.browserPanel
-            val strapVisible = ov == PlayerOverlay.Banner || browsing
+            val strapVisible = bannerOn || browsing
             val bGroup = ui.browseGroup
             val browseList = remember(bGroup, strip) { if (strip) d.resolveGroup(bGroup) else emptyList() }
             val onRailFocus = remember(ui) { { i: Int -> ui.browseIndex = i } }
@@ -215,7 +217,7 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
             ) { BrowsePanel(ui, d) }
 
             AnimatedVisibility(
-                visible = ov == PlayerOverlay.Banner || strip, enter = PlayerMotion.rise(reduce), exit = PlayerMotion.sink(reduce),
+                visible = bannerOn || strip, enter = PlayerMotion.rise(reduce), exit = PlayerMotion.sink(reduce),
                 modifier = Modifier.align(Alignment.BottomStart),
             ) {
                 Column(Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 27.dp)) {
@@ -261,12 +263,12 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
                 if (zapToken == 0) return@LaunchedEffect
                 delay(500)
                 var waited = 0
-                while (ui.curtainClosed && waited < 6_000) { delay(200); waited += 200 } // wait for the picture
-                delay(2_000)
+                while (ui.tuneHold && waited < 10_000) { delay(200); waited += 200 } // the tune loader shows the channel
+                if (waited == 0) delay(2_000)
                 ui.zapCard = false
             }
             AnimatedVisibility(
-                visible = ui.zapCard && ov == PlayerOverlay.None,
+                visible = ui.zapCard && ov == PlayerOverlay.None && !ui.tuneHold,
                 enter = fadeIn(tween(60)), exit = fadeOutFast,
                 // Below the stats-for-nerds block (top-left too) when that is on.
                 modifier = Modifier.align(Alignment.TopStart).padding(start = 48.dp, top = if (d.model.statsOn) 230.dp else 27.dp),

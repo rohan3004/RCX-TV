@@ -677,7 +677,7 @@ fun TvPlayerScreen(
             if (lastTuneKey.value != tuneKey) {
                 lastTuneKey.value = tuneKey
                 ui.videoHeight = 0; ui.videoFps = 0f; ui.videoBitrate = 0
-                ui.curtainClosed = true
+                ui.beginTune()
             }
             if (cu == null) zapT.apply {
                 reload = this.ch == ch.channelNumber.toString() && open.not() && t0 != 0L
@@ -1066,6 +1066,7 @@ fun TvPlayerScreen(
         context.findActivity()?.let { com.rcx.tv.player.video.FrameRateMatcher(it, frameRateMode) }
     }
     val frameMatcherState = rememberUpdatedState(frameMatcher)
+    SideEffect { ui.onTuneBegin = { frameMatcher?.beginTune() } }
     LaunchedEffect(frameMatcher, frameRateMode, exoPlayer) {
         val m = frameMatcher ?: return@LaunchedEffect
         m.mode = frameRateMode
@@ -1532,7 +1533,10 @@ fun TvPlayerScreen(
     val remoteHook = remember(remoteView) { RemoteKeyHook(scope, remoteView) }
     remoteHook.map = remoteMap
     var muted by remember { mutableStateOf(false) }
-    LaunchedEffect(exoPlayer, muted) { exoPlayer.volume = if (muted) 0f else 1f }
+    // Silent while the tune loader is up, so the display switch is not heard as a glitch; then back to the user's level.
+    LaunchedEffect(exoPlayer, muted) {
+        snapshotFlow { ui.tuneHold }.collect { hold -> exoPlayer.volume = if (muted || hold) 0f else 1f }
+    }
     // Previous channel: the (group, index) tuned before the current one.
     var tunedNow by remember { mutableStateOf<Pair<String?, Int>?>(null) }
     var tunedBefore by remember { mutableStateOf<Pair<String?, Int>?>(null) }
@@ -1917,7 +1921,10 @@ fun TvPlayerScreen(
                 keepScreenOn = !userPaused && playbackError == null && !replayEnded,
                 onVideoSurface = { surf -> frameMatcherState.value?.setSurface(surf) })
 
-            FirstFrameCurtain(ui)
+            TuneLoader(
+                ui, currentChannel, epg,
+                settled = if (frameMatcher != null && frameRateMode != com.rcx.tv.player.video.FrameRateMode.OFF) frameMatcher.settled else null,
+            )
 
             val name = currentChannel?.name
             val buffering = isBuffering && playbackError == null
@@ -1926,7 +1933,7 @@ fun TvPlayerScreen(
                 // One loading sign: with the controls up, the ring around Play/Pause already shows it.
                 // TV shows them as the Controls overlay; touch as the Banner (or while paused).
                 val controlsUp = ui.overlay == PlayerOverlay.Controls
-                if (buffering && !controlsUp) BufferingIndicator(name, Modifier.align(Alignment.Center))
+                if (buffering && !controlsUp) BufferingUnlessTuning(ui, name, Modifier.align(Alignment.Center))
                 if (paused) TvPausedBadge(ui, Modifier.align(Alignment.Center))
             }
 

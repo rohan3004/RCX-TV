@@ -130,15 +130,27 @@ internal fun TvControls(ui: PlayerUi, d: OverlayData) {
     val upToBar = Modifier.focusProperties { if (ts.seekable) up = barFr }
 
     Box(Modifier.fillMaxSize()) {
-        // Top: Back for mouse users, and the clock.
+        // Top: Back for mouse users, the channel header (same layout as the tune loader), and the clock.
         Row(
             Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 48.dp, vertical = 27.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
             if (ui.pointerChrome) {
                 OverVideoButton(
                     stringResource(R.string.common_back), { act.leave() }, icon = RcxIcons.Back,
                     modifier = Modifier.focusProperties { down = playFr },
+                )
+                Spacer(Modifier.width(16.dp))
+            }
+            if (ch != null) {
+                ChannelHeader(
+                    ch, nn,
+                    Modifier.playerPanel(RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
+                    detailed = true,
+                    nameTrailing = {
+                        LiveStatus(ts, 15.sp, Modifier.padding(start = 14.dp))
+                        QualityBadge(ui.videoHeight, ui.videoFps, ui.videoBitrate, 15.sp, Modifier.padding(start = 14.dp))
+                    },
                 )
             }
             Spacer(Modifier.weight(1f))
@@ -152,16 +164,23 @@ internal fun TvControls(ui: PlayerUi, d: OverlayData) {
                 .padding(horizontal = 28.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (ch != null) {
-                ControlsInfo(ch, nn, ts, ui.videoHeight, ui.videoFps, ui.videoBitrate)
-            }
-
+            // ONE bar: the seek / timeshift bar when the stream is seekable (or a replay), else the
+            // programme progress (not focusable).
             if (ts.seekable || ts.replay) {
                 SeekRow(
                     ts, act, onInteract = bump,
                     barFocus = barFr, liveFocus = liveFr, downFocus = playFr, alwaysShow = true,
                     onBarFocus = focusCb(ControlFocus.Bar),
+                    programStartMs = nn?.now?.takeIf { !ts.vod && !ts.replay }?.startMs ?: 0L,
                 )
+            } else {
+                val cur = nn?.now
+                if (cur != null && !isReplaying(cur)) {
+                    RcxProgress(
+                        cur.progress(LocalNow.current), Modifier,
+                        track = Color.White.copy(alpha = 0.18f), height = 4.dp,
+                    )
+                }
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -252,90 +271,13 @@ private fun ControlButton(
     }
 }
 
-/**
- * Channel and show: logo · number · name · LIVE chip · quality badge, the programme title, "Up next",
- * times and progress. The programme progress moves once a minute (LocalNow), so it can live here.
- */
-@Composable
-private fun ControlsInfo(
-    ch: Channel, nn: NowNext?, ts: Timeshift,
-    videoHeight: Int, videoFps: Float, videoBitrate: Int,
-) {
-    val c = Rcx.colors
-    val now = LocalNow.current
-    val cur = nn?.now
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ChannelPlate(ch.logoUrl, 84.dp, 56.dp)
-            Spacer(Modifier.width(18.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val num = shownNumber(ch)
-                    if (num > 0) {
-                        JText("$num", 18.sp, color = c.acc, weight = FontWeight.Bold)
-                        Spacer(Modifier.width(10.dp))
-                    }
-                    JText(ch.name, 18.sp, color = c.t2, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
-                    LiveStatus(ts, 15.sp, Modifier.padding(start = 14.dp))
-                    QualityBadge(videoHeight, videoFps, videoBitrate, 15.sp, Modifier.padding(start = 14.dp))
-                }
-                JText(
-                    cur?.title ?: channelSubtitle(ch), if (cur != null) 24.sp else 16.sp,
-                    weight = if (cur != null) FontWeight.Bold else FontWeight.Normal,
-                    color = if (cur != null) c.tx else c.t2, modifier = Modifier.padding(top = 2.dp),
-                )
-                nn?.later?.firstOrNull()?.let { p ->
-                    JText(
-                        stringResource(R.string.player_up_next, formatTime(p.startMs), p.title), 15.sp,
-                        color = c.t2, modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-            }
-            if (cur != null) {
-                Spacer(Modifier.width(24.dp))
-                Column(Modifier.widthIn(max = 300.dp), horizontalAlignment = Alignment.End) {
-                    if (isReplaying(cur)) {
-                        JText(replayStatus(cur), 15.sp, color = c.tx, weight = FontWeight.SemiBold)
-                    } else {
-                        JText("${formatTime(cur.startMs)} – ${formatTime(cur.stopMs)}", 15.sp, color = c.t2)
-                        val left = cur.minutesLeft(now)
-                        if (left <= 10) EndsSoonPill(cur.stopMs, fontSize = 15.sp)
-                        else JText(pluralStringResource(R.plurals.player_min_left, left, left), 15.sp, color = c.t2)
-                    }
-                }
-            }
-        }
-        if (cur != null && !isReplaying(cur)) {
-            RcxProgress(
-                cur.progress(now), Modifier.padding(top = 12.dp),
-                track = Color.White.copy(alpha = 0.18f), height = 4.dp,
-            )
-        }
-    }
-}
-
-/** Zap feedback: number, logo, name and the show on now, small, top-left. */
+/** Zap feedback: the same channel header as the tune loader, small, top-left. */
 @Composable
 internal fun ZapCard(ch: Channel?, epg: EpgSource, modifier: Modifier = Modifier) {
     if (ch == null) return
-    val c = Rcx.colors
     val nn = rememberNowNext(epg, ch.id, always = true)
-    Row(
+    ChannelHeader(
+        ch, nn,
         modifier.playerPanel(RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ChannelPlate(ch.logoUrl, 72.dp, 48.dp)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.widthIn(max = 340.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val num = shownNumber(ch)
-                if (num > 0) {
-                    JText("$num", 22.sp, color = c.acc, weight = FontWeight.Bold)
-                    Spacer(Modifier.width(10.dp))
-                }
-                JText(ch.name, 18.sp, weight = FontWeight.SemiBold)
-            }
-            JText(nn?.now?.title ?: channelSubtitle(ch), 15.sp, color = c.t2, modifier = Modifier.padding(top = 2.dp))
-        }
-    }
+    )
 }

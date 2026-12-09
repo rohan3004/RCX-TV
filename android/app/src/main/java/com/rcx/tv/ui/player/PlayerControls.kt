@@ -264,6 +264,8 @@ internal fun LiveSeekBar(
     modifier: Modifier = Modifier,
     focus: FocusRequester? = null,
     onFocus: (Boolean) -> Unit = {},
+    /** Wall-clock start of the programme now on air (0 = none); drawn as a tick when inside the window. */
+    programStartMs: Long = 0L,
 ) {
     val c = Rcx.colors
     val seekDescription = stringResource(R.string.player_seek_bar_description)
@@ -324,6 +326,17 @@ internal fun LiveSeekBar(
                 if (ts.vod && sched >= 0) {
                     val sx = w * (sched / span).coerceIn(0f, 1f)
                     drawRect(Color.White, Offset(sx - 1.dp.toPx(), cy - th * 1.5f), Size(2.dp.toPx(), th * 3f))
+                }
+                // Live timeshift: a tick where the current programme began (if still in the window) and
+                // a tick at the live edge. The window ends "now", so its start is now - span.
+                if (!ts.vod && !ts.replay && ts.live) {
+                    val tick = Color.White.copy(alpha = 0.9f)
+                    if (programStartMs > 0L) {
+                        val winStart = com.rcx.tv.data.JioClock.nowMs() - ts.spanMs
+                        val pf = (programStartMs - winStart) / span
+                        if (pf in 0.01f..0.99f) drawRect(tick, Offset(w * pf - 1.dp.toPx(), cy - th * 1.5f), Size(2.dp.toPx(), th * 3f))
+                    }
+                    drawRect(tick, Offset(w - 1.dp.toPx(), cy - th * 1.5f), Size(2.dp.toPx(), th * 3f))
                 }
                 val tr = when {
                     dragging -> 11.dp
@@ -478,6 +491,8 @@ internal fun SeekRow(
     /** The Controls overlay always draws the bar (it is the point of opening it); the strap lets it hide. */
     alwaysShow: Boolean = false,
     onBarFocus: (Boolean) -> Unit = {},
+    /** Wall-clock start of the programme now on air (0 = none): marked on a live timeshift bar. */
+    programStartMs: Long = 0L,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     var barFocused by remember { mutableStateOf(false) }
@@ -497,6 +512,7 @@ internal fun SeekRow(
                     } else Modifier,
                 ),
                 focus = barFocus, onFocus = { barFocused = it; onBarFocus(it) },
+                programStartMs = programStartMs,
             )
             Spacer(Modifier.width(10.dp))
             if (!quiet) BehindTime(ts)

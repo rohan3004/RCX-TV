@@ -161,4 +161,5 @@
     <string name="player_hint_controls">कंट्रोल</string>
     <string name="player_controls_hint">▲▼ चैनल बदलें   ◀ चैनल   ▶ विकल्प   OK दबाए रखें: क्विक मेन्यू</string>
     <string name="player_up_next">आगे %1$s  %2$s</string>
+    <string name="player_tuning_description">%1$s ट्यून हो रहा है</string>
 </resources>

@@ -171,4 +171,5 @@
     <string name="player_hint_controls">controls</string>
     <string name="player_controls_hint">▲▼ Change channel   ◀ Channels   ▶ Options   Hold OK: Quick menu</string>
     <string name="player_up_next">Up next %1$s  %2$s</string>
+    <string name="player_tuning_description">Tuning %1$s</string>
 </resources>
