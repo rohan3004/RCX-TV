@@ -7,28 +7,33 @@ import androidx.media3.common.util.UnstableApi
  * Decides which video constraints the track selector gets. Pure logic (clock injected), unit-tested in
  * QualityPolicyTest.
  *
- * - [Mode.HIGHEST] (setting values "auto", "highest", missing or unknown): no size or bitrate cap, no viewport
- *   limit, and ABR left ON ([Params.forceHighest] false). Playback starts on the top rung (the 12 Mbps
- *   bandwidth seed in RcxPlayerFactory clears it) and AdaptiveTrackSelection steps down only when under ~8 s is
- *   buffered, and back up after 2 s of cushion. Never a track the decoder cannot handle: ExoPlayer filters on
- *   RendererCapabilities first.
+ * - [Mode.HIGHEST] (setting values "auto", "highest", missing or unknown): always select the best video
+ *   rendition the device can decode. No size or bitrate cap, no viewport limit, and
+ *   [Params.forceHighest] true (setForceHighestSupportedBitrate). The factory also sets
+ *   exceedRendererCapabilitiesIfNecessary=false, so only tracks the decoder reports as supported are used.
+ *   forceHighest makes the selection non-adaptive: the track selector picks one track, ranked (Media3 1.8
+ *   source, VideoTrackInfo.compareQualityPreferences) by pixel count and then bitrate, among tracks within
+ *   the max constraints and renderer capabilities. So the pick is the highest-resolution, highest-bitrate
+ *   decodable rendition, and it does not move with bandwidth.
  *
- *   Design trade-off. Previously HIGHEST forced the highest bitrate, which disables ABR: a short Wi-Fi dip
- *   that outlasts the buffer is a stall (rebuffer spinner) instead of a brief soft picture. Alternatives
- *   considered: (a) keep forceHighest and drop it from the UI when the buffer falls below 8 s: needs a buffer
- *   poll and a trackSelectionParameters change per transition (a selector reset), and reacts later than ABR;
- *   (b) ABR with a min-bitrate floor at the 2nd-highest rung: the floor makes a dip below that rung a stall
- *   again and needs per-channel bitrates. Chosen: plain ABR tuned fast-up/slow-down, with [onStall] /
- *   [onPlaying] as the backstop (cap one rung per confirmed stall, restore one rung per 45 s of steady play).
- *   Cost: on a dip longer than the buffer the picture can briefly drop one rung before returning, instead of
- *   freezing. DRM note: the factory keeps allowVideoNonSeamlessAdaptiveness(false), so on secure decoders ABR
- *   will not make a non-seamless switch; there the stall backstop (a new max-height cap) does the stepping.
+ *   Audio. The same flag also applies to audio, but in Media3's AudioTrackInfo ordering the bitrate is
+ *   compared last: preferred language, default/role flags, within max constraints (channel count from
+ *   AudioTrackPolicy), preferred MIME order, decoder, object-based audio, channel count, sample rate, and only
+ *   then bitrate (and only between tracks with the same language). The flag only removes audio adaptation.
+ *   So it picks the highest-bitrate track within the preferred language and the AudioTrackPolicy channel/codec
+ *   choice; it cannot override them. No audio-specific workaround is needed.
+ *
+ *   Design trade-off. With ABR off, a Wi-Fi dip that outlasts the buffer is a stall (spinner) instead of a
+ *   brief soft picture. The mitigations are the deeper buffer in LoadTuning and the recovery below. The
+ *   owner chose maximum quality over adaptivity. DRM note: the factory keeps
+ *   allowVideoNonSeamlessAdaptiveness(false); with a fixed selection no adaptive switch happens anyway, and a
+ *   recovery cap change is a plain re-selection.
  *
  * - [Mode.HIGH]/[Mode.MEDIUM]/[Mode.LOW]: the user's manual override. Same constraints the player screen used
  *   before (floor and ceiling for 720p/1080p, ceiling only for 480p).
  *
- * Recovery: adaptive downshift is a repair, not a mode. [onStall] steps the cap down one rung of [LADDER_HEIGHTS]
- * (ABR then chooses among the rungs at or below the cap). After [Config.stableAfterMs] of
+ * Recovery: stepping down is a repair, not a mode. [onStall] steps the max-height cap down one rung of
+ * [LADDER_HEIGHTS]; forceHighest stays on, so the highest rendition at or below the cap is chosen. After [Config.stableAfterMs] of
  * uninterrupted playing [onPlaying] steps back up one rung, until the cap is gone and HIGHEST is restored.
  * A manual override is never lowered below the user's choice by this class: recovery only applies to HIGHEST.
  */
@@ -49,7 +54,7 @@ class QualityPolicy(
         val minHeight: Int = 0,
         val maxWidth: Int = Int.MAX_VALUE,
         val maxHeight: Int = Int.MAX_VALUE,
-        /** Disables ABR and pins the top track. Not used by any mode now; kept for callers/tests. */
+        /** Disables ABR and picks the best track within the other constraints. True for [Mode.HIGHEST]. */
         val forceHighest: Boolean = false,
     )
 
@@ -86,8 +91,12 @@ class QualityPolicy(
 
     fun paramsFor(mode: Mode): Params = when (mode) {
         Mode.HIGHEST ->
-            if (step == 0) Params()
-            else Params(maxHeight = LADDER_HEIGHTS[step], maxWidth = widthFor(LADDER_HEIGHTS[step]))
+            if (step == 0) Params(forceHighest = true)
+            else Params(
+                maxHeight = LADDER_HEIGHTS[step],
+                maxWidth = widthFor(LADDER_HEIGHTS[step]),
+                forceHighest = true,
+            )
         Mode.HIGH -> Params(1920, 1080, 1920, 1080)
         Mode.MEDIUM -> Params(1280, 720, 1280, 720)
         Mode.LOW -> Params(maxWidth = 854, maxHeight = 480)
@@ -104,6 +113,14 @@ class QualityPolicy(
             "medium" -> Mode.MEDIUM
             "low" -> Mode.LOW
             else -> Mode.HIGHEST // "auto", "highest", null, anything unknown
+        }
+
+        /** Badge text for a video height in pixels: SD (<720), HD (<1080), Full HD (<2160), 4K (>=2160). */
+        fun label(heightPx: Int): String = when {
+            heightPx < 720 -> "SD"
+            heightPx < 1080 -> "HD"
+            heightPx < 2160 -> "Full HD"
+            else -> "4K"
         }
 
         private fun widthFor(height: Int): Int = if (height == Int.MAX_VALUE) Int.MAX_VALUE else height * 16 / 9

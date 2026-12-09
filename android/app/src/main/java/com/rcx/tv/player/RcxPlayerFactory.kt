@@ -140,12 +140,14 @@ object RcxPlayerFactory {
             // refuse switches that would not be seamless: ABR holds its rendition instead of glitching.
             // For a LIVE TV app a rock-steady picture beats chasing the last rung of bitrate.
             .setAllowVideoNonSeamlessAdaptiveness(false)
-            // Default = HIGHEST quality (QualityPolicy): no size/bitrate cap, no viewport limit. ABR starts
-            // on the top rung (12 Mbps seed) and steps down only on a low buffer. forceHighest is off
-            // because it disables ABR, turning every dip into a stall. The per-selection bounds for a
-            // manual override or a recovery downshift are applied later with QualityPolicy.apply.
+            // Default = HIGHEST quality (QualityPolicy): no size/bitrate cap, no viewport limit, and the best
+            // decodable rendition is always chosen (forceHighest disables ABR). exceedRendererCapabilities
+            // is off so only tracks the decoder reports as supported are considered. For audio the flag
+            // only removes adaptation: language, channel/codec preference rank above bitrate in Media3.
+            // Manual overrides and recovery caps are applied later with QualityPolicy.apply.
             .setViewportSizeToPhysicalDisplaySize(false)
-            .setForceHighestSupportedBitrate(false)
+            .setForceHighestSupportedBitrate(true)
+            .setExceedRendererCapabilitiesIfNecessary(false)
             .build()
 
         // Buffering tuned for smooth LIVE playback on a wired connection. Large buffers ride out CDN

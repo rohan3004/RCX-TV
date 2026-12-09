@@ -20,9 +20,9 @@ class QualityPolicyTest {
         assertEquals(Mode.LOW, QualityPolicy.parse("low"))
     }
 
-    @Test fun highestHasNoCapsAndKeepsAbrOn() {
+    @Test fun highestHasNoCapsAndForcesHighestBitrate() {
         val p = policy().paramsFor(Mode.HIGHEST)
-        assertFalse(p.forceHighest) // ABR stays on so a dip steps down instead of stalling
+        assertTrue(p.forceHighest)
         assertEquals(Int.MAX_VALUE, p.maxHeight)
         assertEquals(Int.MAX_VALUE, p.maxWidth)
         assertEquals(0, p.minHeight)
@@ -39,14 +39,16 @@ class QualityPolicyTest {
         assertFalse(high.forceHighest || med.forceHighest || low.forceHighest)
     }
 
-    @Test fun stallStepsDownWithAbrOn() {
+    @Test fun stallStepsDownWithForceHighestStillOn() {
         val q = policy()
         assertTrue(q.onStall())
         val p = q.paramsFor(Mode.HIGHEST)
-        assertFalse(p.forceHighest)
+        assertTrue(p.forceHighest)
         assertEquals(1080, p.maxHeight)
+        assertEquals(1920, p.maxWidth)
         q.onStall()
         assertEquals(720, q.paramsFor(Mode.HIGHEST).maxHeight)
+        assertTrue(q.paramsFor(Mode.HIGHEST).forceHighest)
     }
 
     @Test fun stallStopsAtTheBottomRung() {
@@ -75,7 +77,7 @@ class QualityPolicyTest {
         assertTrue(q.onPlaying())
         assertEquals(0, q.recoveryStep)
         assertEquals(Int.MAX_VALUE, q.paramsFor(Mode.HIGHEST).maxHeight)
-        assertFalse(q.paramsFor(Mode.HIGHEST).forceHighest)
+        assertTrue(q.paramsFor(Mode.HIGHEST).forceHighest)
         now += 5_000
         assertFalse(q.onPlaying()) // nothing left to restore
     }
@@ -97,5 +99,17 @@ class QualityPolicyTest {
         q.onStall()
         q.reset()
         assertEquals(0, q.recoveryStep)
+    }
+
+    @Test fun labelThresholds() {
+        assertEquals("SD", QualityPolicy.label(0))
+        assertEquals("SD", QualityPolicy.label(576))
+        assertEquals("SD", QualityPolicy.label(719))
+        assertEquals("HD", QualityPolicy.label(720))
+        assertEquals("HD", QualityPolicy.label(1079))
+        assertEquals("Full HD", QualityPolicy.label(1080))
+        assertEquals("Full HD", QualityPolicy.label(2159))
+        assertEquals("4K", QualityPolicy.label(2160))
+        assertEquals("4K", QualityPolicy.label(4320))
     }
 }
