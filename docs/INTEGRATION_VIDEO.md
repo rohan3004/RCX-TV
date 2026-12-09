@@ -60,3 +60,29 @@ Decoder fallback unchanged; `videoScalingMode = SCALE_TO_FIT`; video is a Surfac
 
 ## 7. Native/C++
 Not needed. All work is policy and platform API calls (Display modes, `Surface.setFrameRate`, Media3 analytics); decoding and rendering stay in MediaCodec and the display pipeline. Native code would add ABI build and crash-surface cost with no measurable gain, and the per-frame hook only reads a timestamp for the first 48 frames.
+
+
+## Loader gating
+
+`FrameRateMatcher` exposes `val settled: StateFlow<Boolean>`. It is `false` while a tune is in progress and a
+display switch (HDMI re-sync, 1-3 s black) may still happen. The UI keeps its loader up while it is `false`.
+
+`settled` becomes `true` when: the content rate equals the current display mode (no switch needed), the switch
+completed (`onDisplayChanged` matched the target mode), the switch timed out or failed, the mode is
+OFF/SEAMLESS_ONLY, `restore()`/`release()` ran, or nothing is known 4 s after `beginTune()` (if a switch is in
+flight at 4 s, its own 2.5 s timeout settles it).
+
+Calls Dev 2 must make (all main thread):
+
+1. `matcher.beginTune()` on every new channel/replay load, before `prepare()`. It sets `settled=false`
+   synchronously. Calls within 1.5 s of each other are treated as a zap burst: the switch then waits until the
+   rate has been stable for 600 ms. A calm tune switches immediately, with no debounce.
+2. `matcher.onVideoFormat(format)` from `onVideoInputFormatChanged` (AnalyticsListener) as before.
+3. `matcher.onTracksFormat(format)` (alias of `onVideoFormat`) from `Player.Listener.onTracksChanged` with the
+   selected video track's `Format` (`tracks.groups` of type video with `isSelected`, `getTrackFormat(i)`).
+   DASH manifests usually carry `@frameRate`, so this starts the switch before the first frame.
+4. `matcher.onFrameTimestamp(us)` from the VideoFrameMetadataListener, as before. It is used only while the
+   format has no frame rate; the estimate needs about 24 frames.
+5. Collect `matcher.settled` and hide the loader when it is `true` (and the player is ready). Keep your own
+   hard timeout as a safety net. Keep using `inDisplayChangeWindow()` to ignore external pause/stop during the
+   re-sync.
