@@ -40,7 +40,10 @@ object RcxPlayerFactory {
         tunneling: Boolean = false,
         hardwareOnly: Boolean = true,
         maxBufferSec: Int = 60,
-        dialogueProcessor: androidx.media3.common.audio.AudioProcessor? = null
+        dialogueProcessor: androidx.media3.common.audio.AudioProcessor? = null,
+        // Video: with FrameRateMode.ALWAYS pass VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF (FrameRateMatcher owns
+        // the display switch); Off/Seamless keep ExoPlayer's default seamless-only behaviour.
+        videoChangeFrameRateStrategy: Int = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS
     ): ExoPlayer {
         // Amlogic Audio Sync Fix + optional dialogue (center-channel) processor. We insert the
         // processor via DefaultAudioProcessorChain so the built-in Sonic processor (used by the live
@@ -183,6 +186,13 @@ object RcxPlayerFactory {
             // theoretical CPU saving isn't worth risking a steady picture on a live TV app. Revisit
             // only with an on-device A/B on the weakest TV box.
             .experimentalSetDynamicSchedulingEnabled(false)
+            .setVideoChangeFrameRateStrategy(videoChangeFrameRateStrategy)
             .build()
+            .also {
+                // Video output is always a SurfaceView (PlayerView default; never TextureView) and
+                // scales to fit; aspect handling is done in the UI. SDR/HDR is passed through to the
+                // display untouched: no tone mapping or effects are applied by the app.
+                it.videoScalingMode = C.VIDEO_SCALING_MODE_SCALE_TO_FIT
+            }
     }
 }

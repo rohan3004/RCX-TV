@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Video: refresh-rate matching -->
+    <string name="video_match_rate_title">Match frame rate</string>
+    <string name="video_match_rate_off">Off</string>
+    <string name="video_match_rate_seamless">Seamless only</string>
+    <string name="video_match_rate_always">Always</string>
+    <string name="video_match_rate_summary">Switches the TV to 50 Hz or 24 Hz to match the channel. The screen may go blank for a second.</string>
+    <string name="video_switching_display">Switching display to %1$s Hz</string>
+    <!-- Video: tunneling -->
+    <string name="video_tunneling_title">Smooth playback (tunneling)</string>
+    <string name="video_tunneling_auto">Auto</string>
+    <string name="video_tunneling_on">On</string>
+    <string name="video_tunneling_off">Off</string>
+    <string name="video_tunneling_summary">Hands video to the TV hardware. Turn off if the picture goes black while sound continues.</string>
+    <!-- Video: stats for nerds -->
+    <string name="video_stats_title">Stats for nerds</string>
+    <string name="video_stats_video">Video: %1$dx%2$d @ %3$s fps, %4$s</string>
+    <string name="video_stats_decoder">Decoder: %1$s (%2$s)</string>
+    <string name="video_stats_decoder_hw">hardware</string>
+    <string name="video_stats_decoder_sw">software</string>
+    <string name="video_stats_frames">Frames: %1$d rendered, %2$d dropped, %3$d skipped</string>
+    <string name="video_stats_bandwidth">Bandwidth: %1$s Mbps</string>
+    <string name="video_stats_display">Display: %1$s</string>
+    <string name="video_stats_audio">Audio: %1$s, %2$d ch, %3$d Hz</string>
+</resources>
