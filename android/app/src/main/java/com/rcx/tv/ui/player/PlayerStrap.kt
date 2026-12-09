@@ -35,7 +35,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
@@ -107,7 +107,7 @@ internal class EpgSource(private val vm: MainViewModel?, private val enabled: St
     @Composable
     fun programs(channelId: String, always: Boolean = false): List<EpgProgram>? {
         if (vm == null || !(always || enabled.value)) return null
-        val map by vm.epgData.collectAsState()
+        val map by vm.epgData.collectAsStateWithLifecycle()
         LaunchedEffect(channelId) {
             delay(350)
             vm.fetchNativeEpgIfMissing(channelId)

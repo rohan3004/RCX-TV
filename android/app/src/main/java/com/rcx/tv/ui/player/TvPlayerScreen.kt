@@ -1,5 +1,6 @@
 package com.rcx.tv.ui.player
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rcx.tv.data.SetupMode
 import com.rcx.tv.data.shownNo
 import com.rcx.tv.R
@@ -198,16 +199,16 @@ fun TvPlayerScreen(
     val streamBase = remember { java.util.concurrent.atomic.AtomicReference("") }
     
     val settingsManager = remember { SettingsManager.get(context) }
-    val favoriteChannels by settingsManager.favoriteChannelsFlow.collectAsState(initial = emptySet())
-    val playerSetupMode by settingsManager.setupModeFlow.collectAsState(initial = null)
-    val upIsNext by settingsManager.upIsNextChannelFlow.collectAsState(initial = true)
+    val favoriteChannels by settingsManager.favoriteChannelsFlow.collectAsStateWithLifecycle(initialValue = emptySet())
+    val playerSetupMode by settingsManager.setupModeFlow.collectAsStateWithLifecycle(initialValue = null)
+    val upIsNext by settingsManager.upIsNextChannelFlow.collectAsStateWithLifecycle(initialValue = true)
     // "Refresh Login" (server mode) state shown in the right-side overlay.
     var refreshingCreds by remember { mutableStateOf(false) }
 
     // Programme guide: the channel being watched always gets its guide; other rows follow the setting.
-    val epgModeState = settingsManager.epgModeFlow.collectAsState(initial = false)
+    val epgModeState = settingsManager.epgModeFlow.collectAsStateWithLifecycle(initialValue = false)
     // TV channel browser: two-pane panel (default) or the old tile strip.
-    val browserPanel by settingsManager.playerBrowserPanelFlow.collectAsState(initial = true)
+    val browserPanel by settingsManager.playerBrowserPanelFlow.collectAsStateWithLifecycle(initialValue = true)
     val epg = remember(vm) { EpgSource(vm, epgModeState) }
 
     var quality by remember { mutableStateOf("auto") }
@@ -293,13 +294,13 @@ fun TvPlayerScreen(
     // hardware-decoder mode can only be set at construction, so the player is keyed on it.
     // null until DataStore answers: the player is built once, with the saved values (building it with
     // defaults first meant a second ExoPlayer and a second stream load on every open).
-    val tunnelingPref by settingsManager.tunnelingFlow.collectAsState(initial = null)
-    val hardwareOnlyPref by settingsManager.hardwareDecoderFlow.collectAsState(initial = null)
-    val bufferSecPref by settingsManager.playbackBufferSecFlow.collectAsState(initial = null)
+    val tunnelingPref by settingsManager.tunnelingFlow.collectAsStateWithLifecycle(initialValue = null)
+    val hardwareOnlyPref by settingsManager.hardwareDecoderFlow.collectAsStateWithLifecycle(initialValue = null)
+    val bufferSecPref by settingsManager.playbackBufferSecFlow.collectAsStateWithLifecycle(initialValue = null)
 
     // Audio enhancement settings + the effect engine.
-    val voiceBoost by settingsManager.voiceBoostFlow.collectAsState(initial = 2)
-    val audioNormalize by settingsManager.audioNormalizeFlow.collectAsState(initial = false)
+    val voiceBoost by settingsManager.voiceBoostFlow.collectAsStateWithLifecycle(initialValue = 2)
+    val audioNormalize by settingsManager.audioNormalizeFlow.collectAsStateWithLifecycle(initialValue = false)
     // LoudnessEnhancer handles makeup loudness; the dialogue processor does center-channel voice
     // isolation. Keyed on player build settings so rebuilt players get their own processor instance.
     val audioEnhancer = remember { com.rcx.tv.player.AudioEnhancer() }
@@ -1389,7 +1390,7 @@ fun TvPlayerScreen(
     val actionsState = rememberUpdatedState<PlayerActions>(actions)
 
     // ─────────── Remote buttons (INTERACTION.md §6): custom keys → player actions ───────────
-    val remoteMap by settingsManager.remoteKeyMapFlow.collectAsState(initial = com.rcx.tv.data.RemoteKeys.Default)
+    val remoteMap by settingsManager.remoteKeyMapFlow.collectAsStateWithLifecycle(initialValue = com.rcx.tv.data.RemoteKeys.Default)
     val remoteView = androidx.compose.ui.platform.LocalView.current
     val remoteHook = remember(remoteView) { RemoteKeyHook(scope, remoteView) }
     remoteHook.map = remoteMap

@@ -16,7 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,9 +88,9 @@ private fun TopLevel(
 fun MainNavigation() {
     val context = LocalContext.current
     val settingsManager = androidx.compose.runtime.remember { SettingsManager.get(context) }
-    val authData by settingsManager.authDataFlow.collectAsState(initial = null)
+    val authData by settingsManager.authDataFlow.collectAsStateWithLifecycle(initialValue = null)
     // JioTV as a source (Settings → Playlists); off = own playlists only, no sign-in needed.
-    val jioEnabled by settingsManager.jioEnabledFlow.collectAsState(initial = null)
+    val jioEnabled by settingsManager.jioEnabledFlow.collectAsStateWithLifecycle(initialValue = null)
 
     // TV starts on Home (hero + shelves); phone and tablet start on Live TV as before.
     val backStack = rememberNavBackStack(Home)
@@ -100,7 +100,7 @@ fun MainNavigation() {
     // empty the stack and crash with "NavDisplay backstack cannot be empty".
     val pop: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
     // TV tab bar: Favourites tab only exists once there is a favourite. A State, read only inside TopLevel.
-    val favState = mainViewModel.favoriteChannels.collectAsState()
+    val favState = mainViewModel.favoriteChannels.collectAsStateWithLifecycle()
     val hasFavorites = remember { derivedStateOf { favState.value.isNotEmpty() } }
     val onTvTab: (TvTab) -> Unit = { tab ->
         val sel = mainViewModel.selectedGroup.value
@@ -141,9 +141,9 @@ fun MainNavigation() {
         }
     }
 
-    val autoplayLastChannel by settingsManager.autoplayLastChannelFlow.collectAsState(initial = null)
-    val lastChannelId by settingsManager.lastChannelIdFlow.collectAsState(initial = null)
-    val lastChannelGroup by settingsManager.lastChannelGroupFlow.collectAsState(initial = null)
+    val autoplayLastChannel by settingsManager.autoplayLastChannelFlow.collectAsStateWithLifecycle(initialValue = null)
+    val lastChannelId by settingsManager.lastChannelIdFlow.collectAsStateWithLifecycle(initialValue = null)
+    val lastChannelGroup by settingsManager.lastChannelGroupFlow.collectAsStateWithLifecycle(initialValue = null)
     // Saveable: an activity recreate (app language, device type) must not autoplay over Settings.
     val hasAutoPlayed = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     // Autoplay asks for the channel load once; a load that ends empty then falls through to home.
@@ -151,8 +151,8 @@ fun MainNavigation() {
     // Use the COLLAPSED (display) list the player actually navigates, and wait for it to be populated
     // before autoplaying — otherwise autoplay fired against the raw list (wrong index) or before the
     // collapse ran (0 channels), which is what caused the black "0 channels / Loading…" screen on boot.
-    val allChannels by mainViewModel.displayChannels.collectAsState()
-    val isLoading by mainViewModel.isLoading.collectAsState()
+    val allChannels by mainViewModel.displayChannels.collectAsStateWithLifecycle()
+    val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
 
     androidx.compose.runtime.LaunchedEffect(autoplayLastChannel, lastChannelId, allChannels, isLoading) {
         android.util.Log.d("Autoplay", "on=$autoplayLastChannel last=$lastChannelId list=${allChannels.size} loading=$isLoading done=${hasAutoPlayed.value}")
@@ -265,9 +265,9 @@ fun MainNavigation() {
     //  - not chosen yet (first boot) -> Setup chooser
     //  - "phone" -> OTP LoginScreen (with a way back to the chooser)
     //  - "server" -> ServerSetupScreen (pull shared credentials)
-    val setupMode by settingsManager.setupModeFlow.collectAsState(initial = SETUP_LOADING)
+    val setupMode by settingsManager.setupModeFlow.collectAsStateWithLifecycle(initialValue = SETUP_LOADING)
     // Simple / Advanced (Settings → Mode); not chosen = Advanced.
-    val uiMode by settingsManager.uiModeFlow.collectAsState(initial = null)
+    val uiMode by settingsManager.uiModeFlow.collectAsStateWithLifecycle(initialValue = null)
 
     if (jioEnabled == null) {
         LoadingScreen()
@@ -333,7 +333,7 @@ fun MainNavigation() {
                   }
                 }
                 entry<Main> {
-                  val selGroup by mainViewModel.selectedGroup.collectAsState()
+                  val selGroup by mainViewModel.selectedGroup.collectAsStateWithLifecycle()
                   val tvTab = if (selGroup == MainViewModel.GROUP_FAVORITES) TvTab.Favorites else TvTab.Live
                   TopLevel(tvTab, onTvTab, hasFavorites) { m ->
                     MainScreen(
@@ -423,11 +423,11 @@ private fun PlayerForChannel(
     onRemoteScreen: (com.rcx.tv.data.RemoteAction) -> Unit = {},
     isActive: Boolean = true,
 ) {
-    val groups by mainViewModel.groups.collectAsState()
+    val groups by mainViewModel.groups.collectAsStateWithLifecycle()
     // Reactive (not a one-shot snapshot) so if the player is opened while the collapsed
     // list is still being built, it recomposes and fills in — no more Settings-and-back
     // workaround to recover from a "0 channels" launch.
-    val allChannels by mainViewModel.displayChannels.collectAsState()
+    val allChannels by mainViewModel.displayChannels.collectAsStateWithLifecycle()
 
     // Memoize the expensive per-group grouping + index lookups so they run once per
     // channel-list change, not on every recomposition (this was a real source of
@@ -440,7 +440,7 @@ private fun PlayerForChannel(
         if (group != null) mainViewModel.getChannelsByGroup(group)
         else allChannels
     }
-    val catPrefs by mainViewModel.categoryPrefs.collectAsState()
+    val catPrefs by mainViewModel.categoryPrefs.collectAsStateWithLifecycle()
     val playerGroups = remember(groups, allChannels, catPrefs) {
         val base = if (mainViewModel.favoriteOrder.value.isEmpty()) groups else listOf(MainViewModel.GROUP_FAVORITES) + groups
         catPrefs.arrange(base, MainViewModel.GROUP_ALL)
