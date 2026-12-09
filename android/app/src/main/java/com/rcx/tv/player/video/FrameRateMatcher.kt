@@ -49,6 +49,21 @@ class FrameRateMatcher(
     private var released = false
     private var waitingForModeId = -1
 
+    /** elapsedRealtime of the last display/surface rate change we asked for (or saw complete); 0 = never. */
+    @Volatile var lastDisplayChangeAtMs: Long = 0L
+        private set
+
+    /**
+     * True while a display-mode / frame-rate change we caused is in flight or just finished. During an HDMI
+     * re-sync Fire OS / the TV (HDMI-CEC) can send a media pause/stop to the active session; the player uses
+     * this to tell that apart from a real user pause.
+     */
+    fun inDisplayChangeWindow(windowMs: Long = DISPLAY_CHANGE_WINDOW_MS): Boolean =
+        waitingForModeId >= 0 ||
+            (lastDisplayChangeAtMs != 0L && android.os.SystemClock.elapsedRealtime() - lastDisplayChangeAtMs < windowMs)
+
+    private fun markDisplayChange() { lastDisplayChangeAtMs = android.os.SystemClock.elapsedRealtime() }
+
     private val applyRunnable = Runnable { pendingRate?.let { apply(it) } }
     private val timeoutRunnable = Runnable { onSwitchTimeout() }
 
@@ -125,6 +140,7 @@ class FrameRateMatcher(
         val cur = d.mode.toInfo()
         val target = FrameRateLogic.chooseMode(d.supportedModes.map { it.toInfo() }, cur, rate)
         appliedRate = rate
+        markDisplayChange()
         if (Build.VERSION.SDK_INT >= 30) setSurfaceFrameRate(rate)
         if (target == null || target.id == cur.id) {
             _state.value = State.Matched(cur.refreshRate)
@@ -143,6 +159,7 @@ class FrameRateMatcher(
         main.removeCallbacks(timeoutRunnable)
         waitingForModeId = -1
         failures = 0
+        markDisplayChange()
         displayManager.unregisterDisplayListener(displayListener)
         _state.value = State.Matched(display()?.refreshRate ?: 0f)
     }
@@ -170,6 +187,7 @@ class FrameRateMatcher(
             displayManager.unregisterDisplayListener(displayListener)
         }
         if (appliedRate != null) {
+            markDisplayChange()
             setPreferredMode(0)
             if (Build.VERSION.SDK_INT >= 30) setSurfaceFrameRate(0f)
         }
@@ -206,6 +224,7 @@ class FrameRateMatcher(
     private fun Display.Mode.toInfo() = DisplayModeInfo(modeId, physicalWidth, physicalHeight, refreshRate)
 
     companion object {
+        const val DISPLAY_CHANGE_WINDOW_MS = 8_000L
         private const val TAG = "FrameRateMatcher"
         const val DEBOUNCE_MS = 1_500L
         const val SWITCH_TIMEOUT_MS = 2_500L

@@ -1288,16 +1288,29 @@ fun TvPlayerScreen(
     // MediaSession while the player is up: Google Assistant ("pause"), headset / Bluetooth media keys and
     // the Android TV "now playing" card. Media keys the player's own key handling consumes never reach it;
     // D-pad / OK aren't media keys. Play / pause go through setPaused, so they count as a user pause.
+    // An HDMI mode switch (frame-rate matching) can make Fire OS / the TV (HDMI-CEC) send a pause or stop to the
+    // active session or as a media key. That is not the user: ignore it while our display change is in flight
+    // or just finished (FrameRateMatcher.inDisplayChangeWindow), and keep playing. Logged so a logcat shows it.
+    fun externalPause(source: String): Boolean {
+        val m = frameMatcherState.value
+        if (m != null && m.inDisplayChangeWindow()) {
+            android.util.Log.i("RcxPlayer", "ignored external pause from $source during display mode switch")
+            if (!userPaused) exoPlayer.play()
+            return true
+        }
+        android.util.Log.i("RcxPlayer", "pause from $source")
+        return false
+    }
     val sessionCalls = rememberUpdatedState(object {
-        fun paused(p: Boolean) = setPaused(p)
+        fun paused(p: Boolean, source: String) { if (p && externalPause(source)) return; setPaused(p) }
         fun retry() = doRetry()
     })
     DisposableEffect(exoPlayer) {
         val player = object : androidx.media3.common.ForwardingPlayer(exoPlayer) {
-            override fun play() = sessionCalls.value.paused(false)
-            override fun pause() = sessionCalls.value.paused(true)
-            override fun setPlayWhenReady(playWhenReady: Boolean) = sessionCalls.value.paused(!playWhenReady)
-            override fun stop() = sessionCalls.value.paused(true)
+            override fun play() = sessionCalls.value.paused(false, "session.play")
+            override fun pause() = sessionCalls.value.paused(true, "session.pause")
+            override fun setPlayWhenReady(playWhenReady: Boolean) = sessionCalls.value.paused(!playWhenReady, "session.setPlayWhenReady")
+            override fun stop() = sessionCalls.value.paused(true, "session.stop")
             // Play from idle (stopped / error): load a fresh URL and token, never the stale source.
             override fun prepare() = sessionCalls.value.retry()
         }
@@ -1792,12 +1805,13 @@ fun TvPlayerScreen(
                         Key.ChannelUp, Key.MediaNext, Key.PageUp -> { if (!panel) doZap(1, held); true }
                         Key.ChannelDown, Key.MediaPrevious, Key.PageDown -> { if (!panel) doZap(-1, held); true }
                         Key.MediaPlayPause -> {
+                            if (!userPaused && externalPause("key.MEDIA_PLAY_PAUSE")) return@onPreviewKeyEvent true
                             setPaused(!userPaused)
                             ui.openControls()
                             true
                         }
                         Key.MediaPlay -> { setPaused(false); true }
-                        Key.MediaPause -> { setPaused(true); ui.openControls(); true }
+                        Key.MediaPause -> { if (!externalPause("key.MEDIA_PAUSE")) { setPaused(true); ui.openControls() }; true }
                         Key.MediaFastForward, Key.MediaRewind -> {
                             if (ts.seekable && !panel) {
                                 val base = if (ts.atLive && !ts.vod) ts.spanMs else ts.positionMs
