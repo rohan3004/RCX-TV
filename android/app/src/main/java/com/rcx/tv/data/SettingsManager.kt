@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 // A corrupt settings file (power cut mid-write on a TV box) resets to defaults instead of crashing every launch.
@@ -21,8 +22,22 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     corruptionHandler = androidx.datastore.core.handlers.ReplaceFileCorruptionHandler { androidx.datastore.preferences.core.emptyPreferences() }
 )
 
-class SettingsManager(private val context: Context) {
+/**
+ * Process singleton: `SettingsManager(context)` (below) returns the shared instance, so every screen
+ * reads through one flow graph and one decrypted-auth cache.
+ */
+fun SettingsManager(context: Context): SettingsManager = SettingsManager.get(context)
+
+class SettingsManager private constructor(private val context: Context, @Suppress("UNUSED_PARAMETER") marker: Unit) {
     companion object {
+        @Volatile private var instance: SettingsManager? = null
+
+        /** The shared instance (built on first use, from the application context). */
+        fun get(context: Context): SettingsManager =
+            instance ?: synchronized(this) {
+                instance ?: SettingsManager(context.applicationContext, Unit).also { instance = it }
+            }
+
         private val DEFAULT_LANGUAGE = stringPreferencesKey("default_language")
         private val DEFAULT_QUALITY = stringPreferencesKey("default_quality")
         private val HARDWARE_DECODER = booleanPreferencesKey("hardware_decoder")
@@ -133,7 +148,7 @@ class SettingsManager(private val context: Context) {
 
     val setupModeFlow: Flow<String?> = context.dataStore.data.map { SetupMode.normalize(it[SETUP_MODE]) }.distinctUntilChanged()
     val serverUrlFlow: Flow<String> = context.dataStore.data.map { it[SERVER_URL] ?: "" }.distinctUntilChanged()
-    val serverTokenFlow: Flow<String> = context.dataStore.data.map { it.secret(SERVER_TOKEN) ?: "" }.distinctUntilChanged()
+    val serverTokenFlow: Flow<String> = context.dataStore.data.map { it.secret(SERVER_TOKEN) ?: "" }.distinctUntilChanged().flowOn(kotlinx.coroutines.Dispatchers.IO)
 
     suspend fun setSetupMode(mode: String?) {
         context.dataStore.edit { prefs ->
@@ -358,22 +373,43 @@ class SettingsManager(private val context: Context) {
         p[FAVORITES_UPDATED_AT] = com.rcx.tv.sync.FavoritesSync.nextStamp(p[FAVORITES_UPDATED_AT] ?: 0L, System.currentTimeMillis())
     }
 
-    val authDataFlow: Flow<JioApiClient.AuthData?> = context.dataStore.data.map { preferences ->
-        val ssoToken = preferences.secret(AUTH_SSO_TOKEN)
-        if (ssoToken.isNullOrEmpty()) {
-            null
-        } else {
-            JioApiClient.AuthData(
-                ssoToken = ssoToken,
-                authToken = preferences.secret(AUTH_AUTH_TOKEN) ?: "",
-                crmid = preferences.secret(AUTH_CRMID) ?: "",
-                uniqueId = preferences.secret(AUTH_UNIQUE_ID) ?: "",
-                deviceId = preferences.secret(AUTH_DEVICE_ID) ?: "",
-                userId = preferences.secret(AUTH_USER_ID) ?: "",
-                refreshToken = preferences.secret(AUTH_REFRESH_TOKEN) ?: ""
-            )
-        }
+    /** The seven sealed (still encrypted) auth values; equal ciphertext means equal auth, so no decrypt is needed. */
+    private data class RawAuth(val v: List<String?>)
+
+    private val authCacheLock = Any()
+    private var cachedRawAuth: RawAuth? = null
+    private var cachedAuth: JioApiClient.AuthData? = null
+
+    private fun rawAuth(p: Preferences) = RawAuth(listOf(
+        p[AUTH_SSO_TOKEN], p[AUTH_AUTH_TOKEN], p[AUTH_CRMID], p[AUTH_UNIQUE_ID],
+        p[AUTH_DEVICE_ID], p[AUTH_USER_ID], p[AUTH_REFRESH_TOKEN]
+    ))
+
+    /** Decrypts (Keystore IPC, so never call on Main) only when the stored ciphertext changed; saves and clears change it. */
+    private fun decryptAuthCached(raw: RawAuth, p: Preferences): JioApiClient.AuthData? {
+        synchronized(authCacheLock) { if (raw == cachedRawAuth) return cachedAuth }
+        val sso = p.secret(AUTH_SSO_TOKEN)
+        val auth = if (sso.isNullOrEmpty()) null else JioApiClient.AuthData(
+            ssoToken = sso,
+            authToken = p.secret(AUTH_AUTH_TOKEN) ?: "",
+            crmid = p.secret(AUTH_CRMID) ?: "",
+            uniqueId = p.secret(AUTH_UNIQUE_ID) ?: "",
+            deviceId = p.secret(AUTH_DEVICE_ID) ?: "",
+            userId = p.secret(AUTH_USER_ID) ?: "",
+            refreshToken = p.secret(AUTH_REFRESH_TOKEN) ?: ""
+        )
+        synchronized(authCacheLock) { cachedRawAuth = raw; cachedAuth = auth }
+        return auth
     }
+
+    val authDataFlow: Flow<JioApiClient.AuthData?> = context.dataStore.data
+        .map { rawAuth(it) to it }
+        .distinctUntilChanged { a, b -> a.first == b.first }
+        .map { (raw, p) -> decryptAuthCached(raw, p) }
+        .flowOn(kotlinx.coroutines.Dispatchers.IO)
+
+    /** One-shot auth read for the zap path: IO dispatcher, memory-cached after the first decrypt. */
+    suspend fun currentAuth(): JioApiClient.AuthData? = authDataFlow.first()
 
     suspend fun setDefaultLanguage(language: String) {
         context.dataStore.edit { preferences ->
@@ -568,7 +604,7 @@ class SettingsManager(private val context: Context) {
         }
     }
 
-    val authMobileFlow: Flow<String> = context.dataStore.data.map { it.secret(AUTH_MOBILE) ?: "" }
+    val authMobileFlow: Flow<String> = context.dataStore.data.map { it.secret(AUTH_MOBILE) ?: "" }.distinctUntilChanged().flowOn(kotlinx.coroutines.Dispatchers.IO)
 
     suspend fun setAuthMobile(mobile: String) {
         context.dataStore.edit { it.putSecret(AUTH_MOBILE, mobile) }

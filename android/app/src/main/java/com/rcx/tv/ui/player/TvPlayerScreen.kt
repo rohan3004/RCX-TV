@@ -174,10 +174,17 @@ fun TvPlayerScreen(
     val zapT = remember { object {
         var t0 = 0L; var url = 0L; var prep = 0L; var ready = 0L; var keys = 0L
         var ch = ""; var via = ""; var reload = false; var open = false
+        // Reference for the in-memory stats: the key press when there was one, else load start.
+        var statsT0 = 0L
         fun ms(t: Long) = if (t == 0L) "-" else "${t - t0}"
         fun log(frame: Long) {
             if (!open) return
             open = false
+            val ref = if (statsT0 != 0L) statsT0 else t0
+            fun st(t: Long) = if (t == 0L) 0L else t - ref
+            com.rcx.tv.player.ZapStats.record(com.rcx.tv.player.ZapStats.Sample(
+                channel = ch, via = via, urlMs = st(url), prepareMs = st(prep), readyMs = st(ready),
+                firstFrameMs = st(frame), atMs = frame))
             android.util.Log.i("ZapTime", "ch=$ch via=$via${if (reload) " reload" else ""} url=${ms(url)} prepare=${ms(prep)} " +
                 "drmKeys=${ms(keys)} ready=${ms(ready)} firstFrame=${ms(frame)} ms")
         }
@@ -449,7 +456,7 @@ fun TvPlayerScreen(
                 is com.rcx.tv.player.PlaybackRecovery.Action.RefreshToken -> {
                     val ch = playingRef.value
                     if (ch != null && !com.rcx.tv.data.CustomPlaylist.isCustom(ch.channelNumber)) {
-                        val auth = settingsManager.authDataFlow.first()
+                        val auth = settingsManager.currentAuth()
                         if (auth != null) com.rcx.tv.data.suspendRunCatching {
                             com.rcx.tv.data.JioApiClient.refreshCredentials(context, failedAuthToken = auth.authToken)
                         }
@@ -622,7 +629,8 @@ fun TvPlayerScreen(
                 reload = this.ch == ch.channelNumber.toString() && open.not() && t0 != 0L
                 t0 = android.os.SystemClock.elapsedRealtime(); url = 0L; prep = 0L; ready = 0L; keys = 0L
                 this.ch = ch.channelNumber.toString(); via = ""; open = true
-            } else zapT.open = false
+                statsT0 = com.rcx.tv.player.ZapStats.begin(t0)
+            } else { zapT.open = false; com.rcx.tv.player.ZapStats.abandon() }
             // Persist the representative (logical) channel for autoplay, not the language sibling, and
             // move it to the front of "Recent". These are DataStore disk writes, so they run in their
             // own child coroutine AFTER prepare() (or once the load has failed) instead of being
@@ -640,19 +648,27 @@ fun TvPlayerScreen(
                 delay(ZapHoldSettleMs)
                 zapHold.repeat = false
             }
-            exoPlayer.stop()
-            exoPlayer.clearMediaItems()
-            // After stop/clear: their (synchronous) IDLE callback would clear it again.
+            // The old stream keeps playing while auth (memory-cached, off-main) and the stream URL
+            // resolve; it is stopped only when the new source is ready to replace it (or on failure),
+            // so the stop/decoder teardown no longer sits in front of the network round trip.
             isBuffering = true
+            fun stopOld() {
+                exoPlayer.stop()
+                exoPlayer.clearMediaItems()
+                // After stop/clear: their (synchronous) IDLE callback would clear it again.
+                isBuffering = true
+            }
 
             // Own-playlist channels need no Jio sign-in (their streams never go to Jio).
-            val authData = settingsManager.authDataFlow.first()
+            val authData = settingsManager.currentAuth()
                 ?: if (com.rcx.tv.data.CustomPlaylist.isCustom(ch.channelNumber)) com.rcx.tv.data.JioApiClient.AuthData("", "", "", "", "", "") else null
 
             if (authData == null) {
                 android.util.Log.e("TvPlayer", "Missing auth data")
+                stopOld()
                 persistLastChannel()
                 isBuffering = false
+                com.rcx.tv.player.ZapStats.abandon()
                 playbackError = PlayerError(R.string.player_err_not_signed_in, ErrorAction.Settings)
                 return@LaunchedEffect
             }
@@ -678,6 +694,8 @@ fun TvPlayerScreen(
             if (result.isSuccess) {
                 val streamData = result.getOrNull()!!
                 val finalUrl = streamData.streamUrl
+                // Before the shared token / header holders change, so the old stream's requests never see them.
+                stopOld()
                 zapT.url = android.os.SystemClock.elapsedRealtime(); zapT.via = streamData.via
 
                 // Seed the token holder so the ResolvingDataSource and refresh loop have the current token.
@@ -751,9 +769,11 @@ fun TvPlayerScreen(
                     // A track override belongs to one stream; a new stream picks by preferred language.
                     exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
                         .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_AUDIO).build()
-                    exoPlayer.setMediaSource(mediaSource)
-                    if (resumeMs > 0) exoPlayer.seekTo(resumeMs) // catch-up: same replay, same place
-                    exoPlayer.prepare()
+                    com.rcx.tv.player.ZapStats.section("rcx.zap.prepare") {
+                        exoPlayer.setMediaSource(mediaSource)
+                        if (resumeMs > 0) exoPlayer.seekTo(resumeMs) // catch-up: same replay, same place
+                        exoPlayer.prepare()
+                    }
                     zapT.prep = android.os.SystemClock.elapsedRealtime()
                     // Never un-pause the user, nor start sound behind Settings/Guide or in the background.
                     exoPlayer.playWhenReady = !userPaused && isActiveState.value &&
@@ -768,7 +788,8 @@ fun TvPlayerScreen(
                 android.util.Log.e("TvPlayer", "Failed to fetch stream: $fetchErr")
                 // No stream for this channel: drop the old one so its last frame doesn't sit under the
                 // new channel's name and error (issue #4).
-                withContext(kotlinx.coroutines.Dispatchers.Main) { exoPlayer.clearMediaItems() }
+                withContext(kotlinx.coroutines.Dispatchers.Main) { stopOld(); isBuffering = false }
+                com.rcx.tv.player.ZapStats.abandon()
                 // Jio refusing the channel, or its stream being gone from the CDN, won't fix itself in
                 // the next few seconds — say so at once instead of retrying 5x and then blaming the login.
                 if (cu != null && fetchEx !is com.rcx.tv.data.JioApiClient.SessionExpiredException &&
@@ -871,7 +892,7 @@ fun TvPlayerScreen(
             // only re-runs failing refreshes every minute. The user's OK press reloads the stream.
             // Same when the player is stopped (background / standby): the return loads a fresh stream.
             if (playbackError != null || exoPlayer.playbackState == Player.STATE_IDLE) continue
-            val authData = settingsManager.authDataFlow.first() ?: continue
+            val authData = settingsManager.currentAuth() ?: continue
             val res = if (cu != null) com.rcx.tv.data.JioApiClient.getStreamUrl(
                 context, cu.channelNumber.toString(), authData, catchup = cu.toParams(), useCache = false
             ) else com.rcx.tv.data.JioApiClient.getStreamUrl(
@@ -896,22 +917,33 @@ fun TvPlayerScreen(
     }
 
     // ─── Zap prefetch (player/ZapController.kt) ───
-    // Once the channel is READY (and has settled 1.5 s inside the controller), resolve the stream URL of
+    // Once the channel is READY (the controller waits 300 ms more), resolve the stream URL of
     // the channel a zap up and a zap down would land on (same wrap-around as doZap, same language feed
     // the zap would pick), so that zap skips the geturl round trip. Bounded, cancellable, with backoff.
-    val zap = remember { com.rcx.tv.player.ZapController.forJio(context, scope) { settingsManager.authDataFlow.first() } }
+    val zap = remember { com.rcx.tv.player.ZapController.forJio(context, scope) { settingsManager.currentAuth() } }
     DisposableEffect(zap) { onDispose { zap.close() } }
     LaunchedEffect(exoPlayer, playingChannel, currentChannels, currentIndex, prefsLoaded, streamRefreshTrigger, playbackError) {
         val playing = playingChannel ?: return@LaunchedEffect
         zap.cancel() // a stale batch (previous channel) must not keep running while this one loads
         if (!prefsLoaded || playbackError != null) return@LaunchedEffect
-        while (exoPlayer.playbackState != Player.STATE_READY) delay(250)
+        while (exoPlayer.playbackState != Player.STATE_READY) delay(50) // start the pre-resolve right at READY
         val list = currentChannels
         val neighbours = com.rcx.tv.data.zapNeighbourIndices(currentIndex, list.size)
             .mapNotNull { list.getOrNull(it) }
             .map { ch -> variantsFor(ch.id).firstOrNull { it.langCode == language }?.channel ?: ch }
             .map { it.channelNumber.toString() }
         zap.onChannelChanged(playing.channelNumber.toString(), neighbours)
+    }
+
+    // Channel list / browse panel: the channel under the cursor is the likely next pick. Resolve it once
+    // the cursor rests for 250 ms (no request per step while scrolling fast).
+    LaunchedEffect(ui.overlay, ui.browseGroup, ui.browseIndex, playbackError) {
+        if (ui.overlay != PlayerOverlay.Browse || playbackError != null) return@LaunchedEffect
+        delay(250)
+        val ch = resolveGroup(ui.browseGroup ?: MainViewModel.GROUP_ALL).getOrNull(ui.browseIndex) ?: return@LaunchedEffect
+        if (ch.id == currentChannel?.id) return@LaunchedEffect
+        val target = variantsFor(ch.id).firstOrNull { it.langCode == language }?.channel ?: ch
+        zap.preResolve(target.channelNumber.toString())
     }
 
     // Recorded-schedule channels: start at the scheduled position, move on at the programme end.
@@ -1140,6 +1172,7 @@ fun TvPlayerScreen(
         val n = currentChannels.size
         if (n == 0) return
         zapHold.repeat = held
+        com.rcx.tv.player.ZapStats.keyPressed()
         replay = null; replayEnded = false // catch-up: a zap goes to the live neighbour
         userPaused = false // a channel the user picked always starts playing
         currentIndex = ((currentIndex + delta) % n + n) % n
@@ -1149,6 +1182,7 @@ fun TvPlayerScreen(
     fun doTune(group: String?, index: Int) {
         val list = if (group == currentGroup) currentChannels else resolveGroup(group)
         if (list.isEmpty()) return
+        com.rcx.tv.player.ZapStats.keyPressed()
         replay = null; replayEnded = false // catch-up: tuning anywhere is live
         userPaused = false
         zapHold.repeat = false

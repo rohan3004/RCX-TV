@@ -30,7 +30,8 @@ import kotlinx.coroutines.withContext
  *   [maxBackoffMs]); the worker also waits that long before starting its next id, so a dead network
  *   isn't hammered. A success clears the id's failures. [onNetworkChanged] clears all backoff.
  * - **Settles first**: nothing starts until the channel has been playing for [settleMs], so rapid
- *   zapping (key held down) never fires requests for channels the user is skipping past.
+ *   zapping (key held down) never fires requests for channels the user is skipping past. 300 ms: the
+ *   request is one small HTTP call for the two nearest neighbours only.
  *
  * The actual resolve is injected as [prefetch] (returns true when a usable URL is cached), which keeps
  * this class free of Android types for unit tests. Use [forJio] in the app.
@@ -39,7 +40,7 @@ class ZapController(
     scope: CoroutineScope,
     private val prefetch: suspend (channelId: String) -> Boolean,
     maxConcurrency: Int = 1,
-    private val settleMs: Long = 1_500,
+    private val settleMs: Long = 300,
     private val baseBackoffMs: Long = 2_000,
     private val maxBackoffMs: Long = 60_000,
     private val nowMs: () -> Long = { System.nanoTime() / 1_000_000 },
@@ -68,6 +69,20 @@ class ZapController(
         }
     }
 
+    private var focusJob: Job? = null
+
+    /**
+     * The user focused [channelId] in the channel list / browse panel: resolve it now (after the
+     * caller's own debounce), without the settle delay. Replaces any earlier focus request; does not
+     * touch the neighbour batch.
+     */
+    fun preResolve(channelId: String) {
+        synchronized(lock) {
+            focusJob?.cancel()
+            focusJob = scope.launch { resolveAll(listOf(channelId)) }
+        }
+    }
+
     /** Convenience: neighbours are the zap up/down targets of [index] in [channelIds] (wrapping). */
     fun onChannelChanged(channelIds: List<String>, index: Int) {
         val playing = channelIds.getOrNull(index) ?: return cancel()
@@ -76,7 +91,7 @@ class ZapController(
 
     /** Cancels pending/in-flight work (e.g. playback stopped or an error is being handled). */
     fun cancel() {
-        synchronized(lock) { batch?.cancel(); batch = null }
+        synchronized(lock) { batch?.cancel(); batch = null; focusJob?.cancel(); focusJob = null }
     }
 
     /** Forget all failures, e.g. after the network or the login changed. */
@@ -91,6 +106,10 @@ class ZapController(
 
     private suspend fun runBatch(ids: List<String>) {
         delay(settleMs)
+        resolveAll(ids)
+    }
+
+    private suspend fun resolveAll(ids: List<String>) {
         coroutineScope {
             for (id in ids) {
                 if (!claim(id)) continue
