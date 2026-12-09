@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import com.rcx.tv.data.Channel
 import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.RcxIcons
 import com.rcx.tv.ui.components.JText
 import com.rcx.tv.ui.components.RcxClickable
 import com.rcx.tv.ui.components.formatTime
@@ -63,6 +62,8 @@ internal data class OptionsModel(
     val paused: Boolean,
     val showRefresh: Boolean,
     val refreshing: Boolean,
+    /** "Stats for nerds" overlay is on. */
+    val statsOn: Boolean = false,
 )
 
 /** Player actions the overlays can trigger. */
@@ -77,6 +78,10 @@ internal interface PlayerActions {
     fun pickSleep(minutes: Int)
     fun togglePause()
     fun openChannelList()
+    /** The programme guide (or the channel list when the guide is off). */
+    fun openGuide() {}
+    /** Show or hide the stats-for-nerds overlay. */
+    fun toggleStats() {}
     fun openSettings()
     fun refreshLogin()
     fun zap(delta: Int)
@@ -146,6 +151,7 @@ internal fun OptionsPanel(
             OptionsPage.Aspect -> stringResource(R.string.player_aspect)
             OptionsPage.Voice -> stringResource(R.string.player_voice_boost)
             OptionsPage.Sleep -> stringResource(R.string.player_sleep_timer)
+            OptionsPage.Audio, OptionsPage.Picture, OptionsPage.More, OptionsPage.Help -> stringResource(R.string.player_options)
         }
         JText(title, 28.sp, weight = FontWeight.Bold)
         if (channel != null) {
@@ -205,7 +211,7 @@ internal fun OptionsPanel(
                     OptionsPage.Aspect -> ASPECT_OPTIONS.map { it.first.toString() to stringResource(it.second) } to (when (model.aspect) { 1 -> 3; 2 -> 4; else -> model.aspect }).toString()
                     OptionsPage.Voice -> VOICE_OPTIONS.map { it.first.toString() to stringResource(it.second) } to model.voice.toString()
                     OptionsPage.Sleep -> SLEEP_OPTIONS.map { it.toString() to sleepLabel(it) } to model.sleep.toString()
-                    OptionsPage.Main -> emptyList<Pair<String, String>>() to ""
+                    else -> emptyList<Pair<String, String>>() to ""
                 }
                 val curIndex = choices.indexOfFirst { it.first == cur }.coerceAtLeast(0)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -220,7 +226,7 @@ internal fun OptionsPanel(
                                 OptionsPage.Aspect -> actions.pickAspect(value.toInt())
                                 OptionsPage.Voice -> actions.pickVoice(value.toInt())
                                 OptionsPage.Sleep -> actions.pickSleep(value.toInt())
-                                OptionsPage.Main -> {}
+                                else -> {}
                             }
                             done()
                         }
@@ -232,7 +238,7 @@ internal fun OptionsPanel(
 }
 
 @Composable
-private fun OptionRow(label: String, value: String, h: Dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun OptionRow(label: String, value: String, h: Dp, modifier: Modifier = Modifier, chevron: Boolean = false, onClick: () -> Unit) {
     val c = Rcx.colors
     val big = h >= 64.dp // TV sheet rows: larger type, rounder focus pill
     RcxClickable(
@@ -243,13 +249,14 @@ private fun OptionRow(label: String, value: String, h: Dp, modifier: Modifier = 
         Row(Modifier.fillMaxWidth().padding(horizontal = if (big) 20.dp else 16.dp, vertical = 8.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
             JText(label, if (big) 22.sp else 18.sp, color = if (focused) c.invTx else c.tx, weight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 2)
             if (value.isNotEmpty()) JText(value, if (big) 20.sp else 16.sp, Modifier.widthIn(max = 220.dp).padding(start = 12.dp), color = if (focused) c.invTx else c.t2, maxLines = 2)
+            if (chevron) Icon(RcxIcons.ChevronRight, contentDescription = null, tint = if (focused) c.invTx else c.t2, modifier = Modifier.padding(start = 8.dp).size(22.dp))
         }
     }
 }
 
 /** A fact, not a choice (one language only): never focusable, so the D-pad skips it. */
 @Composable
-private fun InfoRow(label: String, value: String, h: Dp) {
+internal fun InfoRow(label: String, value: String, h: Dp) {
     val c = Rcx.colors
     val big = h >= 64.dp
     Row(Modifier.fillMaxWidth().heightIn(min = h).padding(horizontal = if (big) 20.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -259,7 +266,7 @@ private fun InfoRow(label: String, value: String, h: Dp) {
 }
 
 @Composable
-private fun ChoiceRow(label: String, selected: Boolean, h: Dp, modifier: Modifier, onClick: () -> Unit) {
+internal fun ChoiceRow(label: String, selected: Boolean, h: Dp, modifier: Modifier, onClick: () -> Unit) {
     val c = Rcx.colors
     val big = h >= 64.dp
     RcxClickable(
@@ -271,7 +278,7 @@ private fun ChoiceRow(label: String, selected: Boolean, h: Dp, modifier: Modifie
         Row(Modifier.fillMaxWidth().padding(horizontal = if (big) 20.dp else 16.dp, vertical = 8.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
             JText(label, if (big) 22.sp else 18.sp, color = fg, weight = if (selected) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f), maxLines = 2)
             if (selected) {
-                Icon(Icons.Default.Check, contentDescription = null, tint = if (focused) c.invTx else c.acc, modifier = Modifier.size(20.dp))
+                Icon(RcxIcons.Check, contentDescription = null, tint = if (focused) c.invTx else c.acc, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(6.dp))
                 JText(stringResource(R.string.player_current), 14.sp, color = if (focused) c.invTx else c.t2)
             }
@@ -321,4 +328,4 @@ internal fun QuickMenu(
 }
 
 @Composable
-private fun onOff(on: Boolean) = stringResource(if (on) R.string.common_on else R.string.common_off)
+internal fun onOff(on: Boolean) = stringResource(if (on) R.string.common_on else R.string.common_off)

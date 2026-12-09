@@ -148,4 +148,17 @@
     <string name="player_quality_badge_hd">HD</string>
     <string name="player_quality_badge_fhd">Full HD</string>
     <string name="player_quality_badge_4k">4K</string>
+
+    <!-- Player controls overlay: action row, side sheets, hint, up next -->
+    <string name="player_ctl_audio">ऑडियो</string>
+    <string name="player_ctl_picture">तस्वीर</string>
+    <string name="player_ctl_guide">गाइड</string>
+    <string name="player_ctl_start_over">शुरू से देखें</string>
+    <string name="player_sheet_audio">ऑडियो और भाषा</string>
+    <string name="player_sheet_picture">तस्वीर</string>
+    <string name="player_remote_help">रिमोट सहायता</string>
+    <string name="player_help_done">समझ गया</string>
+    <string name="player_hint_controls">कंट्रोल</string>
+    <string name="player_controls_hint">▲▼ चैनल बदलें   ◀ चैनल   ▶ विकल्प   OK दबाए रखें: क्विक मेन्यू</string>
+    <string name="player_up_next">आगे %1$s  %2$s</string>
 </resources>

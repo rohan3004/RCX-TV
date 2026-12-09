@@ -31,6 +31,9 @@ internal fun TvPausedBadge(ui: PlayerUi, modifier: Modifier) {
 internal fun isScheduleFileUrl(url: String): Boolean =
     url.contains("slivcdn.com", ignoreCase = true) || url.contains("partner=jiotvvod", ignoreCase = true)
 
-/** A held zap loads the stream once no further zap came for this long. */
-internal const val ZapHoldSettleMs = 300L
+/** A held or bursting zap loads the stream once no further zap came for this long. */
+internal const val ZapHoldSettleMs = 500L
+
+/** Zap presses closer together than this belong to one burst (the stream waits, the card follows). */
+internal const val ZapBurstMs = 500L
 

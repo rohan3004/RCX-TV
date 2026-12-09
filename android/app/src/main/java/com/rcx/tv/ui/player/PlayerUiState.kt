@@ -21,7 +21,18 @@ import com.rcx.tv.ui.main.MainViewModel
 enum class PlayerOverlay { None, Banner, Browse, Options, Menu, Controls }
 
 /** Pages of the right-side options panel. Sub pages are inline lists, never a separate dialog window. */
-enum class OptionsPage { Main, Language, Quality, Aspect, Voice, Sleep }
+enum class OptionsPage { Main, Language, Quality, Aspect, Voice, Sleep, Audio, Picture, More, Help }
+
+/**
+ * The page a sheet sub page returns to on Back (Audio / Picture / More are the sheet roots: Back closes
+ * the sheet and goes to the Controls). Null for the legacy options pages.
+ */
+internal fun sheetParent(page: OptionsPage): OptionsPage? = when (page) {
+    OptionsPage.Language, OptionsPage.Voice -> OptionsPage.Audio
+    OptionsPage.Quality, OptionsPage.Aspect -> OptionsPage.Picture
+    OptionsPage.Sleep, OptionsPage.Help -> OptionsPage.More
+    else -> null
+}
 
 /** The ways a failed channel is explained. Each maps to one sentence and one or two buttons. */
 enum class ErrorAction { Retry, NextChannel, Settings, GoLive }
@@ -66,6 +77,17 @@ class PlayerUi(initial: PlayerOverlay) {
     /** TV controls layer: bumped to move focus to [controlsFocusTarget] when the layer opens. */
     var controlsFocusToken by mutableIntStateOf(0)
     var controlsFocusTarget = ControlFocus.Play
+    /** The action button that gets focus when the controls open (Play/Pause, or the one that opened a sheet). */
+    var controlsFocusAction = ControlAction.PlayPause
+    /** Set when the controls come back from a side sheet (the first-run hint is not counted again). */
+    var returnedFromSheet = false
+    /** The Controls button that opened the open side sheet (null = the legacy Options panel). */
+    var sheetOrigin by mutableStateOf<ControlAction?>(null)
+
+    /** Zap feedback: the compact channel card top-left is up while this is true. */
+    var zapCard by mutableStateOf(false)
+    /** Bumped on every zap; restarts the card's hide timer. */
+    var zapToken by mutableIntStateOf(0)
     /** Which control holds focus (set by the controls themselves; read by the key handler only). */
     var focusedControl = ControlFocus.None
 
@@ -77,6 +99,7 @@ class PlayerUi(initial: PlayerOverlay) {
             val opening = overlay != PlayerOverlay.Controls
             overlay = PlayerOverlay.Controls
             bannerToken++
+            if (opening) controlsFocusAction = ControlAction.PlayPause
             if (opening || focus != ControlFocus.Play) {
                 controlsFocusTarget = focus
                 controlsFocusToken++
@@ -98,9 +121,35 @@ class PlayerUi(initial: PlayerOverlay) {
     }
 
     fun openOptions(page: OptionsPage = OptionsPage.Main) {
+        sheetOrigin = null
         optionsPage = page
         optionsEntry = page
         overlay = PlayerOverlay.Options
+    }
+
+    /** Controls button -> right-side sheet. Back returns to the Controls, focus on [origin]. */
+    fun openSheet(page: OptionsPage, origin: ControlAction) {
+        sheetOrigin = origin
+        optionsPage = page
+        optionsEntry = page
+        overlay = PlayerOverlay.Options
+    }
+
+    /** Back inside a sheet: one level up, or out to the Controls. */
+    fun sheetBack() {
+        val parent = sheetParent(optionsPage)
+        if (parent != null) optionsPage = parent else closeSheet()
+    }
+
+    /** Close the sheet and show the Controls again with focus on the button that opened it. */
+    fun closeSheet() {
+        // sheetOrigin stays set until the next open, so the sheet keeps its content while it slides out.
+        controlsFocusAction = sheetOrigin ?: ControlAction.PlayPause
+        controlsFocusTarget = ControlFocus.Play
+        controlsFocusToken++
+        returnedFromSheet = true
+        overlay = PlayerOverlay.Controls
+        bannerToken++
     }
 }
 

@@ -5,13 +5,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.Color
@@ -52,10 +49,6 @@ import androidx.tv.material3.Icon
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -73,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rcx.tv.data.Channel
 import com.rcx.tv.theme.Rcx
+import com.rcx.tv.theme.RcxIcons
 import com.rcx.tv.ui.components.JText
 import com.rcx.tv.ui.components.RcxButton
 import com.rcx.tv.ui.components.RcxClickable
@@ -90,14 +84,6 @@ private val fadeOutFast = fadeOut(tween(120))
 private val BannerHint = listOf(
     R.string.player_key_up_down to R.string.player_hint_change_channel, R.string.player_key_left to R.string.player_hint_channel_list,
     R.string.player_key_right to R.string.player_hint_options, R.string.player_key_hold_ok to R.string.player_hint_menu,
-)
-private val ControlsHint = listOf(
-    R.string.player_key_left_right to R.string.player_hint_move, R.string.player_key_up_down to R.string.player_hint_row,
-    R.string.player_key_ok to R.string.player_hint_select, R.string.player_key_back to R.string.player_hint_hide,
-)
-private val ControlsPausedHint = listOf(
-    R.string.player_key_left_right to R.string.player_hint_rewind_forward, R.string.player_key_hold to R.string.player_hint_faster,
-    R.string.player_key_ok to R.string.player_hint_play, R.string.player_key_back to R.string.player_hint_hide,
 )
 private val BrowseHint = listOf(
     R.string.player_key_left_right to R.string.player_hint_browse, R.string.player_key_ok to R.string.player_hint_watch,
@@ -268,75 +254,25 @@ internal fun TvOverlays(ui: PlayerUi, d: OverlayData) {
                 TvControls(ui, d)
             }
 
-            OptionsAndMenu(ui, d, panelWidth = 520.dp)
-        }
-    }
-}
+            // Zap feedback: a compact channel card, top-left, as soon as Up / Down is pressed. Presses in
+            // a burst only move the card; the stream loads once they stop (see doZap in TvPlayerScreen).
+            val zapToken = ui.zapToken
+            LaunchedEffect(zapToken) {
+                if (zapToken == 0) return@LaunchedEffect
+                delay(500)
+                var waited = 0
+                while (ui.curtainClosed && waited < 6_000) { delay(200); waited += 200 } // wait for the picture
+                delay(2_000)
+                ui.zapCard = false
+            }
+            AnimatedVisibility(
+                visible = ui.zapCard && ov == PlayerOverlay.None,
+                enter = fadeIn(tween(60)), exit = fadeOutFast,
+                // Below the stats-for-nerds block (top-left too) when that is on.
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 48.dp, top = if (d.model.statsOn) 230.dp else 27.dp),
+            ) { ZapCard(d.playing, d.epg) }
 
-/**
- * TV controls layer (OK on the picture): top bar (Back with a mouse, channel, Channels, Settings,
- * clock), Previous / Play-Pause / Next, then seek bar, time behind and Live, the slim show line and
- * the key hint. Focus starts on Play/Pause (or the bar when opened by seeking). Up from the centre
- * row goes to Settings, Down to the bar, Down again to Live.
- */
-@Composable
-private fun TvControls(ui: PlayerUi, d: OverlayData) {
-    val c = Rcx.colors
-    val act by rememberUpdatedState(d.actions)
-    val ts = d.timeshift
-    val paused = d.model.paused
-    val playFr = remember { FocusRequester() }
-    val barFr = remember { FocusRequester() }
-    val liveFr = remember { FocusRequester() }
-    val settingsFr = remember { FocusRequester() }
-    val token = ui.controlsFocusToken
-    LaunchedEffect(token) {
-        withFrameNanos { }
-        runCatching {
-            if (ui.controlsFocusTarget == ControlFocus.Bar && ts.seekable) barFr.requestFocus() else playFr.requestFocus()
-        }
-    }
-    val bump = remember(ui) { { ui.bannerToken++; Unit } }
-    Box(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.align(Alignment.TopStart).fillMaxWidth().padding(horizontal = 48.dp, vertical = 27.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val toCentre = Modifier.focusProperties { down = playFr }
-            if (ui.pointerChrome) OverVideoButton(stringResource(R.string.common_back), { act.leave() }, icon = Icons.AutoMirrored.Filled.ArrowBack, modifier = toCentre)
-            ControlsTitle(d.playing, 18.sp, 520.dp)
-            Spacer(Modifier.weight(1f))
-            OverVideoButton(stringResource(R.string.player_channels), { act.openChannelList() }, icon = Icons.AutoMirrored.Filled.List, modifier = toCentre)
-            OverVideoButton(
-                stringResource(R.string.common_settings), { ui.openOptions() }, icon = Icons.Filled.Settings,
-                modifier = toCentre.focusRequester(settingsFr),
-            )
-            Plaque { RcxClock(LocalNow.current) }
-        }
-        CentreControls(
-            paused = paused, buffering = d.buffering, actions = act,
-            modifier = Modifier.align(Alignment.Center),
-            side = 56.dp, main = 72.dp, gap = 48.dp,
-            playFocus = playFr, upFocus = settingsFr,
-            downFocus = if (ts.seekable) barFr else if (ts.hasLiveButton) liveFr else null,
-            onPlayFocus = { f ->
-                if (f) ui.focusedControl = ControlFocus.Play
-                else if (ui.focusedControl == ControlFocus.Play) ui.focusedControl = ControlFocus.None
-            },
-        )
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 48.dp)) {
-            SeekRow(
-                ts, act, onInteract = bump,
-                barFocus = barFr, liveFocus = liveFr, upFocus = playFr,
-                onBarFocus = { f ->
-                    if (f) ui.focusedControl = ControlFocus.Bar
-                    else if (ui.focusedControl == ControlFocus.Bar) ui.focusedControl = ControlFocus.None
-                },
-            )
-            Spacer(Modifier.height(10.dp))
-            d.playing?.let { EpgStrap(it, d.epg, TvStrap, videoHeight = ui.videoHeight, videoFps = ui.videoFps, videoBitrate = ui.videoBitrate) }
-            BottomHint(hints(if (paused && ts.seekable) ControlsPausedHint else ControlsHint))
+            OptionsAndMenu(ui, d, panelWidth = 520.dp)
         }
     }
 }
@@ -358,7 +294,7 @@ private fun BottomHint(items: List<Pair<String, String>>) {
 @Composable
 private fun PointerTopBar(playing: Channel?, onBack: () -> Unit, onOptions: () -> Unit, modifier: Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OverVideoButton(stringResource(R.string.common_back), onBack, icon = Icons.AutoMirrored.Filled.ArrowBack)
+        OverVideoButton(stringResource(R.string.common_back), onBack, icon = RcxIcons.Back)
         if (playing != null) {
             Plaque {
                 JText(
@@ -387,33 +323,6 @@ internal fun OverVideoButton(
     )
 }
 
-/**
- * Icon-only control over the video (touch): a solid #141416 plate at 80% alpha, never a scrim.
- * Always carries a contentDescription.
- */
-@Composable
-internal fun OverVideoIcon(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    description: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    size: Dp = 48.dp,
-    iconSize: Dp = 26.dp,
-) {
-    val c = Rcx.colors
-    RcxClickable(
-        onClick = onClick,
-        modifier = modifier.size(size).semantics { contentDescription = description; role = Role.Button },
-        shape = CircleShape,
-        container = StrapBg,
-    ) { focused ->
-        Icon(
-            icon, contentDescription = null, tint = if (focused) c.invTx else c.tx,
-            modifier = Modifier.align(Alignment.Center).size(iconSize),
-        )
-    }
-}
-
 /** Options panel (right) and quick menu (centre),  */
 @Composable
 internal fun OptionsAndMenu(ui: PlayerUi, d: OverlayData, panelWidth: Dp) {
@@ -425,19 +334,28 @@ internal fun OptionsAndMenu(ui: PlayerUi, d: OverlayData, panelWidth: Dp) {
             visible = ov == PlayerOverlay.Options, enter = PlayerMotion.sheetIn(reduce), exit = PlayerMotion.sheetOut(reduce),
             modifier = Modifier.align(Alignment.CenterEnd),
         ) {
-            OptionsPanel(
-                page = ui.optionsPage,
-                entry = ui.optionsEntry,
-                model = d.model,
-                channel = d.playing,
-                epg = d.epg,
-                actions = d.actions,
-                onPage = { ui.optionsPage = it },
-                onClose = { ui.overlay = PlayerOverlay.None },
-                modifier = Modifier.padding(end = 32.dp, top = 24.dp, bottom = 24.dp).width(panelWidth).fillMaxHeight()
-                    .playerPanel(RoundedCornerShape(28.dp))
-                    .padding(horizontal = 28.dp, vertical = 28.dp),
-            )
+            val panelMod = Modifier.padding(end = 32.dp, top = 24.dp, bottom = 24.dp).width(panelWidth).fillMaxHeight()
+                .playerPanel(RoundedCornerShape(28.dp))
+                .padding(horizontal = 28.dp, vertical = 28.dp)
+            if (ui.sheetOrigin != null) {
+                // Opened from the Controls row: Audio & language / Picture / More (Back returns there).
+                ControlsSheet(
+                    page = ui.optionsPage, model = d.model, channel = d.playing, actions = d.actions,
+                    onPage = { ui.optionsPage = it }, modifier = panelMod,
+                )
+            } else {
+                OptionsPanel(
+                    page = ui.optionsPage,
+                    entry = ui.optionsEntry,
+                    model = d.model,
+                    channel = d.playing,
+                    epg = d.epg,
+                    actions = d.actions,
+                    onPage = { ui.optionsPage = it },
+                    onClose = { ui.overlay = PlayerOverlay.None },
+                    modifier = panelMod,
+                )
+            }
         }
         AnimatedVisibility(
             visible = ov == PlayerOverlay.Menu, enter = PlayerMotion.pop(reduce), exit = PlayerMotion.popOut(reduce),

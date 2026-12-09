@@ -262,7 +262,7 @@ fun TvPlayerScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val isActiveState = rememberUpdatedState(isActive)
     // Held CH+/CH-/Up/Down: the zap came from a key repeat, so the load waits for the hold to end.
-    val zapHold = remember { object { var repeat = false } }
+    val zapHold = remember { object { var repeat = false; var lastAt = 0L } }
     // Non-null only when playback has failed and auto-recovery has been exhausted.
     var playbackError by remember { mutableStateOf<PlayerError?>(null) }
 
@@ -1284,12 +1284,18 @@ fun TvPlayerScreen(
     fun doZap(delta: Int, held: Boolean = false) {
         val n = currentChannels.size
         if (n == 0) return
-        zapHold.repeat = held
+        // A held key, or presses less than ZapBurstMs apart, are one burst: the channel card follows
+        // every step and the stream loads once the burst has been quiet for ZapHoldSettleMs. A single
+        // press still loads at once.
+        val at = android.os.SystemClock.uptimeMillis()
+        zapHold.repeat = held || at - zapHold.lastAt < ZapBurstMs
+        zapHold.lastAt = at
         com.rcx.tv.player.ZapStats.keyPressed()
         replay = null; replayEnded = false // catch-up: a zap goes to the live neighbour
         userPaused = false // a channel the user picked always starts playing
         currentIndex = ((currentIndex + delta) % n + n) % n
-        ui.showBanner()
+        // Clean picture: the compact channel card (top-left). Banner / Controls already show the channel.
+        if (ui.overlay == PlayerOverlay.None) { ui.zapCard = true; ui.zapToken++ } else ui.showBanner()
     }
 
     fun doTune(group: String?, index: Int) {
@@ -1425,6 +1431,7 @@ fun TvPlayerScreen(
         when {
             ui.number.isNotEmpty() -> { numberJob?.cancel(); ui.number = "" }
             ui.overlay == PlayerOverlay.Menu || ui.overlay == PlayerOverlay.Browse -> ui.overlay = PlayerOverlay.None
+            ui.overlay == PlayerOverlay.Options && ui.sheetOrigin != null -> ui.sheetBack() // sheet: up a level, then the Controls
             ui.overlay == PlayerOverlay.Options ->
                 if (ui.optionsPage != OptionsPage.Main && ui.optionsEntry == OptionsPage.Main) ui.optionsPage = OptionsPage.Main
                 else ui.overlay = PlayerOverlay.None
@@ -1488,6 +1495,11 @@ fun TvPlayerScreen(
         override fun openChannelList() {
             openBrowse()
         }
+        override fun openGuide() {
+            // The full guide when it is on; otherwise the channel list (as the Guide remote key does).
+            if (epgModeState.value) { ui.overlay = PlayerOverlay.None; onRemoteScreen(com.rcx.tv.data.RemoteAction.Guide) } else openBrowse()
+        }
+        override fun toggleStats() { scope.launch { settingsManager.setStatsOverlay(!statsOverlayOn) } }
         override fun openSettings() {
             ui.overlay = PlayerOverlay.None
             onSettings()
@@ -1638,6 +1650,7 @@ fun TvPlayerScreen(
         paused = userPaused,
         showRefresh = SetupMode.isServerBacked(playerSetupMode),
         refreshing = refreshingCreds,
+        statsOn = statsOverlayOn,
     )
 
     val overlayData = OverlayData(
@@ -1715,11 +1728,8 @@ fun TvPlayerScreen(
                     // on the seek bar, or anywhere while paused (except Prev/Next and the top bar).
                     if (!entering && !errShown && (k == Key.DirectionLeft || k == Key.DirectionRight)) {
                         val onBar = controlsUp && ui.focusedControl == ControlFocus.Bar
-                        val scrubHere = ts.scrubMs != null || onBar || when {
-                            controlsUp -> userPaused && ui.focusedControl == ControlFocus.Play
-                            clean -> userPaused
-                            else -> false
-                        }
+                        // In the Controls the arrows walk the button row; only the bar scrubs.
+                        val scrubHere = ts.scrubMs != null || onBar || (clean && userPaused)
                         if (scrubHere && ts.seekable) {
                             if (clean && down) ui.openControls(ControlFocus.Bar)
                             if (ts.scrubKey(ev, yieldAtLive = onBar, commit = ::commitSeek)) return@onPreviewKeyEvent true
@@ -1869,9 +1879,15 @@ fun TvPlayerScreen(
                         // changes channel. Live channels zap straight away.
                         Key.DirectionDown -> when (ov) {
                             PlayerOverlay.Browse -> if (browserPanel) false else { browseCategory(1); true }
+                            // Controls: Down on the button row closes them; Down on the bar of a replay
+                            // changes channel; Down on a live bar moves to the buttons.
                             PlayerOverlay.Controls ->
                                 if (replaying && ui.focusedControl == ControlFocus.Bar) {
                                     if (!held) doZap(if (upIsNext) -1 else 1, false)
+                                    true
+                                } else if (ui.focusedControl == ControlFocus.Play || ui.focusedControl == ControlFocus.Actions) {
+                                    ui.overlay = PlayerOverlay.None
+                                    ui.pointerChrome = false
                                     true
                                 } else false
                             PlayerOverlay.Options, PlayerOverlay.Menu -> false

@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -76,7 +74,7 @@ internal const val LiveToleranceMs = 8_000L
 private const val MinSeekableSpanMs = 20_000L
 
 /** Where the focus is inside the controls layer (TV). Plain bookkeeping for the key model. */
-enum class ControlFocus { None, Play, Bar }
+enum class ControlFocus { None, Play, Actions, Bar }
 
 /**
  * Timeshift state of the live stream, polled from the player (at most every 500 ms, only while the
@@ -411,7 +409,8 @@ internal fun LiveButton(ts: Timeshift, onClick: () -> Unit, modifier: Modifier =
     val label = when {
         replay -> stringResource(R.string.player_go_live)
         vod -> stringResource(R.string.player_back_to_schedule)
-        else -> stringResource(R.string.common_live)
+        atLive -> stringResource(R.string.common_live)
+        else -> stringResource(R.string.player_go_live)
     }
     val descGoLive = stringResource(R.string.player_go_live_description)
     val descOnSchedule = stringResource(R.string.player_on_schedule)
@@ -474,6 +473,10 @@ internal fun SeekRow(
     barFocus: FocusRequester? = null,
     liveFocus: FocusRequester? = null,
     upFocus: FocusRequester? = null,
+    /** Where Down from the bar / Live button goes (the Controls' action row). */
+    downFocus: FocusRequester? = null,
+    /** The Controls overlay always draws the bar (it is the point of opening it); the strap lets it hide. */
+    alwaysShow: Boolean = false,
     onBarFocus: (Boolean) -> Unit = {},
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
@@ -482,15 +485,15 @@ internal fun SeekRow(
     // Touch: a quiet bar isn't there at all, so a stray tap can't seek.
     // Derived: barQuiet reads the playback position, which must not recompose this whole row each tick.
     val barQuiet by remember(ts) { derivedStateOf { ts.barQuiet } }
-    val quiet = barQuiet && !barFocused
+    val quiet = barQuiet && !barFocused && !alwaysShow
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (ts.seekable && true) {
             LiveSeekBar(
                 ts, onCommit = { actions.seekTo(it) }, onInteract = onInteract,
                 modifier = Modifier.weight(1f).alpha(if (quiet) 0f else 1f).then(
-                    if (upFocus != null || liveFocus != null) Modifier.focusProperties {
+                    if (upFocus != null || liveFocus != null || downFocus != null) Modifier.focusProperties {
                         upFocus?.let { up = it }
-                        liveFocus?.let { down = it }
+                        (downFocus ?: liveFocus)?.let { down = it }
                     } else Modifier,
                 ),
                 focus = barFocus, onFocus = { barFocused = it; onBarFocus(it) },
@@ -506,63 +509,12 @@ internal fun SeekRow(
                 ts, onClick = { actions.goLive() },
                 modifier = Modifier
                     .then(if (liveFocus != null) Modifier.focusRequester(liveFocus) else Modifier)
-                    .then(if (upFocus != null) Modifier.focusProperties { up = upFocus } else Modifier),
+                    .then(if (upFocus != null || downFocus != null) Modifier.focusProperties {
+                        upFocus?.let { up = it }
+                        downFocus?.let { down = it }
+                    } else Modifier),
             )
         }
         trailing()
     }
-}
-
-/**
- * Previous channel · Play/Pause · Next channel, big round buttons. [playFocus] etc. are for TV.
- * While buffering, a ring runs round Play/Pause.
- */
-@Composable
-internal fun CentreControls(
-    paused: Boolean,
-    buffering: Boolean,
-    actions: PlayerActions,
-    modifier: Modifier = Modifier,
-    side: Dp = 52.dp,
-    main: Dp = 64.dp,
-    gap: Dp = 40.dp,
-    playFocus: FocusRequester? = null,
-    upFocus: FocusRequester? = null,
-    downFocus: FocusRequester? = null,
-    onPlayFocus: (Boolean) -> Unit = {},
-) {
-    val c = Rcx.colors
-    val vert = if (upFocus != null || downFocus != null) Modifier.focusProperties {
-        upFocus?.let { up = it }
-        downFocus?.let { down = it }
-    } else Modifier
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-        OverVideoIcon(PlayerIcons.SkipPrevious, stringResource(R.string.player_previous_channel), { actions.zap(-1) }, vert,
-            size = side, iconSize = side * 0.54f)
-        Box(contentAlignment = Alignment.Center) {
-            if (buffering) CircularProgressIndicator(color = c.acc, strokeWidth = 3.dp, modifier = Modifier.size(main + 6.dp))
-            OverVideoIcon(
-                if (paused) Icons.Filled.PlayArrow else PlayerIcons.Pause, stringResource(if (paused) R.string.player_play else R.string.player_pause),
-                { actions.togglePause() },
-                Modifier
-                    .then(if (playFocus != null) Modifier.focusRequester(playFocus) else Modifier)
-                    .onFocusChanged { onPlayFocus(it.isFocused) }
-                    .then(vert),
-                size = main, iconSize = main * 0.53f,
-            )
-        }
-        OverVideoIcon(PlayerIcons.SkipNext, stringResource(R.string.player_next_channel), { actions.zap(1) }, vert,
-            size = side, iconSize = side * 0.54f)
-    }
-}
-
-/** The channel number + name on a solid plate (top bar of the controls). */
-@Composable
-internal fun ControlsTitle(ch: com.rcx.tv.data.Channel?, size: androidx.compose.ui.unit.TextUnit, maxWidth: Dp, modifier: Modifier = Modifier) {
-    if (ch == null) return
-    JText(
-        listOfNotNull(shownNumber(ch).takeIf { it > 0 }?.toString(), ch.name).joinToString("  "),
-        size, color = Rcx.colors.tx, weight = FontWeight.SemiBold,
-        modifier = modifier.widthIn(max = maxWidth).playerPanel(RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 7.dp),
-    )
 }

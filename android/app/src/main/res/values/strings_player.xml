@@ -158,4 +158,17 @@
     <string name="player_quality_badge_hd">HD</string>
     <string name="player_quality_badge_fhd">Full HD</string>
     <string name="player_quality_badge_4k">4K</string>
+
+    <!-- Player controls overlay: action row, side sheets, hint, up next -->
+    <string name="player_ctl_audio">Audio</string>
+    <string name="player_ctl_picture">Picture</string>
+    <string name="player_ctl_guide">Guide</string>
+    <string name="player_ctl_start_over">Start over</string>
+    <string name="player_sheet_audio">Audio &amp; language</string>
+    <string name="player_sheet_picture">Picture</string>
+    <string name="player_remote_help">Remote help</string>
+    <string name="player_help_done">Got it</string>
+    <string name="player_hint_controls">controls</string>
+    <string name="player_controls_hint">▲▼ Change channel   ◀ Channels   ▶ Options   Hold OK: Quick menu</string>
+    <string name="player_up_next">Up next %1$s  %2$s</string>
 </resources>
